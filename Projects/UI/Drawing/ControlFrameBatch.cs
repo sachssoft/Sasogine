@@ -90,6 +90,10 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
 
     /// <inheritdoc/>
     public GraphicsDevice GraphicsDevice { get; }
+
+    /// <summary>Resolves optional sampler overrides for individual textures in the native batch.</summary>
+    internal Func<Texture2D, SamplerState?>? TextureSamplerSelector { get; set; }
+
     /// <summary>
     /// Gets draw calls issued by this batch during the current or most recently completed frame.
     /// </summary>
@@ -413,6 +417,8 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 ref var g = ref _groups[i];
                 _effect!.Texture = g.Texture;
                 _effect.CurrentTechnique.Passes[0].Apply();
+                if (TextureSamplerSelector is { } selector && g.Texture is { } texture)
+                    GraphicsDevice.SamplerStates[0] = selector(texture) ?? SamplerState.PointClamp;
                 GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, g.StartIndex, g.IndexCount / 3);
                 DrawCalls++;
             }
@@ -470,6 +476,15 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             foreach (var run in _runs)
             {
                 _textureEffect!.Apply(run);
+                if (TextureSamplerSelector is { } selector)
+                {
+                    for (int slot = 0; slot < 8; slot++)
+                    {
+                        // The effect binds Texture0 to unused slots. Keep every binding of the same texture consistent.
+                        if ((run.GetTexture(slot) ?? run.Texture0) is { } texture)
+                            GraphicsDevice.SamplerStates[slot] = selector(texture) ?? SamplerState.LinearClamp;
+                    }
+                }
                 GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, run.StartIndex, run.IndexCount / 3);
                 DrawCalls++;
             }

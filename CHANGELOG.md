@@ -29,8 +29,9 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added a localization source generator that creates typed text and asset keys from `.xdlt` templates and validates `.xdl` translations.
 * [Feature] Added six project templates: Empty, Empty with Scene, Desktop, Editor Desktop, Crossplatform, and Mobile.
 * [Feature] **Templates**: Added configurable namespaces, target frameworks, graphics backends, and Sasogine version selection.
-* [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
+* [Feature] **Controls**: Added per-workspace, per-texture sampler selection for sharp pixel artwork without changing other textures.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
+* [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.
 * [Bug] **Controls**: Preserved rapid primary mouse presses and releases between frames on Windows when native mouse events are available, so fast joystick drags start at the original press position.
 

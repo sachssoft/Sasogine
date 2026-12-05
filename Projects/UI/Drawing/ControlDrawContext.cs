@@ -104,6 +104,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     /// Gets the selected renderer.
     /// </summary>
     public ControlRenderer Renderer { get; }
+
     /// <summary>
     /// Gets native draw calls from the current or most recently completed frame.
     /// </summary>
@@ -166,6 +167,14 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     /// Gets the composed opacity for custom drawing.
     /// </summary>
     public float Opacity => _opacity;
+
+    /// <summary>Applies workspace-owned sampler selection to the native batch, when present.</summary>
+    /// <param name="selector">The optional per-texture sampler resolver.</param>
+    internal void SetTextureSamplerSelector(Func<Texture2D, SamplerState?>? selector)
+    {
+        if (_frameBatch is not null)
+            _frameBatch.TextureSamplerSelector = selector;
+    }
 
     internal void Bind(UIRegistry registry) => _registry = registry;
     /// <summary>

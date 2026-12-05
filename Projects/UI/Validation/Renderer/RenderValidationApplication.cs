@@ -125,6 +125,41 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         return false;
     }
 
+    /// <summary>Checks independent nearest and linear sampling in the same native workspace.</summary>
+    private void CheckTextureSamplers()
+    {
+        using var point = new Texture2D(GraphicsDevice, 2, 1);
+        using var linear = new Texture2D(GraphicsDevice, 2, 1);
+        Color[] colors = [Color.Black, Color.White];
+        point.SetData(colors);
+        linear.SetData(colors);
+
+        var panel = new Panel();
+        panel.Add(new Image
+        {
+            Source = point, Width = 64, Height = 32, Stretch = StretchMode.Fill,
+            HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start
+        });
+        panel.Add(new Image
+        {
+            Source = linear, Width = 64, Height = 32, Stretch = StretchMode.Fill,
+            HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start,
+            Margin = new Insets2(100, 0, 0, 0)
+        });
+        using var workspace = new Workspace(panel)
+        {
+            TextureSamplerSelector = texture => ReferenceEquals(texture, point) ? SamplerState.PointClamp
+                : ReferenceEquals(texture, linear) ? SamplerState.LinearClamp : null
+        };
+        workspace.Update(new ControlInputFrame(new Size2(1160, 760), TimeSpan.Zero), new ControlLayoutContext(_font!));
+        using var draw = new ControlDrawContext(this, _font!, new Rectangle(0, 0, 1160, 760));
+        Color[] pixels = Render(workspace, draw, null);
+        int pointValue = pixels[16 * 1160 + 31].R, linearValue = pixels[16 * 1160 + 131].R;
+        if ((pointValue > 5 && pointValue < 250) || linearValue < 100 || linearValue > 155)
+            throw new InvalidOperationException($"Per-texture sampling differs: point {pointValue}, linear {linearValue}.");
+        Console.WriteLine($"SAMPLERS: point {pointValue}, linear {linearValue}");
+    }
+
     private void AllocationProbe()
     {
         using var root = new Workspace(new TextBlock { Text = "Native cached text", Width = 200, Height = 60, Background = Color.Black });
@@ -158,6 +193,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         }
         CheckWorkspaceSkins();
         CheckHostedWorkspace();
+        CheckTextureSamplers();
         var view = new ControlsExampleView();
         using (var root = view.Workspace)
         {

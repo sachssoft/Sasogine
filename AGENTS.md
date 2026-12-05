@@ -21,6 +21,8 @@ Your primary task is to improve **source organization, formatting, and documenta
 
 **No unrelated refactoring. No placeholder code. No warning suppression.**
 
+**Explicit owner approval is required before making any changes to Sasogine, including Sasogine Controls.** Repository access alone is not approval. This requirement applies to every coding agent, including Codex; obtain approval for the specific change before editing or committing.
+
 ## 2. Mandatory Member Declaration Order
 
 Inside every applicable class, struct, or record, use this exact order:
@@ -462,6 +464,7 @@ A task is complete only when all applicable conditions are satisfied:
 - Preserve Native AOT and trimming compatibility.
 
 ### Changelog
+- Every implementation change to Sasogine or Sasogine Controls must include a matching entry in `CHANGELOG.md` in the same change set.
 - Within each version in `CHANGELOG.md`, group entries in this exact order: `[Feature]`, `[Change]`, `[Improve]`, then `[Bug]`. Insert new entries into their matching group, never automatically at the top.
 - Write concise English entries describing the concrete feature, change, improvement, or fix. Only `**Controls**`, `**Toolkit**`, and `**Documents**` may be used as bold subsystem labels, followed by a colon. Do not introduce other bold subsystem labels; describe other areas in the entry's normal text.
 - Normally use one source line per entry; use at most two source lines when essential context is needed. Keep each entry brief enough to scan; do not pack a long paragraph into a single line to bypass this limit.

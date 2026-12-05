@@ -45,6 +45,16 @@ public sealed class Workspace : Element, IDisposable
     /// </summary>
     public float DpiScale => _dpi / 96f;
 
+    /// <summary>
+    /// Gets or sets an optional callback selecting a sampler for each native-rendered texture.
+    /// </summary>
+    /// <remarks>
+    /// A null callback or result preserves the native backend default. Return PointClamp for
+    /// pixel artwork and leave other textures unchanged. The callback runs on the render thread
+    /// and must not mutate the control tree or device state. Legacy SpriteBatch drawing is unchanged.
+    /// </remarks>
+    public Func<Texture2D, SamplerState?>? TextureSamplerSelector { get; set; }
+
     internal float FrameScale => _frameDpi / 96f;
     internal Point FrameOrigin => _frameViewport?.Location ?? Point.Zero;
 
@@ -812,6 +822,7 @@ public sealed class Workspace : Element, IDisposable
         try
         {
             context.Bind(Registry);
+            context.SetTextureSamplerSelector(TextureSamplerSelector);
             context.Begin();
             try
             {
@@ -830,6 +841,7 @@ public sealed class Workspace : Element, IDisposable
         }
         finally
         {
+            context.SetTextureSamplerSelector(null);
             _drawing = false;
             VisualInvalidationEpoch = unchecked(VisualInvalidationEpoch + 1);
             _busy = false;
