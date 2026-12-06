@@ -19,24 +19,53 @@ namespace Sachssoft.Engine.Graphics.Rendering.Batches;
 /// </remarks>
 public abstract class QuadBatchBase : IDisposable
 {
+    /// <summary>Graphics device used to upload and draw quads.</summary>
     private readonly GraphicsDevice _graphicsDevice;
 
-    private VertexPositionColorNormalTexture[] _vertices;
-    private int[] _indices;
+    /// <summary>Reusable sort keys containing depth and submission index.</summary>
+    private (float Depth, int Index)[] _sortEntries = [];
 
-    private DynamicVertexBuffer? _vertexBuffer;
-    private IndexBuffer? _indexBuffer;
-
+    /// <summary>Whether the batch has been started.</summary>
     private bool _isBegun;
+
+    /// <summary>Whether graphics resources have been released.</summary>
     private bool _disposed;
 
+    /// <summary>Ordering mode for the active batch.</summary>
+    private DrawBatchMode _batchMode;
+
+    /// <summary>GPU buffer containing the vertices for the current draw.</summary>
+    private DynamicVertexBuffer? _vertexBuffer;
+
+    /// <summary>Camera used by the active shader.</summary>
+    private ICamera? _camera;
+
+    /// <summary>Shader used by the active batch.</summary>
+    private IShader? _shader;
+
+    /// <summary>GPU buffer containing the quad triangle indices.</summary>
+    private IndexBuffer? _indexBuffer;
+
+    /// <summary>Number of quads the current buffers can hold.</summary>
     private int _capacity;
+
+    /// <summary>Number of submitted quads awaiting rendering.</summary>
     private int _quadCount;
+
+    /// <summary>Number of submitted vertices awaiting rendering.</summary>
     private int _vertexCount;
 
-    private IShader? _shader;
-    private ICamera? _camera;
+    /// <summary>Reusable triangle indices for all allocated quads.</summary>
+    private int[] _indices;
+
+    /// <summary>Source texture used by the active batch.</summary>
     private Texture2D? _texture;
+
+    /// <summary>Reusable vertex buffer for depth-ordered quad uploads.</summary>
+    private VertexPositionColorNormalTexture[] _sortedVertices = [];
+
+    /// <summary>Vertices stored in their original submission order.</summary>
+    private VertexPositionColorNormalTexture[] _vertices;
 
     /// <summary>
     /// Creates a new tile batch.
@@ -69,28 +98,75 @@ public abstract class QuadBatchBase : IDisposable
     }
 
     /// <summary>
-    /// Starts rendering.
+    /// Starts rendering in deferred submission order.
     /// </summary>
-    public virtual void Begin(
-        IShader shader,
-        ICamera camera,
-        Texture2D? texture = null)
+    /// <param name="shader">Shader used to render the batch.</param>
+    /// <param name="camera">Camera used for the drawing transformation.</param>
+    /// <param name="texture">Optional texture sampled by the shader.</param>
+    public virtual void Begin(IShader shader, ICamera camera, Texture2D? texture)
+    {
+        BeginCore(shader, camera, texture, DrawBatchMode.Deferred);
+    }
+
+    /// <summary>
+    /// Starts rendering with the specified batching and ordering mode.
+    /// </summary>
+    /// <param name="shader">Shader used to render the batch.</param>
+    /// <param name="camera">Camera used for the drawing transformation.</param>
+    /// <param name="texture">Optional texture sampled by the shader.</param>
+    /// <param name="batchMode">Ordering mode; defaults to deferred submission order.</param>
+    public virtual void Begin(IShader shader, ICamera camera, Texture2D? texture = null,
+        DrawBatchMode batchMode = DrawBatchMode.Deferred)
+    {
+        if (batchMode == DrawBatchMode.Deferred)
+            Begin(shader, camera, texture);
+        else
+            BeginCore(shader, camera, texture, batchMode);
+    }
+
+    /// <summary>
+    /// Draws the accumulated tiles.
+    /// </summary>
+    public virtual void End()
     {
         ThrowIfDisposed();
 
-        if (_isBegun)
+        if (!_isBegun)
             throw new InvalidOperationException(
-                "Batch is already active. Call End() before Begin().");
+                "Batch has not been started. Call Begin() first.");
 
-        _shader = shader ?? throw new ArgumentNullException(nameof(shader));
-        _camera = camera ?? throw new ArgumentNullException(nameof(camera));
+        try
+        {
+            if (_quadCount != 0)
+                Render(GetOrderedVertices());
+        }
+        finally
+        {
+            _quadCount = 0;
+            _vertexCount = 0;
 
-        _texture = texture;
+            _isBegun = false;
+        }
+    }
 
-        _quadCount = 0;
-        _vertexCount = 0;
+    /// <summary>
+    /// Releases all graphics resources used by this tile batch.
+    /// </summary>
+    /// <exception cref="ObjectDisposedException">
+    /// Thrown when the tile batch has already been disposed.
+    /// </exception>
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            throw new ObjectDisposedException(
+                nameof(QuadBatchBase));
+        }
 
-        _isBegun = true;
+        _vertexBuffer?.Dispose();
+        _indexBuffer?.Dispose();
+
+        _disposed = true;
     }
 
     /// <summary>
@@ -105,16 +181,29 @@ public abstract class QuadBatchBase : IDisposable
     /// <param name="color">
     /// Color tint applied to the quad.
     /// </param>
-    protected void AddQuad(
-        Matrix transform,
-        PixelBounds2 sourceBounds,
-        Color color)
+    protected void AddQuad(Matrix transform, PixelBounds2 sourceBounds, Color color)
+    {
+        AddQuad(transform, sourceBounds, color, 0f);
+    }
+
+    /// <summary>
+    /// Adds a textured quad with a sorting depth that does not change its geometry.
+    /// </summary>
+    /// <param name="transform">Transformation applied to the quad.</param>
+    /// <param name="sourceBounds">Pixel bounds inside the source texture.</param>
+    /// <param name="color">Color tint applied to the quad.</param>
+    /// <param name="layerDepth">Finite sorting depth; larger values are farther back.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The sorting depth is not finite.</exception>
+    protected void AddQuad(Matrix transform, PixelBounds2 sourceBounds, Color color, float layerDepth = 0f)
     {
         ThrowIfDisposed();
 
         if (!_isBegun)
             throw new InvalidOperationException(
                 "Batch must be started with Begin() before adding quads.");
+
+        if (!float.IsFinite(layerDepth))
+            throw new ArgumentOutOfRangeException(nameof(layerDepth));
 
         EnsureCapacity();
 
@@ -172,14 +261,21 @@ public abstract class QuadBatchBase : IDisposable
                 transform,
                 uv3);
 
-        _quadCount++;
-        _vertexCount += 4;
+        CompleteQuad(layerDepth);
     }
 
+    /// <summary>
+    /// Adds a glyph quad at the default sorting depth.
+    /// </summary>
+    /// <param name="topLeft">Top-left glyph vertex.</param>
+    /// <param name="topRight">Top-right glyph vertex.</param>
+    /// <param name="bottomLeft">Bottom-left glyph vertex.</param>
+    /// <param name="bottomRight">Bottom-right glyph vertex.</param>
     internal void AddGlyphQuad(in VertexPositionColorTexture topLeft, in VertexPositionColorTexture topRight,
         in VertexPositionColorTexture bottomLeft, in VertexPositionColorTexture bottomRight)
     {
         ThrowIfDisposed();
+
         if (!_isBegun)
             throw new InvalidOperationException("Batch must be started before adding glyphs.");
 
@@ -190,10 +286,98 @@ public abstract class QuadBatchBase : IDisposable
         _vertices[vertex + 1] = new(topRight.Position, topRight.Color, normal, topRight.TextureCoordinate);
         _vertices[vertex + 2] = new(bottomRight.Position, bottomRight.Color, normal, bottomRight.TextureCoordinate);
         _vertices[vertex + 3] = new(bottomLeft.Position, bottomLeft.Color, normal, bottomLeft.TextureCoordinate);
-        _quadCount++;
-        _vertexCount += 4;
+        CompleteQuad(0f);
     }
 
+    /// <summary>
+    /// Initializes a batch using the selected shader, camera, texture and mode.
+    /// </summary>
+    /// <param name="shader">Shader used to render the batch.</param>
+    /// <param name="camera">Camera used for the drawing transformation.</param>
+    /// <param name="texture">Optional source texture.</param>
+    /// <param name="batchMode">Ordering mode for the new batch.</param>
+    private void BeginCore(IShader shader, ICamera camera, Texture2D? texture, DrawBatchMode batchMode)
+    {
+        ThrowIfDisposed();
+
+        if (_isBegun)
+            throw new InvalidOperationException(
+                "Batch is already active. Call End() before Begin().");
+
+        if (batchMode is not (DrawBatchMode.Deferred or DrawBatchMode.Immediate or
+            DrawBatchMode.BackToFront or DrawBatchMode.FrontToBack))
+            throw new ArgumentOutOfRangeException(nameof(batchMode));
+
+        _batchMode = batchMode;
+        _shader = shader ?? throw new ArgumentNullException(nameof(shader));
+        _camera = camera ?? throw new ArgumentNullException(nameof(camera));
+
+        _texture = texture;
+
+        _quadCount = 0;
+        _vertexCount = 0;
+
+        _isBegun = true;
+    }
+
+    /// <summary>
+    /// Records a submitted quad and renders it immediately when requested.
+    /// </summary>
+    /// <param name="layerDepth">Sorting depth of the submitted quad.</param>
+    private void CompleteQuad(float layerDepth)
+    {
+        if (_batchMode is DrawBatchMode.BackToFront or DrawBatchMode.FrontToBack)
+        {
+            if (_sortEntries.Length < _capacity)
+                Array.Resize(ref _sortEntries, _capacity);
+
+            float depth = _batchMode == DrawBatchMode.BackToFront ? -layerDepth : layerDepth;
+            _sortEntries[_quadCount] = (depth, _quadCount);
+        }
+
+        _quadCount++;
+        _vertexCount += 4;
+
+        if (_batchMode == DrawBatchMode.Immediate)
+        {
+            try
+            {
+                Render(_vertices);
+            }
+            finally
+            {
+                _quadCount = 0;
+                _vertexCount = 0;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Returns submitted vertices in the required drawing order.
+    /// </summary>
+    /// <returns>The original or depth-ordered reusable vertex array.</returns>
+    private VertexPositionColorNormalTexture[] GetOrderedVertices()
+    {
+        if (_quadCount < 2 || _batchMode is not (DrawBatchMode.BackToFront or DrawBatchMode.FrontToBack))
+            return _vertices;
+
+        if (_sortedVertices.Length < _vertices.Length)
+            Array.Resize(ref _sortedVertices, _vertices.Length);
+
+        Array.Sort(_sortEntries, 0, _quadCount);
+
+        for (int i = 0; i < _quadCount; i++)
+            Array.Copy(_vertices, _sortEntries[i].Index * 4, _sortedVertices, i * 4, 4);
+
+        return _sortedVertices;
+    }
+
+    /// <summary>
+    /// Converts atlas pixel coordinates to normalized texture coordinates.
+    /// </summary>
+    /// <param name="x">Horizontal pixel coordinate.</param>
+    /// <param name="y">Vertical pixel coordinate.</param>
+    /// <returns>Normalized coordinates, or zero when no texture is assigned.</returns>
     private Vector2 GetUV(
         int x,
         int y)
@@ -206,6 +390,15 @@ public abstract class QuadBatchBase : IDisposable
             y / (float)_texture.Height);
     }
 
+    /// <summary>
+    /// Creates a transformed vertex for a textured quad.
+    /// </summary>
+    /// <param name="position">Local position of the vertex.</param>
+    /// <param name="color">Vertex tint.</param>
+    /// <param name="normal">Vertex normal.</param>
+    /// <param name="transform">Matrix transforming the local position.</param>
+    /// <param name="uv">Normalized texture coordinates.</param>
+    /// <returns>The transformed vertex.</returns>
     private static VertexPositionColorNormalTexture CreateVertex(
         Vector3 position,
         Color color,
@@ -222,6 +415,7 @@ public abstract class QuadBatchBase : IDisposable
             uv);
     }
 
+    /// <summary>Grows the CPU and GPU buffers when the next quad would exceed capacity.</summary>
     private void EnsureCapacity()
     {
         if (_quadCount < _capacity)
@@ -236,6 +430,7 @@ public abstract class QuadBatchBase : IDisposable
         CreateBuffers();
     }
 
+    /// <summary>Builds triangle indices for every allocated quad.</summary>
     private void BuildIndices()
     {
         for (int i = 0; i < _capacity; i++)
@@ -252,6 +447,7 @@ public abstract class QuadBatchBase : IDisposable
         }
     }
 
+    /// <summary>Recreates GPU buffers and uploads the reusable quad indices.</summary>
     private void CreateBuffers()
     {
         _vertexBuffer?.Dispose();
@@ -276,87 +472,54 @@ public abstract class QuadBatchBase : IDisposable
     }
 
     /// <summary>
-    /// Draws the accumulated tiles.
+    /// Uploads and renders the currently submitted quads.
     /// </summary>
-    public virtual void End()
+    /// <param name="vertices">Vertices arranged in drawing order.</param>
+    private void Render(VertexPositionColorNormalTexture[] vertices)
     {
-        ThrowIfDisposed();
-
-        if (!_isBegun)
-            throw new InvalidOperationException(
-                "Batch has not been started. Call Begin() first.");
-
-        try
+        if (_shader == null ||
+            _camera == null ||
+            _quadCount == 0)
         {
-            if (_shader == null ||
-                _camera == null ||
-                _quadCount == 0)
-            {
-                return;
-            }
+            return;
+        }
 
-            _vertexBuffer!.SetData(
-                _vertices,
+        _vertexBuffer!.SetData(
+            vertices,
+            0,
+            _vertexCount,
+            SetDataOptions.Discard);
+
+        _graphicsDevice.SetVertexBuffer(
+            _vertexBuffer);
+
+        _graphicsDevice.Indices = _indexBuffer;
+
+        if (_shader is IShaderTransform transform)
+        {
+            transform.Camera = _camera;
+            transform.Transform = Matrix.Identity;
+        }
+
+        _shader.Texture = _texture;
+        _shader.Color = Color.White;
+
+        _shader.Apply();
+
+        foreach (var pass in _shader.CurrentTechnique.Passes)
+        {
+            pass.Apply();
+
+            _graphicsDevice.DrawIndexedPrimitives(
+                PrimitiveType.TriangleList,
                 0,
-                _vertexCount,
-                SetDataOptions.Discard);
-
-            _graphicsDevice.SetVertexBuffer(
-                _vertexBuffer);
-
-            _graphicsDevice.Indices = _indexBuffer;
-
-            if (_shader is IShaderTransform transform)
-            {
-                transform.Camera = _camera;
-                transform.Transform = Matrix.Identity;
-            }
-
-            _shader.Texture = _texture;
-            _shader.Color = Color.White;
-
-            _shader.Apply();
-
-            foreach (var pass in _shader.CurrentTechnique.Passes)
-            {
-                pass.Apply();
-
-                _graphicsDevice.DrawIndexedPrimitives(
-                    PrimitiveType.TriangleList,
-                    0,
-                    0,
-                    _quadCount * 2);
-            }
-        }
-        finally
-        {
-            _quadCount = 0;
-            _vertexCount = 0;
-
-            _isBegun = false;
+                0,
+                _quadCount * 2);
         }
     }
 
-    /// <summary>
-    /// Releases all graphics resources used by this tile batch.
-    /// </summary>
-    /// <exception cref="ObjectDisposedException">
-    /// Thrown when the tile batch has already been disposed.
-    /// </exception>
-    public void Dispose()
-    {
-        if (_disposed)
-        {
-            throw new ObjectDisposedException(
-                nameof(QuadBatchBase));
-        }
-
-        _vertexBuffer?.Dispose();
-        _indexBuffer?.Dispose();
-
-        _disposed = true;
-    }
-
+    /// <summary>Rejects operation on a disposed batch.</summary>
+    /// <exception cref="ObjectDisposedException">The batch has been disposed.</exception>
     private void ThrowIfDisposed()
     {
         if (_disposed)

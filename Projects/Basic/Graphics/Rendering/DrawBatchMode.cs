@@ -1,8 +1,5 @@
 ﻿namespace Sachssoft.Engine.Graphics.Rendering;
 
-// Für mehrere Batches vorgesehen, aktuell jedoch noch nicht implementiert.
-// Die Implementierung ist für die nächste Version geplant.
-
 /// <summary>
 /// Defines how draw calls are batched and ordered during rendering.
 /// </summary>
@@ -21,5 +18,10 @@ public enum DrawBatchMode
     /// <summary>
     /// Draw calls are sorted from front to back, typically used for performance optimizations with depth buffering.
     /// </summary>
-    FrontToBack = 2
+    FrontToBack = 2,
+
+    /// <summary>
+    /// Batches items while preserving their submission order.
+    /// </summary>
+    Deferred = 3
 }
