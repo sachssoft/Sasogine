@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
+using Sachssoft.Engine.Components.Rendering;
+using Sachssoft.Engine.Graphics.Cameras;
 using Sachssoft.Engine.Controls;
 using Sachssoft.Engine.Controls.Drawing;
 using Sachssoft.Engine.Controls.Layouts;
@@ -12,7 +14,11 @@ namespace SASOGINE_ROOT_NAMESPACE;
 /// <summary>Minimal desktop editor with a workspace and a managed scene viewport.</summary>
 public sealed class EditorScene : BasicSceneBase
 {
+    /// <summary>Owns the editor control tree, input sampling and rendering resources.</summary>
     private Workspace? _workspace;
+
+    /// <inheritdoc />
+    public override ICamera CreateCamera(GraphicsDevice graphicsDevice, int index) => new Camera2();
 
     /// <inheritdoc />
     public override void Load()
@@ -80,6 +86,8 @@ public sealed class EditorScene : BasicSceneBase
         base.Unload();
     }
 
+    /// <summary>Clears the scene viewport independently of the surrounding editor controls.</summary>
+    /// <param name="viewport">The scene viewport draw context.</param>
     private static void DrawViewportScene(SceneViewportDrawContext viewport)
     {
         viewport.GetSceneContext().GraphicsDevice.Clear(Color.CornflowerBlue);

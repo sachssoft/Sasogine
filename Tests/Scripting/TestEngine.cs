@@ -13,6 +13,13 @@ internal sealed class TestEngine : ScriptEngine
     {
     }
 
+    /// <summary>Gets or sets whether callback strings are recorded outside performance measurements.</summary>
+    public bool RecordCalls
+    {
+        get;
+        set;
+    } = true;
+
     /// <summary>Gets the ordered log of callbacks and disposals.</summary>
     public List<string> Calls
     {

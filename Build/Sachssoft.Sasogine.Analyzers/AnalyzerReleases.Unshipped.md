@@ -3,3 +3,11 @@
 Rule ID | Category | Severity | Notes
 --------|----------|----------|------
 SASO001 | Architecture | Error | ExperimentalAssemblyAnalyzer
+SASLOC001 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC002 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC003 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC004 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC005 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC006 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC007 | Sasogine.Localization | Error | LocalizationGenerator
+SASLOC008 | Sasogine.Localization | Error | LocalizationGenerator

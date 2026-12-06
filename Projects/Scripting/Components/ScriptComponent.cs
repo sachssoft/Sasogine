@@ -372,8 +372,17 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
 
         ThrowIfUnavailable();
 
-        if (IsLoaded && _isEnabled && _scripts.Count > 0)
-            Dispatch(name, new object?[] { elapsedSeconds });
+        if (!IsLoaded || !_isEnabled || _scripts.Count == 0)
+            return;
+
+        if (!_host.IsScriptingEnabled)
+        {
+            _allowCleanupCallbacks = false;
+            DeactivateAll(false);
+            return;
+        }
+
+        Dispatch(name, new object?[] { elapsedSeconds });
     }
 
     /// <summary>Activates and dispatches callbacks for eligible attachments.</summary>

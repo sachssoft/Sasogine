@@ -71,6 +71,7 @@ internal sealed class RenderChecks : Game
                 new Pen(new SolidColorBrush(red), 12) { Cap = cap }));
         BrushAndPathChecks();
         ApiChecks();
+        BatchChecks.Run(GraphicsDevice, _camera);
         SaveGallery();
         Console.WriteLine($"GPU PASS: {_renders} offscreen render/readback checks. Gallery: {Path.Combine(AppContext.BaseDirectory, "artifacts", "shape-gallery.png")}");
         Exit();

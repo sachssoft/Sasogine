@@ -1,4 +1,3 @@
-using Foundation;
 using Sachssoft.Engine.Services.Platform;
 using System;
 using System.IO;
@@ -18,9 +17,10 @@ public sealed class iOSFileSystem : IFileSystemService
         return result;
     }
 
+    /// <inheritdoc/>
     public string GetSpecialDirectory(SpecialDirectories directory)
     {
-        var home = NSHomeDirectory();
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         return directory switch
         {
             SpecialDirectories.Cache => Path.Combine(home, "Library", "Caches"),

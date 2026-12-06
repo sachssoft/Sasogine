@@ -47,7 +47,8 @@ internal sealed class TestInstance : ScriptInstance
         if (name == "Missing")
             return false;
 
-        _engine.Calls.Add($"{Context.Definition.Id}:{name}");
+        if (_engine.RecordCalls)
+            _engine.Calls.Add($"{Context.Definition.Id}:{name}");
 
         if (name == ScriptLifecycle.Update)
         {

@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -39,7 +39,7 @@ namespace Sachssoft.Engine;
 /// sicher für deterministische Systeme und kann effizient als
 /// Werttyp verwendet werden.
 /// </remarks>
-public readonly struct Coordinate2
+public readonly struct Coordinate2 : IEquatable<Coordinate2>
 {
     #region Constants
 
@@ -623,10 +623,19 @@ public readonly struct Coordinate2
     public override string ToString() => $"{X},{Y}";
 
     /// <summary>
+    /// Determines whether both components match another coordinate without boxing.
+    /// </summary>
+    /// <param name="other">The coordinate to compare.</param>
+    /// <returns>Whether both integer components are equal.</returns>
+    public bool Equals(Coordinate2 other) => X == other.X && Y == other.Y;
+
+    /// <summary>
     /// Determines whether this coordinate equals another object.
     /// </summary>
+    /// <param name="obj">The object to compare.</param>
+    /// <returns>Whether the object is a coordinate with the same components.</returns>
     public override bool Equals(object? obj)
-        => obj is Coordinate2 c && c.X == X && c.Y == Y;
+        => obj is Coordinate2 coordinate && Equals(coordinate);
 
     /// <summary>
     /// Returns the hash code for this coordinate.

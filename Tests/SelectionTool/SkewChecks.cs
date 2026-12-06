@@ -14,6 +14,7 @@ internal static class SkewChecks
         CheckMatrices();
         CheckHandles();
         CheckCurvesAndSerialization();
+        CheckSharedBezierNodes();
         Console.WriteLine("All selection skew regression checks passed.");
     }
 
@@ -211,6 +212,40 @@ internal static class SkewChecks
         arcSerializer.Deserialize(elliptical, legacyFormatter.Reader);
         Near(elliptical.CurveAxisX.ToVector2(), Vector2.UnitX, "Legacy curve x axis");
         Near(elliptical.CurveAxisY.ToVector2(), Vector2.UnitY, "Legacy curve y axis");
+    }
+
+    /// <summary>Checks that shared cubic nodes are transformed once and quadratic control geometry remains affine.</summary>
+    private static void CheckSharedBezierNodes()
+    {
+        var cubic = new VectorCubicBezierSegmentDefinition();
+        cubic.ControlNode0.Position = new Point2(2, 8);
+        cubic.ControlNode1.Position = new Point2(9, -3);
+        cubic.Node.Position = new Point2(14, 2);
+        var quadratic = new VectorQuadraticBezierSegmentDefinition();
+        quadratic.ControlNode.Position = new Point2(20, 10);
+        quadratic.Node.Position = new Point2(25, 4);
+        var firstPath = new VectorPathDefinition();
+        firstPath.Segments.Add(cubic);
+        firstPath.Segments.Add(quadratic);
+        var secondPath = new VectorPathDefinition();
+        secondPath.Start.Position = new Point2(1, 3);
+        secondPath.Segments.Add(cubic);
+        var definition = new VectorShapeDefinition();
+        definition.Paths.Add(firstPath);
+        definition.Paths.Add(secondPath);
+        var shape = new VectorShape(definition);
+        Matrix delta = MatrixUtils.CreateSkew(.25f, -.3f) * Matrix.CreateScale(1.7f, .8f, 1f) *
+            Matrix.CreateRotationZ(.4f) * Matrix.CreateTranslation(7, -9, 0);
+        VectorNodeDefinition[] nodes = [cubic.ControlNode0, cubic.ControlNode1, cubic.Node,
+            quadratic.ControlNode, quadratic.Node, firstPath.Start, secondPath.Start];
+        Vector2[] expected = nodes.Select(node => Vector2.Transform(node.Position.ToVector2(), delta)).ToArray();
+        Require(shape.TryApplyTransform(delta), "Shared Bezier transformation failed");
+
+        for (int i = 0; i < nodes.Length; i++)
+            Near(nodes[i].Position.ToVector2(), expected[i], "Shared Bezier node transformed more than once");
+
+        Near(shape.Paths[0].Segments[0].Node.Position.ToVector2(), expected[2], "First shared endpoint cache");
+        Near(shape.Paths[1].Segments[0].Node.Position.ToVector2(), expected[2], "Second shared endpoint cache");
     }
 
     /// <summary>Requires two finite vectors to agree within the coordinate tolerance.</summary>

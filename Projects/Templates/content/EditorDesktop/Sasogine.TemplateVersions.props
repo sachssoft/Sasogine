@@ -2,6 +2,6 @@
   <PropertyGroup>
     <!-- Automatically updated in the template NuGet staging directory. -->
     <SasogineDefaultVersion>0.14.1-alpha</SasogineDefaultVersion>
-    <SasogineMonoGameVersion>3.8.6</SasogineMonoGameVersion>
+    <SasogineMonoGameVersion>3.8.7-preview.1</SasogineMonoGameVersion>
   </PropertyGroup>
 </Project>

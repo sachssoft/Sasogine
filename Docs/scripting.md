@@ -121,3 +121,7 @@ dotnet run --project Tests/Scripting/Scripting.Tests.csproj
 ```
 
 The suite covers property/function permissions, registration, independent runtime state, compilation, lazy activation, lifecycle order, fault recovery and JSON round-trips and validation. Scene-specific dispatch, real language integration and security/performance behavior still need application-level testing.
+
+The timed Update, FixedUpdate and LateUpdate paths deactivate previously active attachments when the host disables scripting, without allocating callback arguments or invoking cleanup callbacks. Run the regression executable in Release with --performance to measure a warmed workload of 1,000 loaded components over 1,000 updates with a disabled host. This measures component dispatch overhead, independently of any interpreter.
+
+The same performance command also measures 1,000 active components with three independent attachments each over 100 updates, using the test engine with callback logging disabled. Timed active dispatch currently allocates an argument array and boxed elapsed-time value per component update; these allocations are shared by its attachments.

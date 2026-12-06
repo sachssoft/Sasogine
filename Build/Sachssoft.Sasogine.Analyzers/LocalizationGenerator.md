@@ -93,3 +93,9 @@ Für eine separate Datei direkt neben `editor.xdlt` kann ein eigener Build-Schri
 | `SASLOC007` | Die Vorlage fehlt, die Sprache ist doppelt, der Schlüssel ist unbekannt oder die Eintragsart weicht ab. |
 | `SASLOC008` | Der generierte Typname kollidiert mit einem anderen Typ. |
 
+
+Vorlagen mit gleichem Dateinamen in verschiedenen Verzeichnissen erhalten eindeutige generierte Quellpfade. Namespace und Klassenname bestimmen die �ffentliche API. Der erste generierte Dateiname bleibt erhalten.
+
+## Grenze zum Laufzeitformat
+
+Der Generator validiert XDL-Dokumente mit einer `dictionary`-Wurzel; er lädt sie nicht in den Laufzeitmanager. Der vorhandene Loader `LocalizedDictionary.ReadXml` erwartet eine `localization`-Wurzel mit `text`-/`plural`-Elementen. Das sind unterschiedliche Formate. Anwendungen mit XDL benötigen einen eigenen Lade- oder Konvertierungsschritt zur Registrierung ihrer Sprachdaten. Die generierten invarianten Fallbacks funktionieren auch ohne diesen Schritt.

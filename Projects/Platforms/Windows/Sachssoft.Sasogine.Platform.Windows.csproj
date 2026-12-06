@@ -22,7 +22,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <PackageReference Update="MonoGame.Framework.Native" Version="3.8.6" />
+	  <PackageReference Update="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
 	</ItemGroup>
 
 </Project>

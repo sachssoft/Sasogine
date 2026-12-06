@@ -30,7 +30,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added `IDownloadService` for asynchronous file downloads with progress reporting and cancellation support.
 * [Feature] Added a localization source generator that creates typed text and asset keys from `.xdlt` templates and validates `.xdl` translations.
 * [Feature] Added six project templates: Empty, Empty with Scene, Desktop, Editor Desktop, Crossplatform, and Mobile.
-* [Feature] **Templates**: Added configurable namespaces, target frameworks, graphics backends, and Sasogine version selection.
+* [Feature] Extended project templates with configurable namespaces, target frameworks, graphics backends, and Sasogine version selection.
 * [Feature] **Controls**: Added per-workspace, per-texture sampler selection for sharp pixel artwork without changing other textures.
 * [Feature] **Toolkit**: Added skew-aware selection transformation matrices and bounds fitting while preserving scale, rotation, and pivot.
 * [Feature] **Toolkit**: Added the internal selection skew interaction helper with four directional handles, optional grid snapping, target coercion, and cancellation restoring the original transform.
@@ -49,11 +49,21 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added script service orchestration, guarded custom property access, explicit application function registration, and optional source compilation for export.
 * [Feature] Added an optional script component with multiple independent attachments, lifecycle callbacks, application events, and explicit scene execution permissions.
 * [Feature] Added versioned script configuration serialization and per-attachment fault isolation with contextual diagnostics and explicit retry.
+* [Change] Updated MonoGame framework and runtime dependencies to `3.8.7-preview.1`.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
 * [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
-* [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
+* [Improve] Added automatic template package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Improve] **Toolkit**: Added bilingual tile drawing integration documentation and graphics-free regression checks.
 * [Improve] Added bilingual scripting integration documentation and interpreter-free regression checks.
+* [Improve] Avoided timed callback argument allocations for script components whose host disables execution.
+* [Improve] Added typed equality to `Coordinate2` to avoid boxing during tile drawing and grid collection lookups.
+* [Improve] Reused a small Immediate-mode quad buffer to avoid discarding oversized GPU buffers after batch growth.
+* [Bug] Restored font batch state after rendering failures so subsequent batches can start normally.
+* [Bug] Fixed generated source-name collisions for same-named localization templates in separate namespaces.
+* [Bug] Fixed WindowsDX12 compiler constants containing invalid line breaks.
+* [Bug] Fixed missing camera factories in all project templates and early mobile platform condition evaluation.
+* [Bug] Fixed iOS platform builds by implementing the native window handle and using the managed home-directory API.
+* [Bug] Fixed nullable localization diagnostic locations and registered localization analyzer rules for warning-free builds.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.
 * [Bug] **Controls**: Preserved rapid primary mouse presses and releases between frames on Windows when native mouse events are available, so fast joystick drags start at the original press position.
 * [Bug] **Toolkit**: Fixed vector path serialization to persist segment types and endpoints and register circular arcs.

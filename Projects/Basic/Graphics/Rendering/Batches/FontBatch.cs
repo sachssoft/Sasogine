@@ -278,8 +278,14 @@ namespace Sachssoft.Engine.Graphics.Rendering.Batches
             if (!_isDrawing)
                 throw new InvalidOperationException("The font batch has not begun.");
 
-            _frameBatch.End();
-            _isDrawing = false;
+            try
+            {
+                _frameBatch.End();
+            }
+            finally
+            {
+                _isDrawing = false;
+            }
         }
 
         /// <summary>

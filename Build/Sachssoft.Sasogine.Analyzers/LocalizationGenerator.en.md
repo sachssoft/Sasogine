@@ -80,6 +80,9 @@ The generator names each output after its input file. For example, `editor.xdlt`
 
 A separate build step can copy the output next to `editor.xdlt`. If that project also runs the generator, exclude the copy from its `Compile` items so the class is compiled once.
 
+
+Templates with the same filename in different directories receive unique generated source paths. Their declared namespaces and class names determine the public API; the first generated filename remains unchanged.
+
 ## Common diagnostics
 
 | Code | Meaning |
@@ -92,3 +95,7 @@ A separate build step can copy the output next to `editor.xdlt`. If that project
 | `SASLOC006` | A resource source or provider is missing, unknown, or ambiguous. |
 | `SASLOC007` | The template is missing, the language is duplicated, the key is unknown, or the entry kind differs. |
 | `SASLOC008` | The generated type name conflicts with another type. |
+
+## Runtime format boundary
+
+The generator validates XDL documents with a `dictionary` root; it does not load them into the runtime manager. The existing `LocalizedDictionary.ReadXml` loader accepts a `localization` root with `text`/`plural` children. These are different formats. Applications using XDL must provide their own loading or conversion step before registering language data. Generated invariant fallbacks work without that step.

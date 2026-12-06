@@ -82,3 +82,5 @@ dotnet run --project .\Tests\TileDrawingTool\TileDrawingTool.Tests.csproj -c Deb
 ```
 
 Die eigenständigen Prüfungen decken Geometrie, Pinsel, Füllungen, Eingabe, atomare Änderungen, Platzierungsregeln, Auswahl, Stempel und Verlauf ab, ohne ein Grafikgerät zu erzeugen. Echtes Viewport-Rendering, Geräteeingaben und Performance benötigen separate Integrationstests.
+
+Generische Mengen und Dictionaries vergleichen Coordinate2-Werte �ber IEquatable<Coordinate2> und vermeiden dadurch Boxing beim Gleichheitsvergleich. Komponentengleichheit, Operatoren, Hashes und gespeicherte Koordinaten behalten ihre bisherige Bedeutung. F�r wiederholbare F�llmessungen das Pr�fprogramm in Release mit --performance starten. Es pr�ft Karten von 128 � 128 bis 512 � 512, ohne die Kacheldaten zu ver�ndern.

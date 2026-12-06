@@ -21,9 +21,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.6" />
-		<PackageReference Include="MonoGame.Runtime.Linux.Vulkan" Version="3.8.6" />
-		<PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.6" />
+		<PackageReference Include="MonoGame.Runtime.Windows.Vulkan" Version="3.8.7-preview.1" />
+		<PackageReference Include="MonoGame.Runtime.Linux.Vulkan" Version="3.8.7-preview.1" />
+		<PackageReference Include="MonoGame.Runtime.Mac.Vulkan" Version="3.8.7-preview.1" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -31,7 +31,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <PackageReference Update="MonoGame.Framework.Native" Version="3.8.6" />
+	  <PackageReference Update="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
 	</ItemGroup>
 
 </Project>

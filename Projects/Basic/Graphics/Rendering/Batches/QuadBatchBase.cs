@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Graphics.Cameras;
@@ -33,6 +33,9 @@ public abstract class QuadBatchBase : IDisposable
 
     /// <summary>Ordering mode for the active batch.</summary>
     private DrawBatchMode _batchMode;
+
+    /// <summary>Small upload buffer used when each quad is rendered immediately.</summary>
+    private DynamicVertexBuffer? _immediateVertexBuffer;
 
     /// <summary>GPU buffer containing the vertices for the current draw.</summary>
     private DynamicVertexBuffer? _vertexBuffer;
@@ -163,6 +166,7 @@ public abstract class QuadBatchBase : IDisposable
                 nameof(QuadBatchBase));
         }
 
+        _immediateVertexBuffer?.Dispose();
         _vertexBuffer?.Dispose();
         _indexBuffer?.Dispose();
 
@@ -484,14 +488,20 @@ public abstract class QuadBatchBase : IDisposable
             return;
         }
 
-        _vertexBuffer!.SetData(
+        // Discarding a previously grown buffer for one quad can force large driver allocations.
+        DynamicVertexBuffer vertexBuffer = _batchMode == DrawBatchMode.Immediate
+            ? _immediateVertexBuffer ??= new DynamicVertexBuffer(
+                _graphicsDevice, typeof(VertexPositionColorNormalTexture), 4, BufferUsage.WriteOnly)
+            : _vertexBuffer!;
+
+        vertexBuffer.SetData(
             vertices,
             0,
             _vertexCount,
             SetDataOptions.Discard);
 
         _graphicsDevice.SetVertexBuffer(
-            _vertexBuffer);
+            vertexBuffer);
 
         _graphicsDevice.Indices = _indexBuffer;
 

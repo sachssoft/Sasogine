@@ -1,3 +1,6 @@
+using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Components.Rendering;
+using Sachssoft.Engine.Graphics.Cameras;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Scenes;
 using System;
@@ -21,7 +24,10 @@ public sealed class SasogineTemplateApp : GameApplicationBase
         configuration.StartScene = _ => new EmptyScene();
     }
 
+    /// <summary>Provides the minimal application's default two-dimensional scene.</summary>
     private sealed class EmptyScene : BasicSceneBase
     {
+        /// <inheritdoc />
+        public override ICamera CreateCamera(GraphicsDevice graphicsDevice, int index) => new Camera2();
     }
 }

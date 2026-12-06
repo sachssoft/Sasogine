@@ -56,7 +56,7 @@ internal static class SceneViewportRenderTests
                 view.Margin=new Insets2(20,10,0,0);view.HorizontalAlignment=LayoutAlignment.Start;view.VerticalAlignment=LayoutAlignment.Start;
                 panel.Add(view);
                 panel.Add(new TextBlock { Text="UI overlay",Width=140,Height=30,Background=Color.Yellow,TextColor=Color.Black,Margin=new Insets2(80,80,0,0),HorizontalAlignment=LayoutAlignment.Start,VerticalAlignment=LayoutAlignment.Start });
-                return new Workspace(new Panel { Background=new Color(30,45,60), Children={panel} });
+                return new Workspace(new ContentControl { Background=new Color(30,45,60), Content=panel, ContentHorizontalAlignment=LayoutAlignment.Start, ContentVerticalAlignment=LayoutAlignment.Start });
             }
             Color[] Capture(bool direct)
             {
@@ -74,7 +74,13 @@ internal static class SceneViewportRenderTests
                 max=Math.Max(max,d);
             }
             Console.WriteLine($"SceneViewport scale={scale} partial={partial} nonPremultiplied={nonPremultiplied}: differences={differences}, max={max}");
-            if(differences!=0)throw new InvalidOperationException("Direct viewport differs from the image reference.");
+            if(differences!=0)
+            {
+                var points = Enumerable.Range(0, a.Length).Where(i => a[i] != b[i]).ToArray();
+                Console.WriteLine($"Difference extent: x={points.Min(i => i % 1160)}..{points.Max(i => i % 1160)}, y={points.Min(i => i / 1160)}..{points.Max(i => i / 1160)}");
+                foreach (int i in points.Take(5)) Console.WriteLine($"Pixel {i % 1160},{i / 1160}: image={a[i]}, direct={b[i]}");
+                throw new InvalidOperationException("Direct viewport differs from the image reference.");
+            }
         }
         using(var root=new Workspace(new SceneViewport { UseDirectRendering=true,Render=_=> {device.SetRenderTarget(cache);throw new InvalidOperationException("Expected scene failure");} }))
         using(var draw=new ControlDrawContext(app,font,new Rectangle(0,0,1160,760)))

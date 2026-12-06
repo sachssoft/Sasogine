@@ -45,6 +45,7 @@ runtime["Health"].IsEnabled = true;
 Require(first.TryReadScriptProperty("Health", out health) && object.Equals(health, 75), "Disabling must preserve values.");
 first.Reload();
 Require(first.TryReadScriptProperty("Health", out health) && object.Equals(health, 100), "Reload must apply authored values.");
+Sachssoft.Sasogine.CustomPropertyTests.ValueChecks.Run();
 Console.WriteLine("All custom property regression checks passed.");
 
 static void Require(bool condition, string message)

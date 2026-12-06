@@ -14,7 +14,7 @@
 		-->
 		<CheckEolWorkloads>false</CheckEolWorkloads>
 
-		<MonoGameVersion>3.8.6</MonoGameVersion>
+		<MonoGameVersion>3.8.7-preview.1</MonoGameVersion>
 		<UseMonoGameNative Condition="'$(UseMonoGameNative)' == ''">true</UseMonoGameNative>
 		<MonoGameNativeTransitive Condition="'$(MonoGameNativeTransitive)' == ''">false</MonoGameNativeTransitive>
 

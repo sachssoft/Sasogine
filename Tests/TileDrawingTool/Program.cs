@@ -1,5 +1,11 @@
 using Sachssoft.Sasogine.TileDrawingToolTests;
 
+if (args.Contains("--performance"))
+{
+    PerformanceChecks.Run();
+    return;
+}
+
 GeometryChecks.Run();
 BrushChecks.Run();
 FillChecks.Run();

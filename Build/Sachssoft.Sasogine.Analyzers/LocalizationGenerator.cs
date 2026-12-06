@@ -131,7 +131,10 @@ public sealed class LocalizationGenerator : IIncrementalGenerator
             AppendClass(output, tree, 0, true);
             string hintName = Path.GetFileName(template.Input.Path) + ".cs";
             if (!generatedFileNames.Add(hintName))
-                hintName = className + "/" + hintName;
+            {
+                hintName = generatedFileNames.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + className + "/" + hintName;
+                generatedFileNames.Add(hintName);
+            }
 
             context.AddSource(hintName, SourceText.From(output.ToString(), Encoding.UTF8));
         }
@@ -477,10 +480,16 @@ public sealed class LocalizationGenerator : IIncrementalGenerator
 
     private static string EscapeXml(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
+    /// <summary>Reports a diagnostic at an XML element or at the first line when no element is available.</summary>
+    /// <param name="context">The active source-generation context.</param>
+    /// <param name="descriptor">The diagnostic rule.</param>
+    /// <param name="input">The source document supplying the diagnostic path.</param>
+    /// <param name="element">The XML element with optional line information.</param>
+    /// <param name="args">The diagnostic message arguments.</param>
     private static void Report(SourceProductionContext context, DiagnosticDescriptor descriptor,
         LocalizationInput input, XElement? element, params object[] args)
     {
-        int line = (element as IXmlLineInfo)?.HasLineInfo() == true ? ((IXmlLineInfo)element).LineNumber : 1;
+        int line = element is IXmlLineInfo lineInfo && lineInfo.HasLineInfo() ? lineInfo.LineNumber : 1;
         Report(context, descriptor, input, line, args);
     }
 

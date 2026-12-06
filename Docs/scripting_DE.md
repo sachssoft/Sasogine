@@ -121,3 +121,7 @@ dotnet run --project Tests/Scripting/Scripting.Tests.csproj
 ```
 
 Die Tests decken Property-/Funktionsrechte, Registrierung, unabhängigen Zustand, Kompilierung, verzögerte Aktivierung, Lebenszyklus, Fehlerbehebung und JSON-Roundtrips samt Eingabevalidierung ab. Scene-Modi, echte Sprachintegration sowie Sicherheit und Performance müssen zusätzlich in der Anwendung getestet werden.
+
+Die zeitgesteuerten Update-, FixedUpdate- und LateUpdate-Pfade deaktivieren zuvor aktive Skripte, wenn der Host Scripting sperrt. Dabei werden keine Callback-Argumente angelegt und keine Cleanup-Callbacks ausgef�hrt. Das Pr�fprogramm misst in Release mit --performance einen aufgew�rmten Durchlauf von 1.000 geladenen Komponenten �ber 1.000 Updates bei gesperrtem Host. Gemessen wird der Komponenten-Dispatch unabh�ngig von einem Interpreter.
+
+Derselbe Performance-Befehl misst außerdem 1.000 aktive Komponenten mit jeweils drei unabhängigen Attachments über 100 Updates. Die Test-Engine zeichnet dabei keine Callback-Strings auf. Der aktive zeitbasierte Dispatch erzeugt derzeit pro Komponenten-Update ein Argument-Array und einen geboxten Zeitwert; diese Argumente werden für die Attachments gemeinsam verwendet.

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls.Drawing;
 using Sachssoft.Engine.Controls.Input;
+using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Text;
 using Sachssoft.Engine.Input;
 using Sachssoft.Engine.Scenes;
@@ -383,7 +384,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
     /// <summary>Checks that hosted input and drawing use the same offset viewport and DPI.</summary>
     private void CheckHostedWorkspace()
     {
-        using var workspace = new Workspace(new Button { Text = "Hosted workspace" }) { Dpi = 192 };
+        using var workspace = new Workspace(new Button { Content = "Hosted workspace" }) { Dpi = 192 };
         workspace.Initialize(this);
         var frame = new GameContext(this);
         var time = new GameTime(TimeSpan.Zero, TimeSpan.FromMilliseconds(16));
@@ -417,7 +418,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
     /// <summary>Checks automatic selection, lazy factories, caching, and ownership on a graphics device.</summary>
     private void CheckWorkspaceSkins()
     {
-        using var workspace = new Workspace(new Button { Text = "Start" });
+        using var workspace = new Workspace(new Button { Content = "Start" });
         using var borrowed = ControlSkin.LoadEmbedded(GraphicsDevice, SkinPreset.SachssoftLight);
         int factoryCalls = 0;
         workspace.RegisterSkin("Custom", device =>

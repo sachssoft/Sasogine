@@ -24,16 +24,11 @@
 
 		<RootNamespace>Sachssoft.Engine.Backends.WindowsDX12</RootNamespace>
 
-		<DefineConstants>
-			$(DefineConstants);
-			BACKEND_DX;
-			BACKEND_DX12;
-			DEVICE_DESKTOP
-		</DefineConstants>
+		<DefineConstants>$(DefineConstants);BACKEND_DX;BACKEND_DX12;DEVICE_DESKTOP</DefineConstants>
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.6" />
+		<PackageReference Include="MonoGame.Runtime.Windows.DX12" Version="3.8.7-preview.1" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -41,7 +36,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <PackageReference Update="MonoGame.Framework.Native" Version="3.8.6" />
+	  <PackageReference Update="MonoGame.Framework.Native" Version="3.8.7-preview.1" />
 	</ItemGroup>
 
 	<Import Project="buildTransitive\Sachssoft.Sasogine.WindowsDX12.targets" />

@@ -82,3 +82,5 @@ dotnet run --project .\Tests\TileDrawingTool\TileDrawingTool.Tests.csproj -c Deb
 ```
 
 The standalone checks exercise geometry, brushes, fills, input, atomic changes, placement, selection, stamps and history without creating a graphics device. Real viewport rendering, device input and performance require separate integration tests.
+
+Generic sets and dictionaries compare Coordinate2 values through IEquatable<Coordinate2>, avoiding boxed equality calls. Component equality, operators, hashes and stored coordinate values retain their existing meaning. For repeatable fill measurements, run the regression executable in Release with --performance; it checks map sizes from 128 � 128 through 512 � 512 without modifying tile data.
