@@ -24,6 +24,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.
 * [Feature] Added optional global depth ordering and immediate rendering to `MultiFrameBatch`, retaining texture grouping by default.
 * [Feature] Added optional text depth ordering and immediate rendering to `FontBatch`.
+* [Feature] Added optional immediate and depth-ordered mesh rendering to `MeshBatch`, preserving submission order by default.
 
 ## [0.14.3-alpha] - 2026-11-30 (Planned)
 
