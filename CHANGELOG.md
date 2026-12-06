@@ -26,11 +26,6 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added optional text depth ordering and immediate rendering to `FontBatch`.
 * [Feature] Added optional immediate and depth-ordered mesh rendering to `MeshBatch`, preserving submission order by default.
 * [Feature] Added optional batching modes and shape depth ordering to `ShapeBatch`, preserving complete shape geometry and brush commands.
-
-## [0.14.3-alpha] - 2026-11-30 (Planned)
-
-
-## [0.14.2-alpha] - 2026-11-23 (Planned)
 * [Feature] Added `IHttpService` for asynchronous HTTP communication and API requests.
 * [Feature] Added `IDownloadService` for asynchronous file downloads with progress reporting and cancellation support.
 * [Feature] Added a localization source generator that creates typed text and asset keys from `.xdlt` templates and validates `.xdl` translations.
