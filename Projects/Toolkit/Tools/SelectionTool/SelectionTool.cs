@@ -262,6 +262,16 @@ public class SelectionTool : ToolBase, INotifyTransformChanged
     /// </summary>
     public float Zoom { get; set; } = 1f;
 
+    /// <summary>
+    /// Gets or sets whether to draw a directional skew cursor symbol next to the pointer.
+    /// </summary>
+    /// <remarks>The software symbol does not change the platform cursor or its visibility.</remarks>
+    public bool ShowSkewCursor
+    {
+        get;
+        set;
+    } = true;
+
     /// <inheritdoc/>
     protected override void ApplyContext(ToolContext context)
     {
@@ -901,13 +911,16 @@ public class SelectionTool : ToolBase, INotifyTransformChanged
         _pointBatch.End();
     }
 
+    /// <summary>
+    /// Draws the available handles for selected targets and the optional skew cursor.
+    /// </summary>
     private void DrawNodes()
     {
         if (Layer == null)
             return;
 
-        var layerContext =
-            GetLayerContext();
+        var layerContext = GetLayerContext();
+        bool hasSkewHandles = false;
 
         foreach (var entry in GetTargetEntries())
         {
@@ -942,11 +955,13 @@ public class SelectionTool : ToolBase, INotifyTransformChanged
                         entry.Target,
                         entry.TargetDefinition);
 
-                DrawNode(
-                    node,
-                    position);
+                DrawNode(node, position);
+                hasSkewHandles |= IsSkewHandle(node);
             }
         }
+
+        if (hasSkewHandles && ShowSkewCursor)
+            DrawSkewCursor();
     }
 
     /// <summary>
@@ -979,7 +994,98 @@ public class SelectionTool : ToolBase, INotifyTransformChanged
                         position,
                         size));
                 break;
+
+            case SelectionToolNodeShape.SkewHorizontal:
+            case SelectionToolNodeShape.SkewVertical:
+                Point2 center = position + size.ToVector2() / 2f;
+                DrawSkewArrow(_pointBatch, node, center, MathF.Min(size.Width, size.Height), 0.12f);
+                break;
         }
+    }
+
+    /// <summary>
+    /// Determines whether the node displays a directional shear arrow.
+    /// </summary>
+    /// <param name="node">The interaction node to inspect.</param>
+    /// <returns>Whether the node represents horizontal or vertical shear.</returns>
+    private static bool IsSkewHandle(SelectionToolNode? node)
+    {
+        return node?.Shape is SelectionToolNodeShape.SkewHorizontal or SelectionToolNodeShape.SkewVertical;
+    }
+
+    /// <summary>
+    /// Draws the directional software cursor for the hovered or actively dragged skew handle.
+    /// </summary>
+    private void DrawSkewCursor()
+    {
+        if (!_isInViewport || _isAreaSelecting || Layer == null)
+            return;
+
+        SelectionToolNode? node;
+
+        if (IsTransforming)
+        {
+            node = _selectedNode;
+
+            if (!IsSkewHandle(node) || !Layer.AllowHandle(node!, _activeTarget, _activeDefinition))
+                return;
+
+            // Layer nodes are shared by all selections. Restore the active target's
+            // visual orientation after drawing the remaining selected targets.
+            Layer.OnTargetInvalidated(GetLayerContext(), _activeTarget, _activeDefinition);
+        }
+        else
+        {
+            if (!TryHitSelectedNode(_cursorPosition, out node, out _, out _) || !IsSkewHandle(node))
+                return;
+        }
+
+        if (node == null)
+            return;
+
+        float size = MathF.Min(node.Size.Width, node.Size.Height) * 1.5f;
+
+        if (!float.IsFinite(size) || size <= 0f)
+            return;
+
+        Point2 center = _cursorPosition + new Vector2(size, size);
+        DrawSkewArrow(_lineBatch, node, center, size, 0.25f);
+        DrawSkewArrow(_pointBatch, node, center, size, 0.12f);
+    }
+
+    /// <summary>
+    /// Draws a two-headed arrow in the local shear direction using the active shape batch.
+    /// </summary>
+    /// <param name="batch">The active batch receiving arrow geometry.</param>
+    /// <param name="node">The directional handle supplying the glyph orientation.</param>
+    /// <param name="center">The world-space center of the arrow.</param>
+    /// <param name="size">The world-space arrow diameter.</param>
+    /// <param name="relativeThickness">The stroke thickness relative to the arrow size.</param>
+    private static void DrawSkewArrow(ShapeBatch batch, SelectionToolNode node, Point2 center, float size, float relativeThickness)
+    {
+        if (!float.IsFinite(size) || size <= 0f || !float.IsFinite(node.Rotation) ||
+            !float.IsFinite(center.X) || !float.IsFinite(center.Y))
+            return;
+
+        float rotation = node.Rotation;
+
+        if (node.Shape == SelectionToolNodeShape.SkewVertical)
+            rotation += MathHelper.PiOver2;
+
+        var axis = new Vector2(MathF.Cos(rotation), MathF.Sin(rotation));
+        var perpendicular = new Vector2(-axis.Y, axis.X);
+        Vector2 length = axis * (size * 0.4f);
+        Vector2 head = axis * (size * 0.25f);
+        Vector2 wing = perpendicular * (size * 0.23f);
+        Point2 start = center - length;
+        Point2 end = center + length;
+        float thickness = size * relativeThickness;
+
+        batch.AddLine(start, end, thickness);
+        batch.AddLine(start, start + head + wing, thickness);
+        batch.AddLine(start, start + head - wing, thickness);
+        batch.AddLine(end, end - head + wing, thickness);
+        batch.AddLine(end, end - head - wing, thickness);
     }
 
     private void DrawSelections()

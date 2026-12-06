@@ -105,6 +105,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         // handle translates its corresponding edge by the same world-space amount.
         foreach (var node in _skew.Nodes)
         {
+            node.Rotation = rotation;
             Vector2 halfSize = node.Size.ToVector2() / 2f;
             Vector2 center = node.Position.ToVector2() + halfSize;
             Vector2 edge = new Vector2(Math.Clamp(center.X, 0f, MathF.Max(0f, size.Width)),

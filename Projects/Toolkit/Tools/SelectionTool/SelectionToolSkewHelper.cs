@@ -9,8 +9,20 @@ namespace Sachssoft.Engine.Components.Tools;
 /// </summary>
 internal sealed class SelectionToolSkewHelper
 {
-    /// <summary>The rotation captured at the beginning of the interaction.</summary>
-    private float _dragStartRotation;
+    /// <summary>The handle at the bottom edge.</summary>
+    private readonly SelectionToolNode _bottomNode;
+
+    /// <summary>The handle at the left edge.</summary>
+    private readonly SelectionToolNode _leftNode;
+
+    /// <summary>The handle at the right edge.</summary>
+    private readonly SelectionToolNode _rightNode;
+
+    /// <summary>The handle at the top edge.</summary>
+    private readonly SelectionToolNode _topNode;
+
+    /// <summary>All skew interaction handles.</summary>
+    private readonly SelectionToolNode[] _nodes;
 
     /// <summary>The position definition used to keep the opposite edge stationary.</summary>
     private ISelectionMovable2Definition? _positionDefinition;
@@ -27,23 +39,8 @@ internal sealed class SelectionToolSkewHelper
     /// <summary>The original target position.</summary>
     private Point2 _dragStartPosition;
 
-    /// <summary>The handle at the bottom edge.</summary>
-    private readonly SelectionToolNode _bottomNode;
-
     /// <summary>The actively dragged handle.</summary>
     private SelectionToolNode? _dragNode;
-
-    /// <summary>The handle at the left edge.</summary>
-    private readonly SelectionToolNode _leftNode;
-
-    /// <summary>The handle at the right edge.</summary>
-    private readonly SelectionToolNode _rightNode;
-
-    /// <summary>The handle at the top edge.</summary>
-    private readonly SelectionToolNode _topNode;
-
-    /// <summary>All skew interaction handles.</summary>
-    private readonly SelectionToolNode[] _nodes;
 
     /// <summary>The original size after applying scale.</summary>
     private Vector2 _dragStartScaledSize;
@@ -51,15 +48,18 @@ internal sealed class SelectionToolSkewHelper
     /// <summary>The original horizontal and vertical skew factors.</summary>
     private Vector2 _dragStartSkew;
 
+    /// <summary>The rotation captured at the beginning of the interaction.</summary>
+    private float _dragStartRotation;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SelectionToolSkewHelper"/> class.
     /// </summary>
     public SelectionToolSkewHelper()
     {
-        _topNode = CreateNode();
-        _bottomNode = CreateNode();
-        _leftNode = CreateNode();
-        _rightNode = CreateNode();
+        _topNode = CreateNode(SelectionToolNodeShape.SkewHorizontal);
+        _bottomNode = CreateNode(SelectionToolNodeShape.SkewHorizontal);
+        _leftNode = CreateNode(SelectionToolNodeShape.SkewVertical);
+        _rightNode = CreateNode(SelectionToolNodeShape.SkewVertical);
         _nodes = [_topNode, _bottomNode, _leftNode, _rightNode];
     }
 
@@ -77,9 +77,10 @@ internal sealed class SelectionToolSkewHelper
     public void OnTargetInvalidated(SelectionToolLayerContext context, ISelectionTarget2? target, ISelectionTarget2Definition? definition)
     {
         Size2 size = definition?.Size ?? target?.Size ?? Size2.Zero;
-        float halfHandleSize = context.HandleSize / 2f;
+        float handleSize = context.HandleSize * 1.5f;
+        float halfHandleSize = handleSize / 2f;
         float offset = context.HandleSize * 2f;
-        var nodeSize = new Size2(context.HandleSize);
+        var nodeSize = new Size2(handleSize);
 
         foreach (var node in _nodes)
             node.Size = nodeSize;
@@ -354,10 +355,11 @@ internal sealed class SelectionToolSkewHelper
     /// <summary>
     /// Creates a skew interaction handle.
     /// </summary>
+    /// <param name="shape">The arrow glyph corresponding to the shear axis.</param>
     /// <returns>The new handle.</returns>
-    private static SelectionToolNode CreateNode()
+    private static SelectionToolNode CreateNode(SelectionToolNodeShape shape)
     {
-        return new SelectionToolNode(shape: SelectionToolNodeShape.Quad, isVisible: true)
+        return new SelectionToolNode(shape: shape, isVisible: true)
         {
             HitPadding = 2f
         };

@@ -13,5 +13,15 @@ public enum SelectionToolNodeShape
     /// <summary>
     /// Represents a circular interaction node.
     /// </summary>
-    Circle
+    Circle,
+
+    /// <summary>
+    /// Represents a two-headed arrow for horizontal shear along the target's local x axis.
+    /// </summary>
+    SkewHorizontal,
+
+    /// <summary>
+    /// Represents a two-headed arrow for vertical shear along the target's local y axis.
+    /// </summary>
+    SkewVertical
 }
