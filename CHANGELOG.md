@@ -53,6 +53,7 @@ All notable changes to this project will be documented in this file.
 * [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
 * [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Improve] **Toolkit**: Added bilingual tile drawing integration documentation and graphics-free regression checks.
+* [Improve] Added bilingual scripting integration documentation and interpreter-free regression checks.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.
 * [Bug] **Controls**: Preserved rapid primary mouse presses and releases between frames on Windows when native mouse events are available, so fast joystick drags start at the original press position.
 * [Bug] **Toolkit**: Fixed vector path serialization to persist segment types and endpoints and register circular arcs.
