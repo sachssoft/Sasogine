@@ -19,7 +19,7 @@ public static class SelectionToolExtensions
     /// </param>
     /// <returns>
     /// A transformation matrix containing the target's size, scale,
-    /// rotation, rotation pivot, and position.
+    /// skew, rotation, rotation pivot, and position.
     /// </returns>
     public static Matrix ToMatrix(
         this ISelectionTarget target)
@@ -32,6 +32,9 @@ public static class SelectionToolExtensions
                 : null,
             target is ISelectionScalable2 scalable
                 ? scalable.Scale
+                : null,
+            target is IReadOnlyTransformSkew2 skewable
+                ? skewable.Skew
                 : null,
             target is ISelectionRotatable2 rotatable
                 ? (rotatable.Rotation, rotatable.RotationPivot)
@@ -50,7 +53,7 @@ public static class SelectionToolExtensions
     /// </param>
     /// <returns>
     /// A transformation matrix containing the object's size, scale,
-    /// rotation, rotation pivot, and position.
+    /// skew, rotation, rotation pivot, and position.
     /// </returns>
     public static Matrix ToMatrix(
         this IEngineObject obj)
@@ -63,6 +66,9 @@ public static class SelectionToolExtensions
                 : null,
             obj is ISelectionScalable2 scalable
                 ? scalable.Scale
+                : null,
+            obj is IReadOnlyTransformSkew2 skewable
+                ? skewable.Skew
                 : null,
             obj is ISelectionRotatable2 rotatable
                 ? (rotatable.Rotation, rotatable.RotationPivot)
@@ -81,19 +87,22 @@ public static class SelectionToolExtensions
     /// </param>
     /// <returns>
     /// A transformation matrix containing the definition's size, scale,
-    /// rotation, rotation pivot, and position.
+    /// skew, rotation, rotation pivot, and position.
     /// </returns>
     public static Matrix ToMatrix(
         this IDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        return CreateDefinitionMatrix(
+        return CreateMatrix(
             definition is ISelectionResizable2Definition resizable
                 ? resizable.Size
                 : null,
             definition is ISelectionScalable2Definition scalable
                 ? scalable.Scale
+                : null,
+            definition is IReadOnlyTransformSkew2 skewable
+                ? skewable.Skew
                 : null,
             definition is ISelectionRotatable2Definition rotatable
                 ? (rotatable.Rotation, rotatable.RotationPivot)
@@ -112,19 +121,22 @@ public static class SelectionToolExtensions
     /// </param>
     /// <returns>
     /// A transformation matrix containing the definition's size, scale,
-    /// rotation, rotation pivot, and position.
+    /// skew, rotation, rotation pivot, and position.
     /// </returns>
     public static Matrix ToMatrix(
         this ISelectionTargetDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
 
-        return CreateDefinitionMatrix(
+        return CreateMatrix(
             definition is ISelectionResizable2Definition resizable
                 ? resizable.Size
                 : null,
             definition is ISelectionScalable2Definition scalable
                 ? scalable.Scale
+                : null,
+            definition is IReadOnlyTransformSkew2 skewable
+                ? skewable.Skew
                 : null,
             definition is ISelectionRotatable2Definition rotatable
                 ? (rotatable.Rotation, rotatable.RotationPivot)
@@ -137,7 +149,7 @@ public static class SelectionToolExtensions
     /// <summary>
     /// Fits the position and size of the specified selection target definition
     /// to the supplied world-space geometry while preserving its scale,
-    /// rotation, and normalized rotation pivot.
+    /// skew, rotation, and normalized rotation pivot.
     /// </summary>
     /// <param name="definition">
     /// The selection target definition whose position and size are updated.
@@ -166,8 +178,8 @@ public static class SelectionToolExtensions
             ? scalable.Scale
             : Vector2.One;
 
-        if (MathF.Abs(scale.X) <= float.Epsilon ||
-            MathF.Abs(scale.Y) <= float.Epsilon)
+        if (!float.IsFinite(scale.X) || !float.IsFinite(scale.Y) ||
+            MathF.Abs(scale.X) <= float.Epsilon || MathF.Abs(scale.Y) <= float.Epsilon)
         {
             return false;
         }
@@ -181,7 +193,27 @@ public static class SelectionToolExtensions
             rotationPivot = rotatable.RotationPivot;
         }
 
-        Matrix inverseRotation = Matrix.CreateRotationZ(-rotation);
+        Vector2 skew = definition is IReadOnlyTransformSkew2 skewable
+            ? skewable.Skew
+            : Vector2.Zero;
+
+        Matrix rotationMatrix = Matrix.CreateRotationZ(rotation);
+        Matrix linearTransform = rotationMatrix;
+        Matrix inverseLinearTransform = Matrix.CreateRotationZ(-rotation);
+
+        if (skew != Vector2.Zero)
+        {
+            if (!float.IsFinite(skew.X) || !float.IsFinite(skew.Y))
+                return false;
+
+            linearTransform = MatrixUtils.CreateSkew(skew.X, skew.Y) * rotationMatrix;
+            float determinant = linearTransform.Determinant();
+
+            if (!float.IsFinite(determinant) || MathF.Abs(determinant) <= 1e-6f)
+                return false;
+
+            inverseLinearTransform = Matrix.Invert(linearTransform);
+        }
 
         float minX = float.MaxValue;
         float minY = float.MaxValue;
@@ -198,7 +230,10 @@ public static class SelectionToolExtensions
             {
                 Vector2 point = Vector2.Transform(
                     polygon[i],
-                    inverseRotation);
+                    inverseLinearTransform);
+
+                if (!float.IsFinite(point.X) || !float.IsFinite(point.Y))
+                    return false;
 
                 minX = MathF.Min(minX, point.X);
                 minY = MathF.Min(minY, point.Y);
@@ -214,6 +249,9 @@ public static class SelectionToolExtensions
         float width = (maxX - minX) / MathF.Abs(scale.X);
         float height = (maxY - minY) / MathF.Abs(scale.Y);
 
+        if (!float.IsFinite(width) || !float.IsFinite(height))
+            return false;
+
         var size = new Size2(width, height);
 
         Vector2 scaledPivot = new Vector2(
@@ -224,11 +262,15 @@ public static class SelectionToolExtensions
             scale.X >= 0f ? minX : maxX,
             scale.Y >= 0f ? minY : maxY);
 
-        Vector2 position =
-            Vector2.Transform(
-                localOrigin + scaledPivot,
-                Matrix.CreateRotationZ(rotation)) -
-            scaledPivot;
+        // The inverse linear transform removes skew and rotation before fitting.
+        // Only rotation moves the scaled pivot in the existing matrix convention.
+        Vector2 position = skew == Vector2.Zero
+            ? Vector2.Transform(localOrigin + scaledPivot, rotationMatrix) - scaledPivot
+            : Vector2.Transform(localOrigin, linearTransform) +
+                Vector2.Transform(scaledPivot, rotationMatrix) - scaledPivot;
+
+        if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
+            return false;
 
         resizable.Size = size;
         movable.Position = new Point2(position.X, position.Y);
@@ -244,6 +286,9 @@ public static class SelectionToolExtensions
     /// <param name="scale">
     /// The scale applied to the selection target.
     /// </param>
+    /// <param name="skew">
+    /// The horizontal and vertical shear factors applied before rotation.
+    /// </param>
     /// <param name="rotation">
     /// The rotation and normalized rotation pivot of the selection target.
     /// </param>
@@ -256,6 +301,7 @@ public static class SelectionToolExtensions
     private static Matrix CreateMatrix(
         Size2? size,
         Vector2? scale,
+        Vector2? skew,
         (float Rotation, Point2 Pivot)? rotation,
         Point2? position)
     {
@@ -284,85 +330,8 @@ public static class SelectionToolExtensions
             actualSize *= scale.Value;
         }
 
-        if (rotation.HasValue)
-        {
-            var pivot =
-                actualSize *
-                rotation.Value.Pivot.ToVector2();
-
-            matrix *= Matrix.CreateTranslation(
-                new Vector3(
-                    -pivot,
-                    0f));
-
-            matrix *= Matrix.CreateRotationZ(
-                rotation.Value.Rotation);
-
-            matrix *= Matrix.CreateTranslation(
-                new Vector3(
-                    pivot,
-                    0f));
-        }
-
-        if (position.HasValue)
-        {
-            matrix *= Matrix.CreateTranslation(
-                new Vector3(
-                    position.Value.ToVector2(),
-                    0f));
-        }
-
-        return matrix;
-    }
-
-    /// <summary>
-    /// Creates a transformation matrix from the specified definition properties.
-    /// </summary>
-    /// <param name="size">
-    /// The size defined by the selection target definition.
-    /// </param>
-    /// <param name="scale">
-    /// The scale defined by the selection target definition.
-    /// </param>
-    /// <param name="rotation">
-    /// The rotation and rotation pivot defined by the selection target definition.
-    /// </param>
-    /// <param name="position">
-    /// The position defined by the selection target definition.
-    /// </param>
-    /// <returns>
-    /// The resulting transformation matrix.
-    /// </returns>
-    private static Matrix CreateDefinitionMatrix(
-        Size2? size,
-        Vector2? scale,
-        (float Rotation, Point2 Pivot)? rotation,
-        Point2? position)
-    {
-        var matrix = Matrix.Identity;
-
-        var actualSize = size.HasValue
-            ? size.Value.ToVector2()
-            : Vector2.One;
-
-        if (size.HasValue)
-        {
-            matrix *= Matrix.CreateScale(
-                new Vector3(
-                    size.Value.Width,
-                    size.Value.Height,
-                    1f));
-        }
-
-        if (scale.HasValue)
-        {
-            matrix *= Matrix.CreateScale(
-                new Vector3(
-                    scale.Value,
-                    1f));
-
-            actualSize *= scale.Value;
-        }
+        if (skew.HasValue && skew.Value != Vector2.Zero)
+            matrix *= MatrixUtils.CreateSkew(skew.Value.X, skew.Value.Y);
 
         if (rotation.HasValue)
         {
