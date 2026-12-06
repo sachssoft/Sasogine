@@ -10,6 +10,7 @@ namespace Sachssoft.Engine.Components.Tools;
 public sealed class VectorCircularArcSegmentSerialization :
     SerializationBase<VectorCircularArcSegmentDefinition>
 {
+    /// <summary>The serializer used for the arc's control nodes.</summary>
     private readonly VectorNodeSerialization _nodeSerialization;
 
     /// <summary>
@@ -26,6 +27,10 @@ public sealed class VectorCircularArcSegmentSerialization :
         VectorCircularArcSegmentDefinition target,
         FormatReaderBase reader)
     {
+        target.CurveAxisX = reader.ReadPoint2(nameof(VectorCircularArcSegmentDefinition.CurveAxisX), new Point2(1f, 0f));
+        target.CurveAxisY = reader.ReadPoint2(nameof(VectorCircularArcSegmentDefinition.CurveAxisY), new Point2(0f, 1f));
+        target.SetCurveTransform(target.GetCurveTransform());
+
         if (reader.Contains(
             nameof(VectorCircularArcSegmentDefinition.ControlNode)))
         {
@@ -43,6 +48,12 @@ public sealed class VectorCircularArcSegmentSerialization :
         VectorCircularArcSegmentDefinition source,
         FormatWriterBase writer)
     {
+        if (source.CurveAxisX != new Point2(1f, 0f) || source.CurveAxisY != new Point2(0f, 1f))
+        {
+            writer.WritePoint2(nameof(VectorCircularArcSegmentDefinition.CurveAxisX), source.CurveAxisX);
+            writer.WritePoint2(nameof(VectorCircularArcSegmentDefinition.CurveAxisY), source.CurveAxisY);
+        }
+
         var nodeWriter = writer.CreateWriter();
 
         _nodeSerialization.Serialize(

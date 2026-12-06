@@ -13,13 +13,23 @@ namespace Sachssoft.Engine.Components.Tools;
 /// </summary>
 public class VectorShape : EngineObject<VectorShapeDefinition>
 {
+    /// <summary>The default approximate sampling distance of vector curves.</summary>
     private const float DefaultSampleLength = 4f;
 
+    /// <summary>The runtime paths bound to the shape definition.</summary>
     private readonly DefinitionBindingCollection<VectorPathDefinition, VectorPath> _paths;
+
+    /// <summary>The editable connection to the bound path collection.</summary>
     private readonly IList<VectorPath> _mutablePaths;
-    private readonly VectorSegmentRegistry _segmentRegistry;
+
+    /// <summary>The optional source of world-space transformations.</summary>
     private readonly ITransform2? _source;
+
+    /// <summary>The last transform state synchronized with the source.</summary>
     private readonly Transform2State? _transformState;
+
+    /// <summary>The registry for creating the shape's vector segments.</summary>
+    private readonly VectorSegmentRegistry _segmentRegistry;
 
     /// <summary>
     /// Occurs while the vector geometry is being changed interactively.
@@ -111,6 +121,7 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
     /// </summary>
     public IReadOnlyList<VectorPath> Paths => _paths;
 
+    /// <summary>Gets the editable path collection.</summary>
     internal IList<VectorPath> MutablePaths => _mutablePaths;
 
     /// <summary>
@@ -155,6 +166,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
         base.OnUnload();
     }
 
+    /// <summary>Receives changes to the collection of path definitions.</summary>
+    /// <param name="sender">The collection raising the notification.</param>
+    /// <param name="e">The collection change details.</param>
     private void PathsCollectionChanged(
         object? sender,
         System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -386,15 +400,17 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             GetRotationPivot(_source),
             GetSkew(_source));
 
+        if (!IsFiniteAffineTransform(newTransform))
+            return;
+
         float determinant = oldTransform.Determinant();
 
-        if (MathF.Abs(determinant) > 1e-6f)
+        if (float.IsFinite(determinant) && MathF.Abs(determinant) > 1e-6f)
         {
-            Matrix deltaTransform =
-                Matrix.Invert(oldTransform) *
-                newTransform;
+            Matrix deltaTransform = Matrix.Invert(oldTransform) * newTransform;
 
-            ApplyTransform(deltaTransform);
+            if (!TryApplyTransform(deltaTransform))
+                return;
         }
 
         _transformState.UpdateState();
@@ -409,11 +425,13 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
         IsChanged = false;
     }
 
+    /// <summary>Notifies listeners that interactive vector editing has begun.</summary>
     internal void NotifyChanging()
     {
         Changing?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Marks vector geometry as changed and notifies listeners once until reset.</summary>
     internal void NotifyChanged()
     {
         if (IsChanged)
@@ -423,53 +441,112 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    private void ApplyTransform(Matrix transform)
+    /// <summary>
+    /// Applies a world-space affine transformation to each distinct node definition and arc basis.
+    /// </summary>
+    /// <param name="transform">The transformation to bake into the vector geometry.</param>
+    /// <returns>Whether the geometry could be transformed without introducing invalid coordinates or curve bases.</returns>
+    internal bool TryApplyTransform(Matrix transform)
     {
-        var nodes = new HashSet<VectorNode>();
+        if (transform == Matrix.Identity)
+            return true;
 
-        for (int pathIndex = 0; pathIndex < Paths.Count; pathIndex++)
+        if (!IsFiniteAffineTransform(transform))
+            return false;
+
+        var nodes = new HashSet<VectorNode>(ReferenceEqualityComparer.Instance);
+        var positions = new Dictionary<VectorNodeDefinition, Point2>(ReferenceEqualityComparer.Instance);
+        var arcTransforms = new Dictionary<VectorArcSegmentDefinitionBase, Matrix>(ReferenceEqualityComparer.Instance);
+        var linear = Matrix.Identity;
+        linear.M11 = transform.M11;
+        linear.M12 = transform.M12;
+        linear.M21 = transform.M21;
+        linear.M22 = transform.M22;
+
+        foreach (var path in Paths)
         {
-            VectorPath path = Paths[pathIndex];
-
             nodes.Add(path.Start);
 
-            for (int segmentIndex = 0;
-                 segmentIndex < path.Segments.Count;
-                 segmentIndex++)
+            foreach (var segment in path.Segments)
             {
-                IVectorSegment segment =
-                    path.Segments[segmentIndex];
-
                 nodes.Add(segment.Node);
 
-                IReadOnlyList<VectorNode> controlNodes =
-                    segment.GetControlNodes();
+                foreach (var controlNode in segment.GetControlNodes())
+                    nodes.Add(controlNode);
 
-                for (int controlIndex = 0;
-                     controlIndex < controlNodes.Count;
-                     controlIndex++)
+                if (linear != Matrix.Identity && segment.Definition is VectorArcSegmentDefinitionBase arc &&
+                    !arcTransforms.ContainsKey(arc))
                 {
-                    nodes.Add(controlNodes[controlIndex]);
+                    Matrix basis = arc.GetCurveTransform() * linear;
+
+                    if (!VectorArcSegmentDefinitionBase.IsValidCurveTransform(basis))
+                        return false;
+
+                    arcTransforms.Add(arc, basis);
                 }
             }
         }
 
-        foreach (VectorNode node in nodes)
+        // Validate every position before changing any definitions. Multiple runtime
+        // nodes may refer to a single definition, which must be transformed only once.
+        foreach (var node in nodes)
         {
-            Vector2 position = Vector2.Transform(
-                new Vector2(
-                    node.Position.X,
-                    node.Position.Y),
-                transform);
+            if (positions.ContainsKey(node.Definition))
+                continue;
 
-            node.Definition.Position = new Point2(
-                position.X,
-                position.Y);
+            Vector2 position = Vector2.Transform(node.Position.ToVector2(), transform);
 
+            if (!float.IsFinite(position.X) || !float.IsFinite(position.Y))
+                return false;
+
+            positions.Add(node.Definition, new Point2(position));
+        }
+
+        foreach (var entry in positions)
+            entry.Key.Position = entry.Value;
+
+        foreach (var entry in arcTransforms)
+            entry.Key.SetCurveTransform(entry.Value);
+
+        foreach (var node in nodes)
             node.Reload();
+
+        return true;
+    }
+
+    /// <summary>
+    /// Aligns the source transform snapshot after a selection binding has synchronized the same target.
+    /// </summary>
+    /// <param name="target">The target whose transform has already been baked or refitted.</param>
+    internal void SynchronizeTransformSource(ISelectionTarget2Definition target)
+    {
+        if (ReferenceEquals(_source, target) ||
+            (_source is IEngineObject engineObject && ReferenceEquals(engineObject.Definition, target)))
+        {
+            _transformState?.UpdateState();
         }
     }
 
+    /// <summary>
+    /// Determines whether the components used for a two-dimensional affine transform are finite.
+    /// </summary>
+    /// <param name="transform">The matrix to validate.</param>
+    /// <returns>Whether its two-dimensional linear and translation components are finite.</returns>
+    internal static bool IsFiniteAffineTransform(Matrix transform)
+    {
+        return float.IsFinite(transform.M11) && float.IsFinite(transform.M12) &&
+            float.IsFinite(transform.M21) && float.IsFinite(transform.M22) &&
+            float.IsFinite(transform.M41) && float.IsFinite(transform.M42);
+    }
+
+    /// <summary>Creates the world transformation from the source's supported transform capabilities.</summary>
+    /// <param name="position">The translation.</param>
+    /// <param name="size">The unscaled dimensions.</param>
+    /// <param name="scale">The scale factors.</param>
+    /// <param name="rotation">The rotation in radians.</param>
+    /// <param name="rotationPivot">The normalized rotation pivot.</param>
+    /// <param name="skew">The horizontal and vertical shear factors.</param>
+    /// <returns>The composed transform.</returns>
     private Matrix CreateTransformMatrix(
         Point2 position,
         Size2 size,
@@ -501,15 +578,8 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             actualSize *= scale;
         }
 
-        if (_source is IReadOnlyTransformSkew2)
-        {
-            var skewMatrix = Matrix.Identity;
-
-            skewMatrix.M21 = skew.X;
-            skewMatrix.M12 = skew.Y;
-
-            matrix *= skewMatrix;
-        }
+        if (_source is IReadOnlyTransformSkew2 && skew != Vector2.Zero)
+            matrix *= MatrixUtils.CreateSkew(skew.X, skew.Y);
 
         if (_source is IReadOnlyTransformRotation2)
         {
@@ -542,6 +612,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
         return matrix;
     }
 
+    /// <summary>Gets the position supported by the source.</summary>
+    /// <param name="source">The transform source.</param>
+    /// <returns>The source position or zero.</returns>
     private static Point2 GetPosition(ITransform2 source)
     {
         return source is IReadOnlyTransformPosition2 position
@@ -549,6 +622,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             : Point2.Zero;
     }
 
+    /// <summary>Gets the size supported by the source.</summary>
+    /// <param name="source">The transform source.</param>
+    /// <returns>The source dimensions or unit size.</returns>
     private static Size2 GetSize(ITransform2 source)
     {
         return source is IReadOnlyTransformSize2 size
@@ -556,6 +632,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             : new Size2(1f);
     }
 
+    /// <summary>Gets the scale supported by the source.</summary>
+    /// <param name="source">The transform source.</param>
+    /// <returns>The scale factors or unit scale.</returns>
     private static Vector2 GetScale(ITransform2 source)
     {
         return source is IReadOnlyTransformScale2 scale
@@ -563,6 +642,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             : Vector2.One;
     }
 
+    /// <summary>Gets the rotation supported by the source.</summary>
+    /// <param name="source">The transform source.</param>
+    /// <returns>The rotation in radians or zero.</returns>
     private static float GetRotation(ITransform2 source)
     {
         return source is IReadOnlyTransformRotation2 rotation
@@ -570,6 +652,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             : 0f;
     }
 
+    /// <summary>Gets the normalized rotation pivot supported by the source.</summary>
+    /// <param name="source">The transform source.</param>
+    /// <returns>The pivot or zero.</returns>
     private static Point2 GetRotationPivot(ITransform2 source)
     {
         return source is IReadOnlyTransformRotationPivot2 pivot
@@ -577,6 +662,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             : Point2.Zero;
     }
 
+    /// <summary>Gets the shear factors supported by the source.</summary>
+    /// <param name="source">The transform source.</param>
+    /// <returns>The shear factors or zero.</returns>
     private static Vector2 GetSkew(ITransform2 source)
     {
         return source is IReadOnlyTransformSkew2 skew

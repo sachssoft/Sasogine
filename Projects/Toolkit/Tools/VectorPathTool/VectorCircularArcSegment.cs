@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Geometry;
 using System;
 
@@ -9,14 +10,26 @@ namespace Sachssoft.Engine.Components.Tools;
 /// </summary>
 public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircularArcSegmentDefinition>
 {
+    /// <summary>The minimum tolerance used in arc calculations.</summary>
     private const float Epsilon = 0.000001f;
 
-    private Point2 _startPositionCache;
-    private Point2 _controlPositionCache;
-    private Point2 _endPositionCache;
-    private float _sampleLengthCache;
+    /// <summary>The affine curve basis used by the cached samples.</summary>
+    private Matrix _curveTransformCache;
 
+    /// <summary>The control position used by the cached samples.</summary>
+    private Point2 _controlPositionCache;
+
+    /// <summary>The endpoint used by the cached samples.</summary>
+    private Point2 _endPositionCache;
+
+    /// <summary>The world-space start position used by the cached samples.</summary>
+    private Point2 _startPositionCache;
+
+    /// <summary>The most recently generated world-space vertices.</summary>
     private Point2[]? _sampledVerticesCache;
+
+    /// <summary>The requested world-space sampling distance used by the cached samples.</summary>
+    private float _sampleLengthCache;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="VectorCircularArcSegment"/> class.
@@ -146,10 +159,12 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
         Point2 controlPosition =
             GetControlNodes()[0].Position;
 
+        Matrix curveTransform = Definition.GetCurveTransform();
         Point2 endPosition =
             Node.Position;
 
         if (_sampledVerticesCache != null &&
+            _curveTransformCache == curveTransform &&
             _startPositionCache == startPosition &&
             _controlPositionCache == controlPosition &&
             _endPositionCache == endPosition &&
@@ -167,8 +182,17 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
         _endPositionCache =
             endPosition;
 
-        _sampleLengthCache =
-            sampleLength;
+        _sampleLengthCache = sampleLength;
+        _curveTransformCache = curveTransform;
+
+        if (curveTransform != Matrix.Identity)
+        {
+            Matrix inverse = Matrix.Invert(curveTransform);
+            controlPosition = new Point2(Vector2.Transform(controlPosition - startPosition, inverse));
+            endPosition = new Point2(Vector2.Transform(endPosition - startPosition, inverse));
+            startPosition = Point2.Zero;
+            sampleLength = VectorArcSegmentDefinitionBase.GetCurveSampleLength(sampleLength, curveTransform);
+        }
 
         if (!TryCalculateArc(
             startPosition,
@@ -181,8 +205,8 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
         {
             _sampledVerticesCache =
             [
-                startPosition,
-                endPosition
+                _startPositionCache,
+                _endPositionCache
             ];
 
             return _sampledVerticesCache;
@@ -212,6 +236,7 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
                 sweep,
                 segmentCount);
 
+        VectorArcSegmentDefinitionBase.TransformCurveVertices(_sampledVerticesCache, _startPositionCache, curveTransform);
         return _sampledVerticesCache;
     }
 

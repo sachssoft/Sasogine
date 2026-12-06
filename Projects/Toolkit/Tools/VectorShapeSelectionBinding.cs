@@ -13,12 +13,31 @@ namespace Sachssoft.Engine.Components.Tools;
 /// </remarks>
 public sealed class VectorShapeSelectionBinding
 {
-    private readonly VectorShape _shape;
-    private readonly ISelectionTarget2Definition _target;
+    /// <summary>The selected definition supplying the world position.</summary>
     private readonly ISelectionMovable2Definition _movable;
 
+    /// <summary>The selection definition supplying the current transform.</summary>
+    private readonly ISelectionTarget2Definition _target;
+
+    /// <summary>The vector geometry being synchronized.</summary>
+    private readonly VectorShape _shape;
+
+    /// <summary>The transform already baked into the world-space nodes.</summary>
     private Matrix _lastTransform = Matrix.Identity;
+
+    /// <summary>Whether the initial geometry and transform have been synchronized.</summary>
     private bool _isInitialized;
+
+    /// <summary>
+    /// Occurs while the vector geometry is being edited.
+    /// </summary>
+    public event EventHandler? Changing;
+
+    /// <summary>
+    /// Occurs after the vector geometry or its selection transformation
+    /// has been completed.
+    /// </summary>
+    public event EventHandler? Changed;
 
     /// <summary>
     /// Initializes a new instance of the
@@ -70,17 +89,6 @@ public sealed class VectorShapeSelectionBinding
     public ISelectionTarget2Definition Target => _target;
 
     /// <summary>
-    /// Occurs while the vector geometry is being edited.
-    /// </summary>
-    public event EventHandler? Changing;
-
-    /// <summary>
-    /// Occurs after the vector geometry or its selection transformation
-    /// has been completed.
-    /// </summary>
-    public event EventHandler? Changed;
-
-    /// <summary>
     /// Initializes the vector geometry and establishes the initial
     /// transformation state.
     /// </summary>
@@ -115,10 +123,13 @@ public sealed class VectorShapeSelectionBinding
         if (transform == _lastTransform)
             return Matrix.Identity;
 
-        if (MathF.Abs(_lastTransform.Determinant()) <= 1e-6f)
+        float determinant = _lastTransform.Determinant();
+
+        if (!float.IsFinite(determinant) || MathF.Abs(determinant) <= 1e-6f)
             return Matrix.Identity;
 
-        return Matrix.Invert(_lastTransform) * transform;
+        Matrix delta = Matrix.Invert(_lastTransform) * transform;
+        return VectorShape.IsFiniteAffineTransform(delta) ? delta : Matrix.Identity;
     }
 
     /// <summary>
@@ -150,7 +161,7 @@ public sealed class VectorShapeSelectionBinding
 
     /// <summary>
     /// Refits the selection position and size to the current vector
-    /// geometry while preserving rotation, scale, and rotation pivot.
+    /// geometry while preserving rotation, scale, skew, and rotation pivot.
     /// </summary>
     /// <returns>
     /// <see langword="true"/> when the bounds were successfully fitted;
@@ -165,14 +176,16 @@ public sealed class VectorShapeSelectionBinding
         if (!_target.FitBoundsPreserveRotation(polygons))
             return false;
 
-        _lastTransform =
-            SelectionToolExtensions.ToMatrix(_target);
-
+        _lastTransform = SelectionToolExtensions.ToMatrix(_target);
+        _shape.SynchronizeTransformSource(_target);
         _shape.UpdateState();
 
         return true;
     }
 
+    /// <summary>Forwards the start of interactive vector editing to binding listeners.</summary>
+    /// <param name="sender">The shape raising the notification.</param>
+    /// <param name="e">The event details.</param>
     private void ShapeChanging(
         object? sender,
         EventArgs e)
@@ -182,6 +195,9 @@ public sealed class VectorShapeSelectionBinding
             EventArgs.Empty);
     }
 
+    /// <summary>Refits the selection after vector edits and notifies binding listeners.</summary>
+    /// <param name="sender">The shape raising the notification.</param>
+    /// <param name="e">The event details.</param>
     private void ShapeChanged(
         object? sender,
         EventArgs e)
@@ -193,112 +209,54 @@ public sealed class VectorShapeSelectionBinding
             EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Places the initial vector geometry in world space while preserving all curve bases.
+    /// </summary>
     private void Trim()
     {
         if (!_shape.TryGetBounds(out Bounds2 bounds))
             return;
 
-        Vector2 offset = new(
-            bounds.X,
-            bounds.Y);
+        Vector2 position = _movable.Position.ToVector2();
+        Vector2 offset = new Vector2(bounds.X, bounds.Y);
 
-        _movable.Position = new Point2(
-            _movable.Position.X + offset.X,
-            _movable.Position.Y + offset.Y);
+        if (!_shape.TryApplyTransform(Matrix.CreateTranslation(position.X, position.Y, 0f)))
+            return;
 
-        Vector2 position =
-            _movable.Position.ToVector2();
-
-        foreach (var path in _shape.Paths)
-        {
-            SetNodePosition(
-                path.Start,
-                new Point2(
-                    path.Start.Position.X - offset.X + position.X,
-                    path.Start.Position.Y - offset.Y + position.Y));
-
-            foreach (var segment in path.Segments)
-            {
-                SetNodePosition(
-                    segment.Node,
-                    new Point2(
-                        segment.Node.Position.X - offset.X + position.X,
-                        segment.Node.Position.Y - offset.Y + position.Y));
-
-                foreach (var controlNode in segment.GetControlNodes())
-                {
-                    SetNodePosition(
-                        controlNode,
-                        new Point2(
-                            controlNode.Position.X - offset.X + position.X,
-                            controlNode.Position.Y - offset.Y + position.Y));
-                }
-            }
-        }
+        _movable.Position = new Point2(position + offset);
     }
 
+    /// <summary>
+    /// Bakes the selection's final transform into the world-space geometry once.
+    /// </summary>
     private void TransformNodes()
     {
-        Matrix transform =
-            SelectionToolExtensions.ToMatrix(_target);
+        Matrix transform = SelectionToolExtensions.ToMatrix(_target);
 
         if (transform == _lastTransform)
             return;
 
-        if (MathF.Abs(_lastTransform.Determinant()) <= 1e-6f)
+        if (!VectorShape.IsFiniteAffineTransform(transform))
+            return;
+
+        float determinant = _lastTransform.Determinant();
+
+        if (!float.IsFinite(determinant))
+            return;
+
+        if (MathF.Abs(determinant) <= 1e-6f)
         {
             _lastTransform = transform;
+            _shape.SynchronizeTransformSource(_target);
             return;
         }
 
-        Matrix delta =
-            Matrix.Invert(_lastTransform) *
-            transform;
+        Matrix delta = Matrix.Invert(_lastTransform) * transform;
 
-        foreach (var path in _shape.Paths)
-        {
-            TransformNode(
-                path.Start,
-                delta);
-
-            foreach (var segment in path.Segments)
-            {
-                TransformNode(
-                    segment.Node,
-                    delta);
-
-                foreach (var controlNode in segment.GetControlNodes())
-                {
-                    TransformNode(
-                        controlNode,
-                        delta);
-                }
-            }
-        }
+        if (!_shape.TryApplyTransform(delta))
+            return;
 
         _lastTransform = transform;
-    }
-
-    private static void TransformNode(
-        VectorNode node,
-        Matrix transform)
-    {
-        Vector2 position = Vector2.Transform(
-            node.Position.ToVector2(),
-            transform);
-
-        SetNodePosition(
-            node,
-            new Point2(
-                position.X,
-                position.Y));
-    }
-
-    private static void SetNodePosition(
-        VectorNode node,
-        Point2 position)
-    {
-        node.Definition.Position = position;
-        node.Reload();
+        _shape.SynchronizeTransformSource(_target);
     }
 }

@@ -36,6 +36,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Toolkit**: Added the internal selection skew interaction helper with four directional handles, optional grid snapping, target coercion, and cancellation restoring the original transform.
 * [Feature] **Toolkit**: Integrated optional skew handles into the selection transform layer, including shear-aware bounds, hit testing, resizing, and rotation pivots.
 * [Feature] **Toolkit**: Added directional skew handle arrows and an optional viewport cursor symbol that follows the active shear axis.
+* [Feature] **Toolkit**: Added affine skew support for vector paths, preserving circular and elliptical arc geometry across editing and serialization while transforming shared nodes once.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
 * [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.

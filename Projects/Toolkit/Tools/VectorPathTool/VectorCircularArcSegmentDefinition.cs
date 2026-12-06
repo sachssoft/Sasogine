@@ -6,7 +6,7 @@ namespace Sachssoft.Engine.Components.Tools;
 /// <summary>
 /// Defines the configurable state of a circular arc vector segment.
 /// </summary>
-public class VectorCircularArcSegmentDefinition : VectorSegmentDefinition
+public class VectorCircularArcSegmentDefinition : VectorArcSegmentDefinitionBase
 {
     /// <summary>
     /// Gets the control node used to define the geometry of the circular arc.
@@ -16,5 +16,8 @@ public class VectorCircularArcSegmentDefinition : VectorSegmentDefinition
     /// </value>
     [Category(Categories.Design)]
     [DisplayName("Control Node")]
-    public VectorNodeDefinition ControlNode { get; } = new();
+    public VectorNodeDefinition ControlNode
+    {
+        get;
+    } = new();
 }

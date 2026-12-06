@@ -15,6 +15,8 @@ namespace Sachssoft.Engine.Components.Tools;
 /// including selection, drawing, insertion, movement, and removal
 /// of paths, segments, and nodes.
 /// </summary>
+/// <remarks>Vector nodes and sampled curves use baked world-space coordinates, including skew.
+/// The tool does not apply the selection target's transform a second time.</remarks>
 public sealed class VectorPathTool : ToolBase
 {
     private readonly ShapeBatch _lineBatch;
@@ -25,6 +27,7 @@ public sealed class VectorPathTool : ToolBase
     private readonly BasicShader _vertexShader;
     private readonly IEnumerable _targetsSource;
 
+    /// <summary>The identity transform used to render already transformed world-space geometry.</summary>
     private readonly Matrix _transform;
     private Point2 _cursorPosition;
     private bool _isInViewport;
@@ -1932,11 +1935,13 @@ public sealed class VectorPathTool : ToolBase
         return false;
     }
 
+    /// <summary>Captures distinct selected node definitions and their world-space drag-start positions.</summary>
     private void StoreSelectedNodes()
     {
         _movingNodes.Clear();
         _changingShapes.Clear();
         _hasLiveChanges = false;
+        var definitions = new HashSet<VectorNodeDefinition>(ReferenceEqualityComparer.Instance);
 
         foreach (var path in GetPaths())
         {
@@ -1947,9 +1952,8 @@ public sealed class VectorPathTool : ToolBase
 
             if (path.Start.IsSelected)
             {
-                _movingNodes.Add(
-                    (path.Start,
-                     path.Start.Position));
+                if (definitions.Add(path.Start.Definition))
+                    _movingNodes.Add((path.Start, path.Start.Position));
 
                 pathIsMoving = true;
             }
@@ -1958,9 +1962,8 @@ public sealed class VectorPathTool : ToolBase
             {
                 if (segment.Node.IsSelected)
                 {
-                    _movingNodes.Add(
-                        (segment.Node,
-                         segment.Node.Position));
+                    if (definitions.Add(segment.Node.Definition))
+                        _movingNodes.Add((segment.Node, segment.Node.Position));
 
                     pathIsMoving = true;
                 }
@@ -1971,9 +1974,8 @@ public sealed class VectorPathTool : ToolBase
                     if (!controlNode.IsSelected)
                         continue;
 
-                    _movingNodes.Add(
-                        (controlNode,
-                         controlNode.Position));
+                    if (definitions.Add(controlNode.Definition))
+                        _movingNodes.Add((controlNode, controlNode.Position));
 
                     pathIsMoving = true;
                 }
