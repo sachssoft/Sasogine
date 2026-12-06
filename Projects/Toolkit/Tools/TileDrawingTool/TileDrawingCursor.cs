@@ -56,6 +56,20 @@ public sealed class TileDrawingCursor
         internal set;
     }
 
+    /// <summary>Gets the rectangle shown by the selection or area placement preview.</summary>
+    public TileDrawingSelection? Selection
+    {
+        get;
+        internal set;
+    }
+
+    /// <summary>Gets whether any destination or source cell prevents the entire area operation.</summary>
+    public bool IsPlacementBlocked
+    {
+        get;
+        internal set;
+    }
+
     /// <summary>Gets whether the requested preview exceeds the operation's cell limit.</summary>
     public bool IsLimitExceeded
     {
@@ -84,7 +98,14 @@ public sealed class TileDrawingCursor
         set;
     } = Color.DodgerBlue;
 
-    /// <summary>Gets or sets the active cell outline color for oversized operations.</summary>
+    /// <summary>Gets or sets the rectangular selection outline color.</summary>
+    public Color SelectionColor
+    {
+        get;
+        set;
+    } = Color.Orange;
+
+    /// <summary>Gets or sets the outline color for blocked or oversized operations.</summary>
     public Color InvalidColor
     {
         get;
@@ -106,19 +127,36 @@ public sealed class TileDrawingCursor
     {
         ArgumentNullException.ThrowIfNull(batch);
 
-        if (Grid is not { } grid || Cell is not { } cell)
+        if (Grid is not { } grid)
             return;
 
-        foreach (var change in _changes)
+        if (Cell.HasValue)
         {
-            _fillBrush.Color = change.Tile == null ? EraseColor : Color;
-            batch.AddFillRectangle(grid.GetCellBounds(change.Cell), _fillBrush);
+            foreach (var change in _changes)
+            {
+                _fillBrush.Color = change.Tile == null ? EraseColor : Color;
+                batch.AddFillRectangle(grid.GetCellBounds(change.Cell), _fillBrush);
+            }
         }
 
-        if (float.IsFinite(OutlineThickness) && OutlineThickness > 0f)
+        if (!float.IsFinite(OutlineThickness) || OutlineThickness <= 0f)
+            return;
+
+        bool invalid = IsLimitExceeded || IsPlacementBlocked;
+        _outlinePen.Thickness = OutlineThickness;
+
+        if (Selection is { } selection)
         {
-            _outlineBrush.Color = IsLimitExceeded ? InvalidColor : OutlineColor;
-            _outlinePen.Thickness = OutlineThickness;
+            Bounds2 start = grid.GetCellBounds(selection.TopLeft);
+            Bounds2 end = grid.GetCellBounds(selection.BottomRight);
+            _outlineBrush.Color = invalid ? InvalidColor : SelectionColor;
+            batch.AddStrokeRectangle(new Bounds2(start.Left, start.Top,
+                end.Right - start.Left, end.Bottom - start.Top), _outlinePen);
+        }
+
+        if (Cell is { } cell)
+        {
+            _outlineBrush.Color = invalid ? InvalidColor : OutlineColor;
             batch.AddStrokeRectangle(grid.GetCellBounds(cell), _outlinePen);
         }
     }
@@ -127,10 +165,11 @@ public sealed class TileDrawingCursor
     /// <param name="change">The proposed cell change.</param>
     internal void Add(TileDrawingChange change) => _changes.Add(change);
 
-    /// <summary>Discards pending preview changes and clears the limit indicator.</summary>
+    /// <summary>Discards pending preview changes and clears the invalid-operation indicators.</summary>
     internal void Clear()
     {
         _changes.Clear();
         IsLimitExceeded = false;
+        IsPlacementBlocked = false;
     }
 }

@@ -24,6 +24,9 @@ public sealed class TileDrawingTool : ToolBase
     /// <summary>Tracks final placement coordinates already considered during the current preview.</summary>
     private readonly HashSet<Coordinate2> _visited = new();
 
+    /// <summary>The rectangular selection and stamp interaction implementation.</summary>
+    private readonly TileDrawingAreaEditor _area;
+
     /// <summary>The last cursor cell processed during a continuous stroke.</summary>
     private Coordinate2 _last;
 
@@ -51,6 +54,9 @@ public sealed class TileDrawingTool : ToolBase
     /// <summary>The grid selected for the active stroke.</summary>
     private TileDrawingGrid? _strokeGrid;
 
+    /// <summary>The configured drawing interaction mode.</summary>
+    private TileDrawingMode _mode;
+
     /// <summary>The shape selected for a new operation.</summary>
     private TileDrawingShape _shape = new Pencil();
 
@@ -65,6 +71,9 @@ public sealed class TileDrawingTool : ToolBase
 
     /// <summary>Whether the current fill region has already been calculated.</summary>
     private bool _strokeFillPrepared;
+
+    /// <summary>The result of the most recent attempted brush operation.</summary>
+    private bool? _lastCommitSucceeded;
 
     /// <summary>The maximum number of candidates accepted for a preview.</summary>
     private int _maximumCells = 65536;
@@ -87,6 +96,7 @@ public sealed class TileDrawingTool : ToolBase
     {
         Handler = handler ?? throw new ArgumentNullException(nameof(handler));
         _grid = grid ?? throw new ArgumentNullException(nameof(grid));
+        _area = new TileDrawingAreaEditor(Handler, Cursor);
     }
 
     /// <summary>Gets the application-owned tile drawing handler.</summary>
@@ -106,6 +116,41 @@ public sealed class TileDrawingTool : ToolBase
     {
         get;
     } = new();
+
+    /// <summary>Gets or sets the selected interaction mode, canceling active operations when changed.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown for an undefined drawing mode.</exception>
+    public TileDrawingMode Mode
+    {
+        get => _mode;
+        set
+        {
+            if (!Enum.IsDefined(value))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_mode != value)
+            {
+                CancelDrawing();
+                _mode = value;
+            }
+        }
+    }
+
+    /// <summary>Gets the completed area selection, if one exists.</summary>
+    public TileDrawingSelection? Selection => _area.Selection;
+
+    /// <summary>Gets or sets the clipboard or application-provided tile stamp.</summary>
+    public TileDrawingStamp? Stamp
+    {
+        get => _area.Stamp;
+        set => _area.Stamp = value;
+    }
+
+    /// <summary>Gets or sets whether empty stamp cells leave destination cells unchanged.</summary>
+    public bool SkipEmptyStampCells
+    {
+        get => _area.SkipEmptyStampCells;
+        set => _area.SkipEmptyStampCells = value;
+    }
 
     /// <summary>Gets or sets the grid used by new drawing operations.</summary>
     public TileDrawingGrid Grid
@@ -171,17 +216,13 @@ public sealed class TileDrawingTool : ToolBase
     }
 
     /// <summary>Gets whether a drawing stroke is currently active.</summary>
-    public bool IsDrawing => _strokeShape != null;
+    public bool IsDrawing => _strokeShape != null || _area.IsActive;
 
     /// <summary>
     /// Gets whether the most recent nonempty operation was accepted by the handler,
     /// or null when no operation has completed since the last stroke began.
     /// </summary>
-    public bool? LastCommitSucceeded
-    {
-        get;
-        private set;
-    }
+    public bool? LastCommitSucceeded => Mode == TileDrawingMode.Draw ? _lastCommitSucceeded : _area.LastCommitSucceeded;
 
     /// <summary>
     /// Gets or sets the maximum number of candidate cells in a drawing operation.
@@ -212,7 +253,7 @@ public sealed class TileDrawingTool : ToolBase
             return;
 
         _camera = toolContext.Camera;
-        TileDrawingGrid grid = _strokeGrid ?? Grid;
+        TileDrawingGrid grid = _strokeGrid ?? _area.ActiveGrid ?? Grid;
         Coordinate2? cell = null;
 
         if (toolContext.CursorState.IsInViewport &&
@@ -227,7 +268,7 @@ public sealed class TileDrawingTool : ToolBase
     /// <inheritdoc/>
     public override void Draw(SceneDrawContext context)
     {
-        if (IsEnabled && Cursor.Cell.HasValue && context.HasCamera &&
+        if (IsEnabled && (Cursor.Cell.HasValue || Cursor.Selection.HasValue) && context.HasCamera &&
             ReferenceEquals(context.ViewCamera, _camera))
         {
             DrawingCursor?.Invoke(context, Cursor);
@@ -246,7 +287,22 @@ public sealed class TileDrawingTool : ToolBase
     public void CancelDrawing()
     {
         ResetStroke();
+        _area.Cancel();
         Cursor.Cell = null;
+    }
+
+    /// <summary>Copies the completed area selection to the stamp clipboard without changing the map.</summary>
+    /// <returns>Whether the entire selection could be copied.</returns>
+    public bool CopySelection()
+    {
+        return !IsDrawing && _area.CopySelection(MaximumCells);
+    }
+
+    /// <summary>Clears the completed rectangular area selection and cancels any pending operation.</summary>
+    public void ClearSelection()
+    {
+        CancelDrawing();
+        _area.ClearSelection();
     }
 
     /// <inheritdoc/>
@@ -265,6 +321,13 @@ public sealed class TileDrawingTool : ToolBase
         if ((interactions.Cancel & (InteractionFlags.WasJustPressed | InteractionFlags.WasJustReleased)) != 0)
         {
             CancelDrawing();
+            return;
+        }
+
+        if (Mode != TileDrawingMode.Draw)
+        {
+            _area.ProcessInput(Mode, Grid, LayerIndex, interactions.Action, cell, _seed, MaximumCells);
+            _activeCamera = _area.IsActive ? _camera : null;
             return;
         }
 
@@ -318,7 +381,7 @@ public sealed class TileDrawingTool : ToolBase
     /// <param name="cell">The initial grid cell.</param>
     private void BeginStroke(Coordinate2 cell)
     {
-        LastCommitSucceeded = null;
+        _lastCommitSucceeded = null;
         _start = cell;
         _last = cell;
         _activeCamera = _camera;
@@ -491,7 +554,7 @@ public sealed class TileDrawingTool : ToolBase
             {
                 Coordinate2 end = _strokeFill != null ? _start : cell;
                 var operation = new TileDrawingContext(_strokeLayer, _start, end, _seed);
-                LastCommitSucceeded = Handler.TryApplyChanges(operation, Cursor.Changes);
+                _lastCommitSucceeded = Handler.TryApplyChanges(operation, Cursor.Changes);
             }
         }
         finally
