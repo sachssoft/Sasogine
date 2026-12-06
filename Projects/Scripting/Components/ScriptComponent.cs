@@ -10,6 +10,7 @@ namespace Sachssoft.Engine.Scripting;
 /// <remarks>
 /// Add at most one instance to a standard component collection. Explicitly load and unload it with the owner.
 /// Instances are created on the first permitted dispatch, not when editor assets are merely loaded.
+/// Faulted attachments are stopped until explicitly reset; other attachments continue running.
 /// All lifecycle operations must take place on the owning application thread. Reentrant lifecycle and collection mutations are rejected.
 /// </remarks>
 public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, IDrawableComponent, IDisposable
@@ -37,6 +38,10 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
 
     /// <summary>Tracks the component's execution enable flag.</summary>
     private bool _isEnabled = true;
+
+    /// <summary>Occurs when an attachment fails during execution or cleanup.</summary>
+    /// <remarks>Observers must not modify the component during notification. Observer failures are retained in the attachment diagnostic.</remarks>
+    public event EventHandler<ScriptDiagnostic>? DiagnosticReported;
 
     /// <summary>Creates an optional script component with no attached scripts.</summary>
     /// <param name="service">Configured scripting service.</param>
@@ -94,6 +99,56 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
         set;
     }
 
+    /// <summary>Captures the authored configuration without interpreter instances or runtime diagnostics.</summary>
+    /// <returns>A snapshot of the component configuration.</returns>
+    public ScriptComponentDefinition CaptureDefinition()
+    {
+        ThrowIfUnavailable();
+        var entries = new List<ScriptAttachmentDefinition>(_scripts.Count);
+
+        foreach (var script in _scripts)
+            entries.Add(new ScriptAttachmentDefinition(script.Definition, script.IsEnabled));
+
+        return new ScriptComponentDefinition(entries, IsEnabled, AllowNonGameExecution, EnableDrawCallback);
+    }
+
+    /// <summary>Replaces the configuration of an unloaded component without starting any scripts.</summary>
+    /// <param name="definition">Validated authored configuration.</param>
+    /// <exception cref="InvalidOperationException">The component has already been loaded.</exception>
+    /// <remarks>Applications must review execution permissions before loading untrusted definitions.</remarks>
+    public void ApplyDefinition(ScriptComponentDefinition definition)
+    {
+        ThrowIfUnavailable();
+        ArgumentNullException.ThrowIfNull(definition);
+
+        if (IsLoaded)
+            throw new InvalidOperationException("Unload the component before replacing its script configuration.");
+
+        _scripts.Clear();
+
+        foreach (var entry in definition.Scripts)
+            _scripts.Add(new ScriptAttachment(entry.Script, entry.IsEnabled));
+
+        _isEnabled = definition.IsEnabled;
+        AllowNonGameExecution = definition.AllowNonGameExecution;
+        EnableDrawCallback = definition.EnableDrawCallback;
+    }
+
+    /// <summary>Clears a script fault so the next permitted dispatch can create a fresh instance.</summary>
+    /// <param name="id">Attachment identifier.</param>
+    /// <returns>True when the attachment exists and its fault has been cleared.</returns>
+    public bool ResetScriptFault(string id)
+    {
+        ThrowIfUnavailable();
+        var script = Find(id);
+
+        if (script == null)
+            return false;
+
+        script.LastDiagnostic = null;
+        return true;
+    }
+
     /// <summary>Attaches a script definition without running it immediately.</summary>
     /// <param name="definition">Script definition with an identifier unique in this component.</param>
     /// <param name="isEnabled">Initial enable flag.</param>
@@ -129,6 +184,10 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
         try
         {
             script.Destroy(_allowCleanupCallbacks);
+        }
+        catch (Exception error)
+        {
+            ReportFault(script, error, ScriptOperation.Dispose);
         }
         finally
         {
@@ -178,6 +237,10 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
             try
             {
                 script.Deactivate(_allowCleanupCallbacks);
+            }
+            catch (Exception error)
+            {
+                ReportFault(script, error, ScriptOperation.Callback, ScriptLifecycle.OnDisable);
             }
             finally
             {
@@ -247,6 +310,7 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
     public void Draw(SceneDrawContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ThrowIfUnavailable();
 
         if (!CanRunInMode(context.RuntimeMode))
         {
@@ -331,8 +395,15 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
         {
             foreach (var script in _scripts)
             {
-                if (script.EnsureActive(_service, _host) && script.TryInvoke(name, arguments))
-                    invoked++;
+                try
+                {
+                    if (script.EnsureActive(_service, _host) && script.TryInvoke(name, arguments))
+                        invoked++;
+                }
+                catch (Exception error)
+                {
+                    ReportFault(script, error, ScriptOperation.Create);
+                }
             }
         }
         finally
@@ -343,13 +414,12 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
         return invoked;
     }
 
-    /// <summary>Deactivates every attachment while retaining instances and collecting callback failures.</summary>
+    /// <summary>Deactivates every attachment while retaining healthy instances and reporting callback failures.</summary>
     /// <param name="notify">Whether to attempt disable callbacks, subject to host permission.</param>
     private void DeactivateAll(bool notify)
     {
         ThrowIfUnavailable();
         _isDispatching = true;
-        List<Exception>? errors = null;
 
         try
         {
@@ -361,7 +431,7 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
                 }
                 catch (Exception error)
                 {
-                    (errors ??= new List<Exception>()).Add(error);
+                    ReportFault(script, error, ScriptOperation.Callback, ScriptLifecycle.OnDisable);
                 }
             }
         }
@@ -369,16 +439,12 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
         {
             _isDispatching = false;
         }
-
-        if (errors != null)
-            throw new AggregateException(errors);
     }
 
     /// <summary>Destroys every instance even if an individual interpreter cleanup fails.</summary>
     private void DestroyAll()
     {
         _isDispatching = true;
-        List<Exception>? errors = null;
 
         try
         {
@@ -390,7 +456,7 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
                 }
                 catch (Exception error)
                 {
-                    (errors ??= new List<Exception>()).Add(error);
+                    ReportFault(script, error, ScriptOperation.Dispose);
                 }
             }
         }
@@ -398,9 +464,71 @@ public sealed class ScriptComponent : IResourceComponent, IUpdatableComponent, I
         {
             _isDispatching = false;
         }
+    }
 
-        if (errors != null)
-            throw new AggregateException(errors);
+    /// <summary>Stops a failed attachment, preserves the original error and notifies diagnostic observers.</summary>
+    /// <param name="script">Failed attachment.</param>
+    /// <param name="error">Original failure.</param>
+    /// <param name="operation">Fallback operation if no contextual exception exists.</param>
+    /// <param name="callbackName">Fallback callback name.</param>
+    private void ReportFault(ScriptAttachment script, Exception error, ScriptOperation operation, string? callbackName = null)
+    {
+        var failure = FindScriptException(error);
+
+        try
+        {
+            script.Destroy(false);
+        }
+        catch (Exception cleanupError)
+        {
+            error = new AggregateException(error, cleanupError);
+        }
+
+        var diagnostic = new ScriptDiagnostic(script.Definition, failure?.Operation ?? operation, error,
+            failure?.CallbackName ?? callbackName, failure?.Line, failure?.Column);
+        script.LastDiagnostic = diagnostic;
+        var observers = DiagnosticReported;
+
+        if (observers == null)
+            return;
+
+        foreach (var observer in observers.GetInvocationList())
+        {
+            try
+            {
+                ((EventHandler<ScriptDiagnostic>)observer)(this, diagnostic);
+            }
+            catch (Exception observerError)
+            {
+                error = new AggregateException(error, observerError);
+            }
+        }
+
+        if (!ReferenceEquals(error, diagnostic.Error))
+            script.LastDiagnostic = new ScriptDiagnostic(script.Definition, diagnostic.Operation, error,
+                diagnostic.CallbackName, diagnostic.Line, diagnostic.Column);
+    }
+
+    /// <summary>Finds the first contextual script exception in an error or cleanup aggregate.</summary>
+    /// <param name="error">Failure to inspect.</param>
+    /// <returns>The contextual exception, when available.</returns>
+    private static ScriptException? FindScriptException(Exception error)
+    {
+        if (error is ScriptException scriptError)
+            return scriptError;
+
+        if (error is AggregateException aggregate)
+        {
+            foreach (var inner in aggregate.InnerExceptions)
+            {
+                var found = FindScriptException(inner);
+
+                if (found != null)
+                    return found;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Rejects use after disposal and mutation during interpreter callbacks.</summary>

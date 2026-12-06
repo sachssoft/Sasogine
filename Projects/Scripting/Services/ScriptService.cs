@@ -32,8 +32,8 @@ public sealed class ScriptService : IComponentService
     /// <param name="definition">Source or binary script definition.</param>
     /// <param name="host">Restricted application host.</param>
     /// <returns>The caller-owned runtime instance.</returns>
-    /// <exception cref="InvalidOperationException">The host is disabled or an external reference lacks a resolver.</exception>
-    /// <remarks>Missing engines, unsupported formats and interpreter failures are reported through exceptions.</remarks>
+    /// <exception cref="InvalidOperationException">The host is disabled.</exception>
+    /// <exception cref="ScriptException">Engine selection, source resolution or instance creation fails.</exception>
     public ScriptInstance CreateInstance(ScriptDefinition definition, IScriptHost host)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -42,11 +42,27 @@ public sealed class ScriptService : IComponentService
         if (!host.IsScriptingEnabled)
             throw new InvalidOperationException("Scripting is disabled for this host.");
 
-        var engine = Engines.Get(definition.EngineId);
-        var data = ResolveSupportedData(definition, engine);
-        var context = new ScriptContext(definition, host);
+        ScriptEngine engine;
+        ScriptData data;
 
-        return engine.CreateInstance(data, context);
+        try
+        {
+            engine = Engines.Get(definition.EngineId);
+            data = ResolveSupportedData(definition, engine);
+        }
+        catch (Exception error) when (error is not ScriptException)
+        {
+            throw new ScriptException(definition, ScriptOperation.Resolve, error);
+        }
+
+        try
+        {
+            return engine.CreateInstance(data, new ScriptContext(definition, host));
+        }
+        catch (Exception error) when (error is not ScriptException)
+        {
+            throw new ScriptException(definition, ScriptOperation.Create, error);
+        }
     }
 
     /// <summary>Creates an instance only when the host permits execution.</summary>
@@ -72,7 +88,7 @@ public sealed class ScriptService : IComponentService
     /// <param name="definition">Source script to compile.</param>
     /// <returns>Engine-specific binary data compatible with the selected runtime.</returns>
     /// <exception cref="ArgumentException">The definition contains binary data.</exception>
-    /// <exception cref="InvalidOperationException">The selected engine has no compiler or rejects the compiled format.</exception>
+    /// <exception cref="ScriptException">Resolution or compilation fails, or the compiled format is unsupported.</exception>
     public ScriptData Compile(ScriptDefinition definition)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -80,15 +96,33 @@ public sealed class ScriptService : IComponentService
         if (definition.Source.Format != ScriptDataFormat.Source)
             throw new ArgumentException("Only a source script can be compiled.", nameof(definition));
 
-        var engine = Engines.Get(definition.EngineId);
-        var compiler = engine.Compiler ?? throw new InvalidOperationException($"Script engine '{engine.Id}' does not provide a compiler.");
-        var data = definition.Source.Resolve(SourceResolver);
-        var compiled = compiler.Compile(data);
+        ScriptEngine engine;
+        ScriptData data;
 
-        if (!engine.SupportsFormat(compiled.Format, compiled.FormatVersion))
-            throw new InvalidOperationException($"Compiled data is not supported by script engine '{engine.Id}'.");
+        try
+        {
+            engine = Engines.Get(definition.EngineId);
+            data = ResolveSupportedData(definition, engine);
+        }
+        catch (Exception error) when (error is not ScriptException)
+        {
+            throw new ScriptException(definition, ScriptOperation.Resolve, error);
+        }
 
-        return compiled;
+        try
+        {
+            var compiler = engine.Compiler ?? throw new InvalidOperationException($"Script engine '{engine.Id}' does not provide a compiler.");
+            var compiled = compiler.Compile(data);
+
+            if (compiled.Format != ScriptDataFormat.Binary || !engine.SupportsFormat(compiled.Format, compiled.FormatVersion))
+                throw new InvalidOperationException($"Compiled data is not supported by script engine '{engine.Id}'.");
+
+            return compiled;
+        }
+        catch (Exception error) when (error is not ScriptException)
+        {
+            throw new ScriptException(definition, ScriptOperation.Compile, error);
+        }
     }
 
     /// <summary>Checks format compatibility and resolves the script payload.</summary>

@@ -48,6 +48,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added the optional language-independent scripting project with script source and binary payloads, engine registration, and isolated instance contracts.
 * [Feature] Added script service orchestration, guarded custom property access, explicit application function registration, and optional source compilation for export.
 * [Feature] Added an optional script component with multiple independent attachments, lifecycle callbacks, application events, and explicit scene execution permissions.
+* [Feature] Added versioned script configuration serialization and per-attachment fault isolation with contextual diagnostics and explicit retry.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
 * [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
 * [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.

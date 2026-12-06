@@ -38,6 +38,16 @@ public sealed class ScriptAttachment
         internal set;
     }
 
+    /// <summary>Gets the most recent fault; null until a failure is reported or after explicit reset.</summary>
+    public ScriptDiagnostic? LastDiagnostic
+    {
+        get;
+        internal set;
+    }
+
+    /// <summary>Gets whether this attachment has been stopped by a script fault.</summary>
+    public bool IsFaulted => LastDiagnostic != null;
+
     /// <summary>Gets whether an interpreter instance has been created.</summary>
     public bool IsInstantiated => _instance != null;
 
@@ -50,68 +60,55 @@ public sealed class ScriptAttachment
     /// <returns>True when the instance is ready for normal callbacks.</returns>
     internal bool EnsureActive(ScriptService service, IScriptHost host)
     {
+        if (IsFaulted)
+            return false;
+
         if (!IsEnabled || !host.IsScriptingEnabled)
         {
             Deactivate(host.IsScriptingEnabled);
             return false;
         }
 
-        try
+        var instance = _instance;
+
+        if (instance == null)
         {
-            var instance = _instance;
-
-            if (instance == null)
-            {
-                instance = service.CreateInstance(Definition, host);
-                _instance = instance;
-                instance.TryInvoke(ScriptLifecycle.Awake, Array.Empty<object?>(), out _);
-            }
-
-            if (!host.IsScriptingEnabled)
-            {
-                Deactivate(false);
-                return false;
-            }
-
-            if (!_isActive)
-            {
-                _isActive = true;
-                instance.TryInvoke(ScriptLifecycle.OnEnable, Array.Empty<object?>(), out _);
-            }
-
-            if (!host.IsScriptingEnabled)
-            {
-                Deactivate(false);
-                return false;
-            }
-
-            if (!_hasStarted)
-            {
-                _hasStarted = true;
-                instance.TryInvoke(ScriptLifecycle.Start, Array.Empty<object?>(), out _);
-            }
-
-            if (!host.IsScriptingEnabled)
-            {
-                Deactivate(false);
-                return false;
-            }
-
-            return true;
+            instance = service.CreateInstance(Definition, host);
+            _instance = instance;
+            InvokeCallback(instance, ScriptLifecycle.Awake, Array.Empty<object?>());
         }
-        catch (Exception error)
+
+        if (!host.IsScriptingEnabled)
         {
-            try
-            {
-                Destroy(false);
-            }
-            catch (Exception cleanupError)
-            {
-                throw new AggregateException(error, cleanupError);
-            }
-
-            throw;
+            Deactivate(false);
+            return false;
         }
+
+        if (!_isActive)
+        {
+            _isActive = true;
+            InvokeCallback(instance, ScriptLifecycle.OnEnable, Array.Empty<object?>());
+        }
+
+        if (!host.IsScriptingEnabled)
+        {
+            Deactivate(false);
+            return false;
+        }
+
+        if (!_hasStarted)
+        {
+            _hasStarted = true;
+            InvokeCallback(instance, ScriptLifecycle.Start, Array.Empty<object?>());
+        }
+
+        if (!host.IsScriptingEnabled)
+        {
+            Deactivate(false);
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>Invokes a normal callback on an active instance.</summary>
@@ -125,7 +122,7 @@ public sealed class ScriptAttachment
         if (!_isActive || instance == null)
             return false;
 
-        bool invoked = instance.TryInvoke(name, arguments, out _);
+        bool invoked = InvokeCallback(instance, name, arguments);
 
         if (!instance.Context.Host.IsScriptingEnabled)
             Deactivate(false);
@@ -143,7 +140,7 @@ public sealed class ScriptAttachment
         _isActive = false;
 
         if (notify && _instance != null)
-            _instance.TryInvoke(ScriptLifecycle.OnDisable, Array.Empty<object?>(), out _);
+            InvokeCallback(_instance, ScriptLifecycle.OnDisable, Array.Empty<object?>());
     }
 
     /// <summary>Releases the runtime instance even when a cleanup callback fails.</summary>
@@ -165,7 +162,7 @@ public sealed class ScriptAttachment
         {
             try
             {
-                instance.TryInvoke(ScriptLifecycle.OnDisable, Array.Empty<object?>(), out _);
+                InvokeCallback(instance, ScriptLifecycle.OnDisable, Array.Empty<object?>());
             }
             catch (Exception error)
             {
@@ -177,7 +174,7 @@ public sealed class ScriptAttachment
         {
             try
             {
-                instance.TryInvoke(ScriptLifecycle.OnDestroy, Array.Empty<object?>(), out _);
+                InvokeCallback(instance, ScriptLifecycle.OnDestroy, Array.Empty<object?>());
             }
             catch (Exception error)
             {
@@ -191,10 +188,28 @@ public sealed class ScriptAttachment
         }
         catch (Exception error)
         {
-            (errors ??= new List<Exception>()).Add(error);
+            (errors ??= new List<Exception>()).Add(error is ScriptException ? error :
+                new ScriptException(Definition, ScriptOperation.Dispose, error));
         }
 
         if (errors != null)
             throw new AggregateException(errors);
+    }
+
+    /// <summary>Invokes a callback while preserving its name in any interpreter failure.</summary>
+    /// <param name="instance">Runtime instance.</param>
+    /// <param name="name">Callback name.</param>
+    /// <param name="arguments">Explicit invocation arguments.</param>
+    /// <returns>True when the callback was invoked.</returns>
+    private bool InvokeCallback(ScriptInstance instance, string name, IReadOnlyList<object?> arguments)
+    {
+        try
+        {
+            return instance.TryInvoke(name, arguments, out _);
+        }
+        catch (Exception error) when (error is not ScriptException)
+        {
+            throw new ScriptException(Definition, ScriptOperation.Callback, error, name);
+        }
     }
 }
