@@ -18,7 +18,10 @@ namespace Sachssoft.Engine.Components.Tools;
 /// </remarks>
 public sealed class TileDrawingTool : ToolBase
 {
-    /// <summary>Tracks candidate cells already visited during the current preview.</summary>
+    /// <summary>Tracks shape or fill anchors already expanded during the current preview.</summary>
+    private readonly HashSet<Coordinate2> _anchors = new();
+
+    /// <summary>Tracks final placement coordinates already considered during the current preview.</summary>
     private readonly HashSet<Coordinate2> _visited = new();
 
     /// <summary>The last cursor cell processed during a continuous stroke.</summary>
@@ -284,10 +287,12 @@ public sealed class TileDrawingTool : ToolBase
             LayerIndex >= 0 && Handler.TryGetTile(LayerIndex, current, out var selected))
         {
             Brush.Tile = selected;
+            Brush.Pattern = null;
+            Brush.RandomTiles = null;
             IsErasing = false;
         }
 
-        if (!IsDrawing && pressed && LayerIndex >= 0 && (IsErasing || Brush.Tile != null))
+        if (!IsDrawing && pressed && LayerIndex >= 0 && (IsErasing || Brush.HasTileSelection))
             BeginStroke(current);
 
         if (IsDrawing)
@@ -323,13 +328,9 @@ public sealed class TileDrawingTool : ToolBase
         _strokeFillPrepared = false;
         _strokeLayer = LayerIndex;
         _strokeErasing = IsErasing;
-        _strokeBrush = new TileDrawingBrush
-        {
-            Tile = Brush.Tile,
-            Density = Brush.Density,
-            RandomSeed = Brush.RandomSeed
-        };
+        _strokeBrush = Brush.Capture();
         Cursor.Clear();
+        _anchors.Clear();
         _visited.Clear();
     }
 
@@ -355,6 +356,7 @@ public sealed class TileDrawingTool : ToolBase
         if (!continuous)
         {
             Cursor.Clear();
+            _anchors.Clear();
             _visited.Clear();
         }
 
@@ -372,9 +374,10 @@ public sealed class TileDrawingTool : ToolBase
     private void UpdateHover(Coordinate2 cell)
     {
         Cursor.Clear();
+        _anchors.Clear();
         _visited.Clear();
 
-        if (LayerIndex < 0 || (!IsErasing && Brush.Tile == null))
+        if (LayerIndex < 0 || (!IsErasing && !Brush.HasTileSelection))
             return;
 
         var operation = new TileDrawingContext(LayerIndex, cell, cell, _seed);
@@ -404,7 +407,7 @@ public sealed class TileDrawingTool : ToolBase
             return;
         }
 
-        AddCandidates(cells, operation, brush, erase);
+        AddCandidates(cells, operation, brush, erase, true);
     }
 
     /// <summary>Collects valid candidate changes using stable density and the handler's placement rules.</summary>
@@ -412,10 +415,12 @@ public sealed class TileDrawingTool : ToolBase
     /// <param name="operation">The complete drawing operation context.</param>
     /// <param name="brush">The captured brush settings.</param>
     /// <param name="erase">Whether to remove tiles.</param>
+    /// <param name="isFill">Whether to constrain the brush footprint to the original fill region.</param>
     private void AddCandidates(IEnumerable<Coordinate2> candidates,
-        TileDrawingContext operation, TileDrawingBrush brush, bool erase)
+        TileDrawingContext operation, TileDrawingBrush brush, bool erase, bool isFill = false)
     {
         int enumerated = 0;
+        int expanded = 0;
 
         foreach (var candidate in candidates)
         {
@@ -427,26 +432,43 @@ public sealed class TileDrawingTool : ToolBase
 
             enumerated++;
 
-            if (!_visited.Add(candidate))
+            if (!_anchors.Add(candidate))
                 continue;
 
-            if (_visited.Count > MaximumCells)
+            if (_anchors.Count > MaximumCells)
             {
                 RejectOversizedPreview();
                 return;
             }
 
-            if (!brush.IncludesCell(candidate, operation.Seed) ||
-                !Handler.TryGetTile(operation.LayerIndex, candidate, out var existing) ||
-                (erase && existing == null))
+            foreach (var proposed in brush.GetChanges(candidate, operation, erase, isFill))
             {
-                continue;
+                if (expanded == MaximumCells)
+                {
+                    RejectOversizedPreview();
+                    return;
+                }
+
+                expanded++;
+
+                if (proposed is not { } change || !_visited.Add(change.Cell))
+                    continue;
+
+                if (_visited.Count > MaximumCells)
+                {
+                    RejectOversizedPreview();
+                    return;
+                }
+
+                if (!Handler.TryGetTile(operation.LayerIndex, change.Cell, out var existing) ||
+                    (erase && existing == null))
+                {
+                    continue;
+                }
+
+                if (Handler.CanApplyChange(operation, change))
+                    Cursor.Add(change);
             }
-
-            var change = new TileDrawingChange(candidate, erase ? null : brush.Tile);
-
-            if (Handler.CanApplyChange(operation, change))
-                Cursor.Add(change);
         }
     }
 
@@ -455,6 +477,7 @@ public sealed class TileDrawingTool : ToolBase
     {
         Cursor.Clear();
         Cursor.IsLimitExceeded = true;
+        _anchors.Clear();
         _visited.Clear();
     }
 
@@ -488,6 +511,7 @@ public sealed class TileDrawingTool : ToolBase
         _strokeGrid = null;
         _strokeBrush = null;
         _activeCamera = null;
+        _anchors.Clear();
         _visited.Clear();
         Cursor.Clear();
         _seed = Random.Shared.Next();
