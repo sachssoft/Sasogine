@@ -12,6 +12,8 @@ public sealed class FrameBatch : QuadBatchBase
     /// <summary>
     /// Creates a new frame batch.
     /// </summary>
+    /// <param name="graphicsDevice">Graphics device used for rendering.</param>
+    /// <param name="initialCapacity">Initial number of frames the batch can hold.</param>
     public FrameBatch(
         GraphicsDevice graphicsDevice,
         int initialCapacity = 1024)
@@ -38,6 +40,19 @@ public sealed class FrameBatch : QuadBatchBase
         PixelBounds2 sourceBounds,
         Color color)
     {
+        AddFrame(position, sourceBounds, color, 0f);
+    }
+
+    /// <summary>
+    /// Adds a frame at a world position with the specified sorting depth.
+    /// </summary>
+    /// <param name="position">World position of the frame.</param>
+    /// <param name="sourceBounds">Pixel bounds inside the texture atlas.</param>
+    /// <param name="color">Color tint.</param>
+    /// <param name="layerDepth">Finite sorting depth; larger values are farther back.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">The sorting depth is not finite.</exception>
+    public void AddFrame(Point2 position, PixelBounds2 sourceBounds, Color color, float layerDepth = 0f)
+    {
         QuadTransform transform =
             new()
             {
@@ -50,7 +65,8 @@ public sealed class FrameBatch : QuadBatchBase
         AddFrame(
             transform,
             sourceBounds,
-            color);
+            color,
+            layerDepth);
     }
 
     /// <summary>
@@ -70,12 +86,26 @@ public sealed class FrameBatch : QuadBatchBase
         PixelBounds2 sourceBounds,
         Color color)
     {
+        AddFrame(transform, sourceBounds, color, 0f);
+    }
+
+    /// <summary>
+    /// Adds a transformed frame with the specified sorting depth.
+    /// </summary>
+    /// <param name="transform">Transformation applied to the frame.</param>
+    /// <param name="sourceBounds">Pixel bounds inside the texture atlas.</param>
+    /// <param name="color">Color tint.</param>
+    /// <param name="layerDepth">Finite sorting depth; larger values are farther back.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">The sorting depth is not finite.</exception>
+    public void AddFrame(QuadTransform transform, PixelBounds2 sourceBounds, Color color, float layerDepth = 0f)
+    {
         Matrix matrix = transform.ToMatrix();
 
         AddQuad(
             matrix,
             sourceBounds,
-            color);
+            color,
+            layerDepth);
     }
 
     /// <summary>

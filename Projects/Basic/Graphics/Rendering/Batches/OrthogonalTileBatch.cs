@@ -42,7 +42,10 @@ namespace Sachssoft.Engine.Graphics.Rendering.Batches;
 /// </remarks>
 public sealed class OrthogonalTileBatch : QuadBatchBase
 {
+    /// <summary>Default dimensions of each tile in world units.</summary>
     private readonly Size2 _tileSize;
+
+    /// <summary>Normalized anchor of a tile relative to its grid coordinate.</summary>
     private readonly Vector2 _tileGridPivot;
 
     /// <summary>
@@ -104,6 +107,20 @@ public sealed class OrthogonalTileBatch : QuadBatchBase
     }
 
     /// <summary>
+    /// Adds a tile at the specified grid coordinate with the default sorting depth.
+    /// </summary>
+    /// <param name="coordinate">Grid coordinate of the tile.</param>
+    /// <param name="sourceBounds">Pixel bounds inside the texture atlas.</param>
+    /// <param name="customTransform">Optional local transformation applied to the tile.</param>
+    /// <param name="customTileSize">Optional custom rendering size of the tile.</param>
+    /// <param name="color">Optional color tint.</param>
+    public void AddTile(Coordinate2 coordinate, PixelBounds2 sourceBounds,
+        TileTransform? customTransform, Size2? customTileSize, Color? color)
+    {
+        AddTile(coordinate, sourceBounds, customTransform, customTileSize, color, 0f);
+    }
+
+    /// <summary>
     /// Adds a tile at the specified grid coordinate.
     /// </summary>
     /// <remarks>
@@ -153,12 +170,15 @@ public sealed class OrthogonalTileBatch : QuadBatchBase
     /// <param name="color">
     /// Optional color tint.
     /// </param>
+    /// <param name="layerDepth">Finite sorting depth; larger values are farther back.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">The sorting depth is not finite.</exception>
     public void AddTile(
         Coordinate2 coordinate,
         PixelBounds2 sourceBounds,
         TileTransform? customTransform = null,
         Size2? customTileSize = null,
-        Color? color = null)
+        Color? color = null,
+        float layerDepth = 0f)
     {
         TileTransform transform =
             customTransform ?? TileTransform.Identity;
@@ -208,6 +228,7 @@ public sealed class OrthogonalTileBatch : QuadBatchBase
         AddQuad(
             matrix,
             sourceBounds,
-            color ?? Color.White);
+            color ?? Color.White,
+            layerDepth);
     }
 }
