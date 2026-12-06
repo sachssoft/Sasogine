@@ -20,7 +20,7 @@ All notable changes to this project will be documented in this file.
 </small>
 
 
-## [Unreleased]
+## [0.16.x-alpha] - (Planned)
 * [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
 
 ## [0.15.0-alpha] - 2026-12-07
