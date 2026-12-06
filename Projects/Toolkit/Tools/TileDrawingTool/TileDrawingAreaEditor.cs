@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Components.Services;
 using Sachssoft.Engine.Input;
 using Sachssoft.Engine.World.Tiles;
 using System.Collections.Generic;
@@ -9,6 +10,9 @@ internal sealed class TileDrawingAreaEditor
 {
     /// <summary>The reusable map of final cell changes, including overlapping source and destination cells.</summary>
     private readonly Dictionary<Coordinate2, ITileDefinition?> _changes = new();
+
+    /// <summary>Tracks final destination cells to distinguish placement rules from clearing the move source.</summary>
+    private readonly HashSet<Coordinate2> _destinations = new();
 
     /// <summary>The application-owned tile map handler.</summary>
     private readonly ITileDrawingHandler _handler;
@@ -24,6 +28,9 @@ internal sealed class TileDrawingAreaEditor
 
     /// <summary>The active area interaction mode.</summary>
     private TileDrawingMode? _activeMode;
+
+    /// <summary>The destination rule captured for the active area operation.</summary>
+    private TileDrawingPlacementRule _placementRule;
 
     /// <summary>The complete source selection captured for moving.</summary>
     private TileDrawingSelection? _source;
@@ -110,6 +117,7 @@ internal sealed class TileDrawingAreaEditor
         _activeStamp = null;
         _source = null;
         _changes.Clear();
+        _destinations.Clear();
         _cursor.Clear();
         _cursor.Selection = null;
     }
@@ -122,8 +130,11 @@ internal sealed class TileDrawingAreaEditor
     /// <param name="cell">The current cursor cell, or null outside the viewport.</param>
     /// <param name="seed">The shared operation seed.</param>
     /// <param name="maximumCells">The maximum permitted number of source and output cells.</param>
+    /// <param name="placementRule">The destination rule for new operations.</param>
+    /// <param name="history">The optional shared editor history service.</param>
     public void ProcessInput(TileDrawingMode mode, TileDrawingGrid grid, int layer,
-        InteractionFlags action, Coordinate2? cell, int seed, int maximumCells)
+        InteractionFlags action, Coordinate2? cell, int seed, int maximumCells,
+        TileDrawingPlacementRule placementRule, HistoryService? history)
     {
         bool pressed = (action & InteractionFlags.WasJustPressed) != 0;
         bool held = (action & InteractionFlags.IsPressed) != 0;
@@ -146,11 +157,11 @@ internal sealed class TileDrawingAreaEditor
         }
 
         if (!IsActive && pressed && layer >= 0)
-            Begin(mode, grid, layer, current, maximumCells);
+            Begin(mode, grid, layer, current, maximumCells, placementRule);
 
         if (!IsActive)
         {
-            ShowIdle(mode, layer, current, seed, maximumCells);
+            ShowIdle(mode, layer, current, seed, maximumCells, placementRule);
             return;
         }
 
@@ -182,8 +193,8 @@ internal sealed class TileDrawingAreaEditor
             return;
         }
 
-        var operation = new TileDrawingContext(_layer, _start, current, seed);
-        TileDrawingSelection? destination = BuildPlacement(operation, _activeStamp!, _source, _skipEmpty, maximumCells);
+        var operation = new TileDrawingContext(_layer, _start, current, seed, mode, false);
+        TileDrawingSelection? destination = BuildPlacement(operation, _activeStamp!, _source, _skipEmpty, maximumCells, _placementRule);
 
         if (!released)
             return;
@@ -192,7 +203,7 @@ internal sealed class TileDrawingAreaEditor
         {
             if (destination.HasValue && (!_source.HasValue || SourceMatches(_source.Value, _activeStamp!)))
             {
-                LastCommitSucceeded = _cursor.Changes.Count == 0 || _handler.TryApplyChanges(operation, _cursor.Changes);
+                LastCommitSucceeded = TileDrawingCommitter.TryCommit(_handler, history, operation, _cursor.Changes);
 
                 if (LastCommitSucceeded == true && _activeMode == TileDrawingMode.Move)
                     Selection = destination;
@@ -216,7 +227,9 @@ internal sealed class TileDrawingAreaEditor
     /// <param name="layer">The current layer.</param>
     /// <param name="cell">The initial cursor cell.</param>
     /// <param name="maximumCells">The maximum permitted source size.</param>
-    private void Begin(TileDrawingMode mode, TileDrawingGrid grid, int layer, Coordinate2 cell, int maximumCells)
+    /// <param name="placementRule">The destination rule to capture.</param>
+    private void Begin(TileDrawingMode mode, TileDrawingGrid grid, int layer, Coordinate2 cell,
+        int maximumCells, TileDrawingPlacementRule placementRule)
     {
         LastCommitSucceeded = null;
         _source = null;
@@ -250,6 +263,7 @@ internal sealed class TileDrawingAreaEditor
         _layer = layer;
         _start = cell;
         _skipEmpty = SkipEmptyStampCells;
+        _placementRule = placementRule;
     }
 
     /// <summary>Displays the completed selection or an uncommitted stamp at the hovered cell.</summary>
@@ -258,15 +272,17 @@ internal sealed class TileDrawingAreaEditor
     /// <param name="cell">The hovered cell.</param>
     /// <param name="seed">The operation seed.</param>
     /// <param name="maximumCells">The maximum permitted number of preview cells.</param>
-    private void ShowIdle(TileDrawingMode mode, int layer, Coordinate2 cell, int seed, int maximumCells)
+    /// <param name="placementRule">The current destination rule.</param>
+    private void ShowIdle(TileDrawingMode mode, int layer, Coordinate2 cell, int seed,
+        int maximumCells, TileDrawingPlacementRule placementRule)
     {
         _cursor.Clear();
         _cursor.Selection = Selection is { } selection && selection.LayerIndex == layer ? selection : null;
 
         if (mode == TileDrawingMode.Stamp && layer >= 0 && Stamp is { } stamp)
         {
-            var operation = new TileDrawingContext(layer, cell, cell, seed);
-            BuildPlacement(operation, stamp, null, SkipEmptyStampCells, maximumCells);
+            var operation = new TileDrawingContext(layer, cell, cell, seed, TileDrawingMode.Stamp, false);
+            BuildPlacement(operation, stamp, null, SkipEmptyStampCells, maximumCells, placementRule);
         }
     }
 
@@ -276,11 +292,13 @@ internal sealed class TileDrawingAreaEditor
     /// <param name="source">The original rectangular selection for a move, or null for stamp placement.</param>
     /// <param name="skipEmpty">Whether empty source cells leave destination cells untouched.</param>
     /// <param name="maximumCells">The maximum permitted number of changed cells.</param>
+    /// <param name="placementRule">The rule applied only to destination changes, not source removal.</param>
     /// <returns>The valid destination rectangle, or null when the entire operation is rejected.</returns>
     private TileDrawingSelection? BuildPlacement(TileDrawingContext operation, TileDrawingStamp stamp,
-        TileDrawingSelection? source, bool skipEmpty, int maximumCells)
+        TileDrawingSelection? source, bool skipEmpty, int maximumCells, TileDrawingPlacementRule placementRule)
     {
         _changes.Clear();
+        _destinations.Clear();
         _cursor.Selection = null;
         long left = operation.End.X;
         long top = operation.End.Y;
@@ -329,7 +347,11 @@ internal sealed class TileDrawingAreaEditor
                 ITileDefinition? tile = stamp.GetTile(x, y);
 
                 if (tile != null || !skipEmpty)
-                    _changes[new Coordinate2((int)left + x, (int)top + y)] = tile;
+                {
+                    var cell = new Coordinate2((int)left + x, (int)top + y);
+                    _changes[cell] = tile;
+                    _destinations.Add(cell);
+                }
 
                 if (_changes.Count > maximumCells)
                 {
@@ -351,9 +373,13 @@ internal sealed class TileDrawingAreaEditor
             if (ReferenceEquals(existing, pair.Value))
                 continue;
 
+            // An overlapping source cell is treated as vacant for destination rules.
+            ITileDefinition? destinationTile = source is { } originalSelection && originalSelection.Contains(pair.Key)
+                ? null : existing;
             var change = new TileDrawingChange(pair.Key, pair.Value);
 
-            if (!_handler.CanApplyChange(operation, change))
+            if ((_destinations.Contains(pair.Key) && !placementRule.Allows(_handler, destinationTile)) ||
+                !_handler.CanApplyChange(operation, change))
             {
                 _cursor.Clear();
                 _cursor.IsPlacementBlocked = true;

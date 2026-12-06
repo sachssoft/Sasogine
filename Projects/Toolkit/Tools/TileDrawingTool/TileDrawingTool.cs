@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Components.Services;
 using Sachssoft.Engine.Components.Tools.TileDrawing.Fills;
 using Sachssoft.Engine.Components.Tools.TileDrawing.Shapes;
 using Sachssoft.Engine.Graphics.Cameras;
@@ -33,6 +34,9 @@ public sealed class TileDrawingTool : ToolBase
     /// <summary>The original cursor cell of the active stroke.</summary>
     private Coordinate2 _start;
 
+    /// <summary>The optional shared editor history service.</summary>
+    private HistoryService? _history;
+
     /// <summary>The camera that initiated the current stroke.</summary>
     private ICamera? _activeCamera;
 
@@ -56,6 +60,9 @@ public sealed class TileDrawingTool : ToolBase
 
     /// <summary>The configured drawing interaction mode.</summary>
     private TileDrawingMode _mode;
+
+    /// <summary>The destination filter captured at the start of the active brush operation.</summary>
+    private TileDrawingPlacementRule _strokePlacementRule;
 
     /// <summary>The shape selected for a new operation.</summary>
     private TileDrawingShape _shape = new Pencil();
@@ -116,6 +123,31 @@ public sealed class TileDrawingTool : ToolBase
     {
         get;
     } = new();
+
+    /// <summary>Gets or sets the destination rule used by new drawing and area placement operations.</summary>
+    public TileDrawingPlacementRule PlacementRule
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets the optional shared undo and redo history service.</summary>
+    /// <exception cref="InvalidOperationException">Thrown if the handler cannot prepare history actions.</exception>
+    public HistoryService? History
+    {
+        get => _history;
+        set
+        {
+            if (value != null && Handler is not ITileDrawingHistoryHandler)
+                throw new InvalidOperationException("The tile drawing handler does not support history actions.");
+
+            if (!ReferenceEquals(_history, value))
+            {
+                CancelDrawing();
+                _history = value;
+            }
+        }
+    }
 
     /// <summary>Gets or sets the selected interaction mode, canceling active operations when changed.</summary>
     /// <exception cref="ArgumentOutOfRangeException">Thrown for an undefined drawing mode.</exception>
@@ -326,7 +358,8 @@ public sealed class TileDrawingTool : ToolBase
 
         if (Mode != TileDrawingMode.Draw)
         {
-            _area.ProcessInput(Mode, Grid, LayerIndex, interactions.Action, cell, _seed, MaximumCells);
+            _area.ProcessInput(Mode, Grid, LayerIndex, interactions.Action, cell, _seed, MaximumCells,
+                PlacementRule, History);
             _activeCamera = _area.IsActive ? _camera : null;
             return;
         }
@@ -392,6 +425,7 @@ public sealed class TileDrawingTool : ToolBase
         _strokeLayer = LayerIndex;
         _strokeErasing = IsErasing;
         _strokeBrush = Brush.Capture();
+        _strokePlacementRule = PlacementRule;
         Cursor.Clear();
         _anchors.Clear();
         _visited.Clear();
@@ -405,7 +439,7 @@ public sealed class TileDrawingTool : ToolBase
         {
             if (!_strokeFillPrepared)
             {
-                var fillContext = new TileDrawingContext(_strokeLayer, _start, _start, _seed);
+                var fillContext = new TileDrawingContext(_strokeLayer, _start, _start, _seed, TileDrawingMode.Draw, _strokeErasing);
                 AddFillCandidates(fill, fillContext, _strokeBrush!, _strokeErasing);
                 _strokeFillPrepared = true;
             }
@@ -426,8 +460,8 @@ public sealed class TileDrawingTool : ToolBase
         if (Cursor.IsLimitExceeded)
             return;
 
-        var operation = new TileDrawingContext(_strokeLayer, _start, cell, _seed);
-        var segment = continuous ? new TileDrawingContext(_strokeLayer, _last, cell, _seed) : operation;
+        var operation = new TileDrawingContext(_strokeLayer, _start, cell, _seed, TileDrawingMode.Draw, _strokeErasing);
+        var segment = continuous ? new TileDrawingContext(_strokeLayer, _last, cell, _seed, TileDrawingMode.Draw, _strokeErasing) : operation;
         AddCandidates(shape.GetCells(segment), operation, _strokeBrush!, _strokeErasing);
         _last = cell;
     }
@@ -443,7 +477,7 @@ public sealed class TileDrawingTool : ToolBase
         if (LayerIndex < 0 || (!IsErasing && !Brush.HasTileSelection))
             return;
 
-        var operation = new TileDrawingContext(LayerIndex, cell, cell, _seed);
+        var operation = new TileDrawingContext(LayerIndex, cell, cell, _seed, TileDrawingMode.Draw, IsErasing);
         if (Fill is { } fill)
         {
             if (PreviewFillOnHover)
@@ -484,6 +518,7 @@ public sealed class TileDrawingTool : ToolBase
     {
         int enumerated = 0;
         int expanded = 0;
+        TileDrawingPlacementRule placementRule = IsDrawing ? _strokePlacementRule : PlacementRule;
 
         foreach (var candidate in candidates)
         {
@@ -524,7 +559,7 @@ public sealed class TileDrawingTool : ToolBase
                 }
 
                 if (!Handler.TryGetTile(operation.LayerIndex, change.Cell, out var existing) ||
-                    (erase && existing == null))
+                    (erase && existing == null) || !placementRule.Allows(Handler, existing))
                 {
                     continue;
                 }
@@ -553,8 +588,8 @@ public sealed class TileDrawingTool : ToolBase
             if (!Cursor.IsLimitExceeded && Cursor.Changes.Count > 0)
             {
                 Coordinate2 end = _strokeFill != null ? _start : cell;
-                var operation = new TileDrawingContext(_strokeLayer, _start, end, _seed);
-                _lastCommitSucceeded = Handler.TryApplyChanges(operation, Cursor.Changes);
+                var operation = new TileDrawingContext(_strokeLayer, _start, end, _seed, TileDrawingMode.Draw, _strokeErasing);
+                _lastCommitSucceeded = TileDrawingCommitter.TryCommit(Handler, History, operation, Cursor.Changes);
             }
         }
         finally
