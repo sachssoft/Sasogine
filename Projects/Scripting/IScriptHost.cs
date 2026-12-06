@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Sachssoft.Engine.Scripting;
@@ -20,4 +22,20 @@ public interface IScriptHost
     /// <param name="value">Candidate value.</param>
     /// <returns>True when the host permits and accepts the write.</returns>
     bool TryWriteProperty(string name, object value);
+
+    /// <summary>Gets the explicitly exposed application function names available to a language adapter.</summary>
+    /// <returns>The allowed names, or an empty sequence when no names are exposed.</returns>
+    IEnumerable<string> GetFunctionNames() => Array.Empty<string>();
+
+    /// <summary>Attempts to invoke an explicitly exposed application function.</summary>
+    /// <param name="name">The function name registered by the application.</param>
+    /// <param name="arguments">Language-adapted invocation arguments.</param>
+    /// <param name="result">The returned value, or null when the function has no result.</param>
+    /// <returns>True when the host permits and executes the function.</returns>
+    /// <remarks>The default implementation denies all function calls.</remarks>
+    bool TryInvokeFunction(string name, IReadOnlyList<object?> arguments, out object? result)
+    {
+        result = null;
+        return false;
+    }
 }
