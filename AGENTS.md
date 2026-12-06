@@ -445,6 +445,7 @@ A task is complete only when all applicable conditions are satisfied:
 ## Codex Development Rules
 
 ### General
+- Before planning, creating, or changing a game/project folder structure, read [PROJECT_STRUCTURE_GUIDELINES_EN.md](PROJECT_STRUCTURE_GUIDELINES_EN.md) (German: [PROJECT_STRUCTURE_GUIDELINES_DE.md](PROJECT_STRUCTURE_GUIDELINES_DE.md)) together with the applicable architecture and coding-style guidelines. These guides describe scalable project layouts, not mandatory migrations; preserve established structure unless a concrete change is approved.
 - Work efficiently without sacrificing code quality.
 - Preserve the existing architecture and coding style.
 - Read only files relevant to the requested task.
