@@ -61,6 +61,14 @@ Plattformspezifische Projekte verwenden bei Bedarf die entsprechenden .NET-Targe
 | **Documents** | `Sachssoft.Sasogine.Documents` | Dokumente, Ressourcen und Serialisierungsintegration | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Documents.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Documents) |
 | **Toolkit** | `Sachssoft.Sasogine.Toolkit` | Wiederverwendbare Editor- und Entwicklungswerkzeuge | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Toolkit.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Toolkit) |
 | **Controls** | `Sachssoft.Sasogine.Controls` | Controls, Layouts und Benutzeroberflächen | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Controls.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Controls) |
+| **Scripting** | `Sachssoft.Sasogine.Scripting` | Optionale, sprachunabhängige Skript-Infrastruktur | — |
+
+### Entwicklungswerkzeuge
+
+| Werkzeug | Projekt / Paket | Verwendung |
+|:---|:---|:---|
+| **Templates** | `Sachssoft.Sasogine.Templates` | Sechs Projektvorlagen für `dotnet new` |
+| **Localization Generator** | [Sachssoft.Sasogine.Analyzers](Build/Sachssoft.Sasogine.Analyzers/LocalizationGenerator.md) | Typisierte Schlüssel aus XDLT-Vorlagen und XDL-Übersetzungsvalidierung beim Build |
 
 ### Rendering-Backends
 
@@ -78,8 +86,8 @@ Plattformspezifische Projekte verwenden bei Bedarf die entsprechenden .NET-Targe
 | **Windows** | `Sachssoft.Sasogine.Platform.Windows` | Windows-spezifische Plattformdienste | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Platform.Windows.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Windows) |
 | **Linux** | `Sachssoft.Sasogine.Platform.Linux` | Linux-spezifische Plattformdienste | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Platform.Linux.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Linux) |
 | **macOS** | `Sachssoft.Sasogine.Platform.MacOs` | macOS-spezifische Plattformdienste | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Platform.MacOs.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.MacOs) |
-| **Android** | `Sachssoft.Sasogine.Platform.Android` | Android-Plattformintegration | **Geplant** |
-| **iOS** | `Sachssoft.Sasogine.Platform.iOS` | iOS-Plattformintegration | **Geplant** |
+| **Android** | `Sachssoft.Sasogine.Platform.Android` | Android-Plattformintegration | **Implementiert · experimentell** |
+| **iOS** | `Sachssoft.Sasogine.Platform.iOS` | iOS-Plattformintegration | **Implementiert · experimentell** |
 
 Veröffentlichte Sasogine-Pakete sind außerdem im [Sachssoft-NuGet-Profil](https://www.nuget.org/profiles/tcs-1986) zu finden.
 
