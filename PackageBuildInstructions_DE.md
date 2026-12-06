@@ -7,14 +7,14 @@ Kurzanleitung zum Erstellen und Veröffentlichen der Sasogine-Pakete.
 
 ## 1. Version prüfen
 
-Die Version steht in `Sachssoft.Sasogine.Package.props`:
+Die Version steht in `Sachssoft.Sasogine.Package.props`. Beispiel für das nächste Release:
 
 ```xml
-<VersionPrefix>0.11.0</VersionPrefix>
+<VersionPrefix>0.15.0</VersionPrefix>
 <VersionSuffix>alpha</VersionSuffix>
 ```
 
-Ergebnis: `0.11.0-alpha`
+Ergebnis: `0.15.0-alpha`
 
 Vor einem neuen Release die Version anpassen und `CHANGELOG.md` aktualisieren.
 
@@ -58,6 +58,32 @@ Aktuell werden veröffentlicht:
 
 Prüfen, ob Version und Paketnamen stimmen.
 
+Das freigegebene Sasogine-Icon befindet sich unter `Assets/Logo/sasogine-logo.png` (128 × 128 Pixel, transparenter Hintergrund). Prüfen, ob jedes `.nupkg` das Icon im Hauptverzeichnis enthält und die `.nuspec` darauf verweist:
+
+```powershell
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$packages = @(Get-ChildItem .\Packages\*.nupkg)
+if ($packages.Count -eq 0) { throw 'No NuGet packages found.' }
+foreach ($package in $packages) {
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+    try {
+        if (-not $zip.GetEntry('sasogine-logo.png')) {
+            throw "Missing package icon: $($package.Name)"
+        }
+        $nuspec = $zip.Entries | Where-Object { $_.FullName -like '*.nuspec' } | Select-Object -First 1
+        if (-not $nuspec) { throw "Missing nuspec: $($package.Name)" }
+        $reader = [System.IO.StreamReader]::new($nuspec.Open())
+        try { [xml]$metadata = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($metadata.package.metadata.icon -ne 'sasogine-logo.png') {
+            throw "Invalid icon metadata: $($package.Name)"
+        }
+        Write-Host "OK: $($package.Name)"
+    } finally { $zip.Dispose() }
+}
+```
+
+Bei einem Fehler in der Icon-Prüfung nicht veröffentlichen.
+
 ## 5. NuGet API-Key setzen
 
 ```powershell
@@ -81,14 +107,15 @@ Nach dem Upload auf NuGet.org kurz prüfen:
 - richtige Version
 - richtige Pakete
 - richtige Abhängigkeiten
+- neues türkisfarbenes Paket-Icon mit Homotherium und Zahnrad
 
 ## 8. Git-Tag erstellen
 
-Beispiel für Version `0.11.0-alpha`:
+Beispiel für Version `0.15.0-alpha`:
 
 ```powershell
-git tag v0.11.0-alpha
-git push origin v0.11.0-alpha
+git tag v0.15.0-alpha
+git push origin v0.15.0-alpha
 ```
 
 ## Bei Restore-Problemen
@@ -102,11 +129,18 @@ dotnet restore .\Sachssoft.Sasogine.slnx --no-cache
 
 ## Kurzfassung
 
+Zuerst Pakete erstellen und auflisten:
+
 ```powershell
 Remove-Item .\Packages\*.nupkg, .\Packages\*.snupkg -ErrorAction SilentlyContinue
 dotnet restore .\Sachssoft.Sasogine.slnx
 dotnet build .\Sachssoft.Sasogine.slnx -c Release
 Get-ChildItem .\Packages\*.nupkg
+```
+
+Vor Veröffentlichung die Prüfungen aus Schritt 4 abschließen:
+
+```powershell
 $env:NUGET_API_KEY = "YOUR_NUGET_API_KEY"
 Get-ChildItem .\Packages\*.nupkg | % { dotnet nuget push $_ --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate }
 ```
