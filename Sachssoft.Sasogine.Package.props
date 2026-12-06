@@ -25,6 +25,7 @@
 		<Authors>Tobias Sachs</Authors>
 		<Copyright>© 2025-2026 Tobias Sachs (Sachssoft)</Copyright>
 
+		<PackageIcon>sasogine-logo.png</PackageIcon>
 		<PackageLicenseFile>LICENSE.md</PackageLicenseFile>
 		<PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 
@@ -60,6 +61,10 @@
 
 	<ItemGroup>
 		<None Include="$(MSBuildThisFileDirectory)LICENSE.md"
+			  Pack="true"
+			  PackagePath="\" />
+
+		<None Include="$(MSBuildThisFileDirectory)Assets/Logo/sasogine-logo.png"
 			  Pack="true"
 			  PackagePath="\" />
 

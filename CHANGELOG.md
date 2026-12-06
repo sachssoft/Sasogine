@@ -52,6 +52,7 @@ All notable changes to this project will be documented in this file.
 * [Change] Updated MonoGame framework and runtime dependencies to `3.8.7-preview.1`.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
 * [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
+* [Improve] Updated the Sasogine branding with the Homotherium logo and embedded its icon in NuGet packages.
 * [Improve] Added automatic template package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Improve] **Toolkit**: Added bilingual tile drawing integration documentation and graphics-free regression checks.
 * [Improve] Added bilingual scripting integration documentation and interpreter-free regression checks.
