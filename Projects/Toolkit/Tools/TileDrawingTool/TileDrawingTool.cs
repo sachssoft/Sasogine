@@ -1,0 +1,417 @@
+using Sachssoft.Engine.Components.Tools.TileDrawing.Shapes;
+using Sachssoft.Engine.Graphics.Cameras;
+using Sachssoft.Engine.Input;
+using Sachssoft.Engine.Scenes;
+using System;
+using System.Collections.Generic;
+
+namespace Sachssoft.Engine.Components.Tools;
+
+/// <summary>
+/// Provides interactive tile drawing through the standard tool component and input infrastructure.
+/// </summary>
+/// <remarks>
+/// Drawing operations build a preview without altering the map. A completed operation is
+/// submitted once to the handler; cancellation discards it. Applications own rendering
+/// resources, tile creation, undo history, and automatic tile updates.
+/// </remarks>
+public sealed class TileDrawingTool : ToolBase
+{
+    /// <summary>Tracks candidate cells already visited during the current preview.</summary>
+    private readonly HashSet<Coordinate2> _visited = new();
+
+    /// <summary>The last cursor cell processed during a continuous stroke.</summary>
+    private Coordinate2 _last;
+
+    /// <summary>The original cursor cell of the active stroke.</summary>
+    private Coordinate2 _start;
+
+    /// <summary>The camera that initiated the current stroke.</summary>
+    private ICamera? _activeCamera;
+
+    /// <summary>The camera associated with the latest input context.</summary>
+    private ICamera? _camera;
+
+    /// <summary>The brush selection and settings captured when a stroke begins.</summary>
+    private TileDrawingBrush? _strokeBrush;
+
+    /// <summary>The selected grid for new operations.</summary>
+    private TileDrawingGrid _grid;
+
+    /// <summary>The grid selected for the active stroke.</summary>
+    private TileDrawingGrid? _strokeGrid;
+
+    /// <summary>The shape selected for a new operation.</summary>
+    private TileDrawingShape _shape = new Pencil();
+
+    /// <summary>The shape captured when a stroke begins.</summary>
+    private TileDrawingShape? _strokeShape;
+
+    /// <summary>The latest input context supplied by the tool component.</summary>
+    private ToolContext? _context;
+
+    /// <summary>Whether the active stroke removes tiles.</summary>
+    private bool _strokeErasing;
+
+    /// <summary>The maximum number of candidates accepted for a preview.</summary>
+    private int _maximumCells = 65536;
+
+    /// <summary>The operation seed shared by hover, drag and commit.</summary>
+    private int _seed = Random.Shared.Next();
+
+    /// <summary>The active layer when a stroke begins.</summary>
+    private int _strokeLayer;
+
+    /// <summary>
+    /// Occurs when the tool has a visible cursor preview to render using scene-owned resources.
+    /// </summary>
+    public event Action<SceneDrawContext, TileDrawingCursor>? DrawingCursor;
+
+    /// <summary>Initializes a tile drawing tool.</summary>
+    /// <param name="handler">The application-owned tile map handler.</param>
+    /// <param name="grid">The grid used for world-to-cell mapping.</param>
+    public TileDrawingTool(ITileDrawingHandler handler, TileDrawingGrid grid)
+    {
+        Handler = handler ?? throw new ArgumentNullException(nameof(handler));
+        _grid = grid ?? throw new ArgumentNullException(nameof(grid));
+    }
+
+    /// <summary>Gets the application-owned tile drawing handler.</summary>
+    public ITileDrawingHandler Handler
+    {
+        get;
+    }
+
+    /// <summary>Gets the brush settings used for new strokes.</summary>
+    public TileDrawingBrush Brush
+    {
+        get;
+    } = new();
+
+    /// <summary>Gets the cursor and read-only drawing preview.</summary>
+    public TileDrawingCursor Cursor
+    {
+        get;
+    } = new();
+
+    /// <summary>Gets or sets the grid used by new drawing operations.</summary>
+    public TileDrawingGrid Grid
+    {
+        get => _grid;
+        set => _grid = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>Gets or sets the selected shape used by new drawing operations.</summary>
+    public TileDrawingShape Shape
+    {
+        get => _shape;
+        set => _shape = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>
+    /// Gets or sets the input camera. When null, the first scene camera is used.
+    /// </summary>
+    public ICamera? Camera
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets the application-defined active layer index.</summary>
+    public int LayerIndex
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets whether to erase cells instead of placing the selected tile.</summary>
+    public bool IsErasing
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets whether a drawing stroke is currently active.</summary>
+    public bool IsDrawing => _strokeShape != null;
+
+    /// <summary>
+    /// Gets whether the most recent nonempty operation was accepted by the handler,
+    /// or null when no operation has completed since the last stroke began.
+    /// </summary>
+    public bool? LastCommitSucceeded
+    {
+        get;
+        private set;
+    }
+
+    /// <summary>
+    /// Gets or sets the maximum number of candidate cells in a drawing operation.
+    /// An oversized operation is rejected rather than committed partially.
+    /// </summary>
+    public int MaximumCells
+    {
+        get => _maximumCells;
+        set
+        {
+            if (value <= 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            _maximumCells = value;
+        }
+    }
+
+    /// <inheritdoc/>
+    public override void Update(SceneUpdateContext context)
+    {
+        if (_context is not { } toolContext)
+            return;
+
+        ICamera? drawingCamera = _activeCamera ?? Camera ??
+            (context.Cameras.Length > 0 ? context.Cameras[0] : null);
+
+        if (!ReferenceEquals(drawingCamera, toolContext.Camera))
+            return;
+
+        _camera = toolContext.Camera;
+        TileDrawingGrid grid = _strokeGrid ?? Grid;
+        Coordinate2? cell = null;
+
+        if (toolContext.CursorState.IsInViewport &&
+            grid.TryGetCell(new Point2(toolContext.CursorState.GetWorldPosition(toolContext.Camera)), out var coordinate))
+        {
+            cell = coordinate;
+        }
+
+        ProcessInput(toolContext.Interactions, cell);
+    }
+
+    /// <inheritdoc/>
+    public override void Draw(SceneDrawContext context)
+    {
+        if (IsEnabled && Cursor.Cell.HasValue && context.HasCamera &&
+            ReferenceEquals(context.ViewCamera, _camera))
+        {
+            DrawingCursor?.Invoke(context, Cursor);
+        }
+    }
+
+    /// <inheritdoc/>
+    public override void Unload()
+    {
+        CancelDrawing();
+        _context = null;
+        _camera = null;
+    }
+
+    /// <summary>Discards the active drawing operation and hides its preview.</summary>
+    public void CancelDrawing()
+    {
+        ResetStroke();
+        Cursor.Cell = null;
+    }
+
+    /// <inheritdoc/>
+    protected override void ApplyContext(ToolContext context)
+    {
+        _context = context;
+    }
+
+    /// <summary>Processes logical input and grid positions independently of graphics resources.</summary>
+    /// <param name="interactions">The current tool interaction flags.</param>
+    /// <param name="cell">The current grid cell, or null outside the viewport.</param>
+    internal void ProcessInput(ToolInteractions interactions, Coordinate2? cell)
+    {
+        ArgumentNullException.ThrowIfNull(interactions);
+
+        if ((interactions.Cancel & (InteractionFlags.WasJustPressed | InteractionFlags.WasJustReleased)) != 0)
+        {
+            CancelDrawing();
+            return;
+        }
+
+        Cursor.Cell = cell;
+        Cursor.Grid = _strokeGrid ?? Grid;
+        InteractionFlags action = interactions.Action;
+        bool pressed = (action & InteractionFlags.WasJustPressed) != 0;
+        bool held = (action & InteractionFlags.IsPressed) != 0;
+        bool released = (action & InteractionFlags.WasJustReleased) != 0;
+
+        if (cell is not { } current)
+        {
+            if (IsDrawing && (released || !held))
+                CancelDrawing();
+
+            return;
+        }
+
+        if (!IsDrawing && (interactions.Context & InteractionFlags.WasJustPressed) != 0 &&
+            LayerIndex >= 0 && Handler.TryGetTile(LayerIndex, current, out var selected))
+        {
+            Brush.Tile = selected;
+            IsErasing = false;
+        }
+
+        if (!IsDrawing && pressed && LayerIndex >= 0 && (IsErasing || Brush.Tile != null))
+            BeginStroke(current);
+
+        if (IsDrawing)
+        {
+            if (!held && !pressed && !released)
+            {
+                CancelDrawing();
+                return;
+            }
+
+            UpdateStroke(current);
+
+            if (released)
+                CompleteStroke(current);
+
+            return;
+        }
+
+        UpdateHover(current);
+    }
+
+    /// <summary>Captures the settings and seed for a new drawing stroke.</summary>
+    /// <param name="cell">The initial grid cell.</param>
+    private void BeginStroke(Coordinate2 cell)
+    {
+        LastCommitSucceeded = null;
+        _start = cell;
+        _last = cell;
+        _activeCamera = _camera;
+        _strokeGrid = Grid;
+        _strokeShape = Shape;
+        _strokeLayer = LayerIndex;
+        _strokeErasing = IsErasing;
+        _strokeBrush = new TileDrawingBrush
+        {
+            Tile = Brush.Tile,
+            Density = Brush.Density,
+            RandomSeed = Brush.RandomSeed
+        };
+        Cursor.Clear();
+        _visited.Clear();
+    }
+
+    /// <summary>Updates the preview for a continuous stroke or a geometric shape.</summary>
+    /// <param name="cell">The current grid cell.</param>
+    private void UpdateStroke(Coordinate2 cell)
+    {
+        TileDrawingShape shape = _strokeShape!;
+        bool continuous = shape.IsContinuous;
+
+        if (!continuous)
+        {
+            Cursor.Clear();
+            _visited.Clear();
+        }
+
+        if (Cursor.IsLimitExceeded)
+            return;
+
+        var operation = new TileDrawingContext(_strokeLayer, _start, cell, _seed);
+        var segment = continuous ? new TileDrawingContext(_strokeLayer, _last, cell, _seed) : operation;
+        AddCandidates(shape, segment, operation, _strokeBrush!, _strokeErasing);
+        _last = cell;
+    }
+
+    /// <summary>Updates the preview of an operation that has not yet started.</summary>
+    /// <param name="cell">The hovered grid cell.</param>
+    private void UpdateHover(Coordinate2 cell)
+    {
+        Cursor.Clear();
+        _visited.Clear();
+
+        if (LayerIndex < 0 || (!IsErasing && Brush.Tile == null))
+            return;
+
+        var operation = new TileDrawingContext(LayerIndex, cell, cell, _seed);
+        AddCandidates(Shape, operation, operation, Brush, IsErasing);
+    }
+
+    /// <summary>Collects valid candidate changes using stable density and the handler's placement rules.</summary>
+    /// <param name="shape">The shape supplying candidate cells.</param>
+    /// <param name="segment">The current raster segment or shape bounds.</param>
+    /// <param name="operation">The complete drawing operation context.</param>
+    /// <param name="brush">The captured brush settings.</param>
+    /// <param name="erase">Whether to remove tiles.</param>
+    private void AddCandidates(TileDrawingShape shape, TileDrawingContext segment,
+        TileDrawingContext operation, TileDrawingBrush brush, bool erase)
+    {
+        int enumerated = 0;
+
+        foreach (var candidate in shape.GetCells(segment))
+        {
+            if (enumerated == MaximumCells)
+            {
+                RejectOversizedPreview();
+                return;
+            }
+
+            enumerated++;
+
+            if (!_visited.Add(candidate))
+                continue;
+
+            if (_visited.Count > MaximumCells)
+            {
+                RejectOversizedPreview();
+                return;
+            }
+
+            if (!brush.IncludesCell(candidate, operation.Seed) ||
+                !Handler.TryGetTile(operation.LayerIndex, candidate, out var existing) ||
+                (erase && existing == null))
+            {
+                continue;
+            }
+
+            var change = new TileDrawingChange(candidate, erase ? null : brush.Tile);
+
+            if (Handler.CanApplyChange(operation, change))
+                Cursor.Add(change);
+        }
+    }
+
+    /// <summary>Rejects the entire preview when the operation exceeds the configured cell limit.</summary>
+    private void RejectOversizedPreview()
+    {
+        Cursor.Clear();
+        Cursor.IsLimitExceeded = true;
+        _visited.Clear();
+    }
+
+    /// <summary>Commits the pending preview as one handler transaction.</summary>
+    /// <param name="cell">The final grid cell.</param>
+    private void CompleteStroke(Coordinate2 cell)
+    {
+        try
+        {
+            if (!Cursor.IsLimitExceeded && Cursor.Changes.Count > 0)
+            {
+                var operation = new TileDrawingContext(_strokeLayer, _start, cell, _seed);
+                LastCommitSucceeded = Handler.TryApplyChanges(operation, Cursor.Changes);
+            }
+        }
+        finally
+        {
+            ResetStroke();
+            Cursor.Grid = Grid;
+            Cursor.Cell = null;
+        }
+    }
+
+    /// <summary>Clears the stroke state and selects a seed for the next operation.</summary>
+    private void ResetStroke()
+    {
+        _strokeShape = null;
+        _strokeGrid = null;
+        _strokeBrush = null;
+        _activeCamera = null;
+        _visited.Clear();
+        Cursor.Clear();
+        _seed = Random.Shared.Next();
+    }
+}

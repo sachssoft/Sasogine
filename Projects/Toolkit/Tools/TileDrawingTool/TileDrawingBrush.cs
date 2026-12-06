@@ -12,7 +12,7 @@ public sealed class TileDrawingBrush
     private float _density = 1f;
 
     /// <summary>
-    /// Gets or sets the tile definition to place. A null value requests removal.
+    /// Gets or sets the selected tile definition, or null when no tile is selected.
     /// </summary>
     public ITileDefinition? Tile
     {

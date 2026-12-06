@@ -8,6 +8,11 @@ namespace Sachssoft.Engine.Components.Tools;
 public abstract class TileDrawingShape
 {
     /// <summary>
+    /// Gets whether the tool accumulates the shape along successive cursor segments.
+    /// </summary>
+    public virtual bool IsContinuous => false;
+
+    /// <summary>
     /// Enumerates the candidate grid cells covered by the current shape.
     /// </summary>
     /// <param name="context">The operation containing the start and end grid coordinates.</param>
