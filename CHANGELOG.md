@@ -34,6 +34,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Controls**: Added per-workspace, per-texture sampler selection for sharp pixel artwork without changing other textures.
 * [Feature] **Toolkit**: Added skew-aware selection transformation matrices and bounds fitting while preserving scale, rotation, and pivot.
 * [Feature] **Toolkit**: Added the internal selection skew interaction helper with four directional handles, optional grid snapping, target coercion, and cancellation restoring the original transform.
+* [Feature] **Toolkit**: Integrated optional skew handles into the selection transform layer, including shear-aware bounds, hit testing, resizing, and rotation pivots.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
 * [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.

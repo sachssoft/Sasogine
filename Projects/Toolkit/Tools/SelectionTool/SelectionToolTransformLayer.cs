@@ -6,19 +6,42 @@ namespace Sachssoft.Engine.Components.Tools;
 
 /// <summary>
 /// Provides a selection layer that allows selected targets to be moved,
-/// resized, and rotated.
+/// resized, rotated, and optionally skewed.
 /// </summary>
 public sealed class SelectionToolTransformLayer : SelectionToolLayer
 {
+    /// <summary>The helper for moving selected targets.</summary>
     private readonly SelectionToolMoveHelper _move;
+
+    /// <summary>The helper for resizing selected targets.</summary>
     private readonly SelectionToolResizeHelper _resize;
+
+    /// <summary>The helper for rotating selected targets and editing their pivots.</summary>
     private readonly SelectionToolRotationHelper _rotation;
 
-    private Point2 _dragStartPosition;
-    private Size2 _dragStartSize;
-    private float _dragStartRotation;
-    private Point2 _dragStartPivot;
+    /// <summary>The helper for skewing supported selection targets.</summary>
+    private readonly SelectionToolSkewHelper _skew;
+
+    /// <summary>Whether the drag-start transform is valid for inverse coordinate conversion.</summary>
     private bool _hasDragTransform;
+
+    /// <summary>The rotation captured at the start of the drag.</summary>
+    private float _dragStartRotation;
+
+    /// <summary>The normalized pivot captured at the start of the drag.</summary>
+    private Point2 _dragStartPivot;
+
+    /// <summary>The position captured at the start of the drag.</summary>
+    private Point2 _dragStartPosition;
+
+    /// <summary>The unscaled size captured at the start of the drag.</summary>
+    private Size2 _dragStartSize;
+
+    /// <summary>The effective scale captured at the start of the drag.</summary>
+    private Vector2 _dragStartScale;
+
+    /// <summary>The shear factors captured at the start of the drag.</summary>
+    private Vector2 _dragStartSkew;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SelectionToolTransformLayer"/> class.
@@ -28,6 +51,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         _move = new SelectionToolMoveHelper();
         _resize = new SelectionToolResizeHelper();
         _rotation = new SelectionToolRotationHelper();
+        _skew = new SelectionToolSkewHelper();
 
         Nodes.Add(_move.Node);
 
@@ -35,6 +59,9 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
             Nodes.Add(node);
 
         foreach (var node in _rotation.Nodes)
+            Nodes.Add(node);
+
+        foreach (var node in _skew.Nodes)
             Nodes.Add(node);
     }
 
@@ -54,10 +81,37 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
             target,
             definition);
 
-        _rotation.OnTargetInvalidated(
-            context,
-            target,
-            definition);
+        _rotation.OnTargetInvalidated(context, target, definition);
+        _skew.OnTargetInvalidated(context, target, definition);
+
+        GetRotation(target, definition, out var size, out var rotation, out var pivot);
+        Vector2 skew = GetSkew(target, definition);
+        Vector2 scale = GetScale(target, definition, skew);
+
+        if (!IsInvertible(scale, skew) || !float.IsFinite(rotation))
+            return;
+
+        if (skew != Vector2.Zero)
+        {
+            // The actual rotation pivot is not sheared by the rendering transform.
+            Vector2 pivotPosition = GetScaledPivot(size, pivot, scale);
+            Vector2 localPivot = RemoveSkew(pivotPosition, skew) / scale;
+            var pivotNode = _rotation.PivotNode;
+            pivotNode.Position = new Point2(localPivot.X - pivotNode.Size.Width / 2f,
+                localPivot.Y - pivotNode.Size.Height / 2f);
+        }
+
+        // Keep the handle's gap independent of shear and scale, so dragging the
+        // handle translates its corresponding edge by the same world-space amount.
+        foreach (var node in _skew.Nodes)
+        {
+            Vector2 halfSize = node.Size.ToVector2() / 2f;
+            Vector2 center = node.Position.ToVector2() + halfSize;
+            Vector2 edge = new Vector2(Math.Clamp(center.X, 0f, MathF.Max(0f, size.Width)),
+                Math.Clamp(center.Y, 0f, MathF.Max(0f, size.Height)));
+            Vector2 localOffset = RemoveSkew(center - edge, skew) / scale;
+            node.Position = new Point2(edge + localOffset - halfSize);
+        }
     }
 
     /// <inheritdoc/>
@@ -66,6 +120,11 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition)
     {
+        Vector2 skew = GetSkew(target, definition);
+
+        if (!IsInvertible(GetScale(target, definition, skew), skew))
+            return false;
+
         return _move.AllowHandle(
                    node,
                    target,
@@ -74,10 +133,8 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
                    node,
                    target,
                    definition) ||
-               _rotation.AllowHandle(
-                   node,
-                   target,
-                   definition);
+               _rotation.AllowHandle(node, target, definition) ||
+               _skew.AllowHandle(node, target, definition);
     }
 
     /// <inheritdoc/>
@@ -96,6 +153,15 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
             return;
         }
 
+        if (!_hasDragTransform)
+            return;
+
+        if (_skew.AllowHandle(node, target, definition))
+        {
+            _skew.BeginInteraction(node, target, definition, cursorPosition);
+            return;
+        }
+
         Point2 localCursorPosition = InverseDragTransform(cursorPosition);
 
         if (_resize.AllowHandle(node, target, definition))
@@ -105,7 +171,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         }
 
         if (_rotation.AllowHandle(node, target, definition))
-            _rotation.BeginInteraction(node, target, definition, cursorPosition);
+            _rotation.BeginInteraction(node, target, definition, cursorPosition, _dragStartScale);
     }
 
     /// <inheritdoc/>
@@ -114,6 +180,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         _move.CompleteInteraction();
         _resize.CompleteInteraction();
         _rotation.CompleteInteraction();
+        _skew.CompleteInteraction();
     }
 
     /// <inheritdoc/>
@@ -122,6 +189,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         _move.CancelInteraction();
         _resize.CancelInteraction();
         _rotation.CancelInteraction();
+        _skew.CancelInteraction();
     }
 
     /// <inheritdoc/>
@@ -130,6 +198,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         _move.EndInteraction();
         _resize.EndInteraction();
         _rotation.EndInteraction();
+        _skew.EndInteraction();
         _hasDragTransform = false;
     }
 
@@ -188,6 +257,12 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         if (!_hasDragTransform)
             return;
 
+        if (_skew.AllowHandle(node, target, definition))
+        {
+            _skew.OnNodeInteract(context, node, target, definition, cursorPosition);
+            return;
+        }
+
         Point2 localCursorPosition = InverseDragTransform(cursorPosition);
 
         if (_resize.AllowHandle(
@@ -238,7 +313,7 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
                 target,
                 definition,
                 cursorPosition,
-                localCursorPosition);
+                InverseDragRotation(cursorPosition));
         }
     }
 
@@ -248,29 +323,12 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition)
     {
-        GetRotation(
-            target,
-            definition,
-            out var size,
-            out var rotation,
-            out var pivot);
+        GetRotation(target, definition, out var size, out var rotation, out var pivot);
+        Vector2 skew = GetSkew(target, definition);
+        Vector2 scale = GetScale(target, definition, skew);
+        Vector2 pivotPosition = GetScaledPivot(size, pivot, scale);
 
-        Point2 pivotPosition = new Point2(
-            size.Width * pivot.X,
-            size.Height * pivot.Y);
-
-        Vector2 relative =
-            point -
-            pivotPosition;
-
-        float cos = MathF.Cos(rotation);
-        float sin = MathF.Sin(rotation);
-
-        Vector2 transformed = new Vector2(
-            relative.X * cos - relative.Y * sin,
-            relative.X * sin + relative.Y * cos);
-
-        return pivotPosition + transformed;
+        return new Point2(pivotPosition + Rotate(ApplySkew(point.ToVector2() * scale, skew) - pivotPosition, rotation));
     }
 
     /// <inheritdoc/>
@@ -279,29 +337,16 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition)
     {
-        GetRotation(
-            target,
-            definition,
-            out var size,
-            out var rotation,
-            out var pivot);
+        GetRotation(target, definition, out var size, out var rotation, out var pivot);
+        Vector2 skew = GetSkew(target, definition);
+        Vector2 scale = GetScale(target, definition, skew);
 
-        Point2 pivotPosition = new Point2(
-            size.Width * pivot.X,
-            size.Height * pivot.Y);
+        if (!IsInvertible(scale, skew))
+            return new Point2(float.NaN);
 
-        Vector2 relative =
-            point -
-            pivotPosition;
-
-        float cos = MathF.Cos(rotation);
-        float sin = MathF.Sin(rotation);
-
-        Vector2 transformed = new Vector2(
-            relative.X * cos + relative.Y * sin,
-            -relative.X * sin + relative.Y * cos);
-
-        return pivotPosition + transformed;
+        Vector2 pivotPosition = GetScaledPivot(size, pivot, scale);
+        Vector2 unrotated = pivotPosition + Rotate(point.ToVector2() - pivotPosition, -rotation);
+        return new Point2(RemoveSkew(unrotated, skew) / scale);
     }
 
     /// <inheritdoc/>
@@ -312,38 +357,12 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition)
     {
-        GetRotation(
-            target,
-            definition,
-            out _,
-            out var rotation,
-            out var pivot);
+        GetRotation(target, definition, out _, out var rotation, out var pivot);
+        Vector2 skew = GetSkew(target, definition);
+        Vector2 scale = GetScale(target, definition, skew);
+        Vector2 pivotDelta = GetScaledPivot(oldSize, pivot, scale) - GetScaledPivot(newSize, pivot, scale);
 
-        float cos = MathF.Cos(rotation);
-        float sin = MathF.Sin(rotation);
-
-        Vector2 Rotate(Vector2 value)
-        {
-            return new Vector2(
-                value.X * cos - value.Y * sin,
-                value.X * sin + value.Y * cos);
-        }
-
-        Vector2 oldPivot = new Vector2(
-            oldSize.Width * pivot.X,
-            oldSize.Height * pivot.Y);
-
-        Vector2 newPivot = new Vector2(
-            newSize.Width * pivot.X,
-            newSize.Height * pivot.Y);
-
-        Vector2 pivotDelta =
-            oldPivot -
-            newPivot;
-
-        return Rotate(offset) +
-               pivotDelta -
-               Rotate(pivotDelta);
+        return Rotate(ApplySkew(offset * scale, skew), rotation) + pivotDelta - Rotate(pivotDelta, rotation);
     }
 
     /// <inheritdoc/>
@@ -354,6 +373,9 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         ISelectionTarget2Definition? definition,
         Point2 nodeWorldPosition)
     {
+        if (!AllowHandle(node, target, definition))
+            return false;
+
         if (!ReferenceEquals(node, _move.Node))
         {
             return base.HitTestNode(
@@ -383,6 +405,11 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
                localPosition.Y <= node.Position.Y + node.Size.Height;
     }
 
+    /// <summary>
+    /// Captures the original transformation for stable local cursor conversion during a drag.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
     private void CaptureDragTransform(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition)
@@ -398,33 +425,130 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
             out _dragStartRotation,
             out _dragStartPivot);
 
-        _hasDragTransform = true;
+        _dragStartSkew = GetSkew(target, definition);
+        _dragStartScale = GetScale(target, definition, _dragStartSkew);
+        _hasDragTransform = IsInvertible(_dragStartScale, _dragStartSkew) && float.IsFinite(_dragStartRotation);
     }
 
+    /// <summary>
+    /// Converts the world cursor into the unscaled and unskewed drag-start coordinate space.
+    /// </summary>
+    /// <param name="worldPosition">The world-space cursor position.</param>
+    /// <returns>The original target-local coordinates.</returns>
     private Point2 InverseDragTransform(Point2 worldPosition)
     {
-        Vector2 cursorOffset =
-            worldPosition -
-            _dragStartPosition;
-
-        Point2 pivotPosition = new Point2(
-            _dragStartSize.Width * _dragStartPivot.X,
-            _dragStartSize.Height * _dragStartPivot.Y);
-
-        Vector2 relative =
-            cursorOffset -
-            pivotPosition.ToVector2();
-
-        float cos = MathF.Cos(_dragStartRotation);
-        float sin = MathF.Sin(_dragStartRotation);
-
-        Vector2 transformed = new Vector2(
-            relative.X * cos + relative.Y * sin,
-            -relative.X * sin + relative.Y * cos);
-
-        return pivotPosition + transformed;
+        return new Point2(RemoveSkew(InverseDragRotation(worldPosition).ToVector2(), _dragStartSkew) / _dragStartScale);
     }
 
+    /// <summary>
+    /// Removes the original translation and rotation without removing shear or scale.
+    /// </summary>
+    /// <param name="worldPosition">The world-space cursor position.</param>
+    /// <returns>The cursor in the scaled rotation-pivot coordinate space.</returns>
+    private Point2 InverseDragRotation(Point2 worldPosition)
+    {
+        Vector2 pivot = GetScaledPivot(_dragStartSize, _dragStartPivot, _dragStartScale);
+        Vector2 relative = worldPosition - _dragStartPosition - pivot;
+        return new Point2(pivot + Rotate(relative, -_dragStartRotation));
+    }
+
+    /// <summary>
+    /// Gets the effective shear factors of the selection.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <returns>The horizontal and vertical shear factors, or zero when absent.</returns>
+    private static Vector2 GetSkew(ISelectionTarget2? target, ISelectionTarget2Definition? definition)
+    {
+        return (definition as IReadOnlyTransformSkew2)?.Skew ?? (target as IReadOnlyTransformSkew2)?.Skew ?? Vector2.Zero;
+    }
+
+    /// <summary>
+    /// Gets scale for shear-aware selections while retaining the legacy coordinate convention for other targets.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="skew">The current shear factors.</param>
+    /// <returns>The effective scale, or unit scale for legacy selections.</returns>
+    private static Vector2 GetScale(ISelectionTarget2? target, ISelectionTarget2Definition? definition, Vector2 skew)
+    {
+        if (skew == Vector2.Zero && target is not ISelectionSkewable2 && definition is not ISelectionSkewable2Definition)
+            return Vector2.One;
+
+        return (definition as ISelectionScalable2Definition)?.Scale ?? (target as ISelectionScalable2)?.Scale ?? Vector2.One;
+    }
+
+    /// <summary>
+    /// Determines whether the scale and shear can be inverted safely.
+    /// </summary>
+    /// <param name="scale">The effective scale factors.</param>
+    /// <param name="skew">The shear factors.</param>
+    /// <returns>Whether both transformations are finite and nondegenerate.</returns>
+    private static bool IsInvertible(Vector2 scale, Vector2 skew)
+    {
+        float determinant = 1f - skew.X * skew.Y;
+        return float.IsFinite(scale.X) && float.IsFinite(scale.Y) &&
+            MathF.Abs(scale.X) > 1e-6f && MathF.Abs(scale.Y) > 1e-6f &&
+            float.IsFinite(determinant) && MathF.Abs(determinant) > 1e-6f;
+    }
+
+    /// <summary>
+    /// Calculates the scaled pivot before applying shear or rotation.
+    /// </summary>
+    /// <param name="size">The original target size.</param>
+    /// <param name="pivot">The normalized pivot.</param>
+    /// <param name="scale">The effective scale.</param>
+    /// <returns>The pivot in scaled local coordinates.</returns>
+    private static Vector2 GetScaledPivot(Size2 size, Point2 pivot, Vector2 scale)
+    {
+        return size.ToVector2() * scale * pivot.ToVector2();
+    }
+
+    /// <summary>
+    /// Applies horizontal and vertical shear using the rendering matrix convention.
+    /// </summary>
+    /// <param name="point">The scaled local point.</param>
+    /// <param name="skew">The horizontal and vertical shear factors.</param>
+    /// <returns>The sheared point.</returns>
+    private static Vector2 ApplySkew(Vector2 point, Vector2 skew)
+    {
+        return skew == Vector2.Zero ? point : Vector2.Transform(point, MatrixUtils.CreateSkew(skew.X, skew.Y));
+    }
+
+    /// <summary>
+    /// Removes horizontal and vertical shear from a point.
+    /// </summary>
+    /// <param name="point">The sheared point.</param>
+    /// <param name="skew">The finite and invertible shear factors.</param>
+    /// <returns>The unsheared point.</returns>
+    private static Vector2 RemoveSkew(Vector2 point, Vector2 skew)
+    {
+        if (skew == Vector2.Zero)
+            return point;
+
+        float determinant = 1f - skew.X * skew.Y;
+        return new Vector2(point.X - skew.X * point.Y, point.Y - skew.Y * point.X) / determinant;
+    }
+
+    /// <summary>
+    /// Rotates a vector around the local origin.
+    /// </summary>
+    /// <param name="point">The vector to rotate.</param>
+    /// <param name="rotation">The rotation in radians.</param>
+    /// <returns>The rotated vector.</returns>
+    private static Vector2 Rotate(Vector2 point, float rotation)
+    {
+        float cos = MathF.Cos(rotation);
+        float sin = MathF.Sin(rotation);
+        return new Vector2(point.X * cos - point.Y * sin, point.X * sin + point.Y * cos);
+    }
+
+    /// <summary>
+    /// Gets the target position used by world-space interactions.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <returns>The target position, or zero when absent.</returns>
     private static Point2 GetPosition(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition)
@@ -438,6 +562,14 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         return Point2.Zero;
     }
 
+    /// <summary>
+    /// Gets the original target size, rotation, and normalized rotation pivot.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="size">Receives the unscaled size.</param>
+    /// <param name="rotation">Receives the rotation in radians.</param>
+    /// <param name="pivot">Receives the normalized pivot.</param>
     private static void GetRotation(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
@@ -461,6 +593,12 @@ public sealed class SelectionToolTransformLayer : SelectionToolLayer
         }
     }
 
+    /// <summary>
+    /// Applies a transformed resize-origin offset to a movable selection.
+    /// </summary>
+    /// <param name="offset">The position displacement in world coordinates.</param>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
     private static void ApplyPositionOffset(
         Vector2 offset,
         ISelectionTarget2? target,

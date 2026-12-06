@@ -9,23 +9,53 @@ namespace Sachssoft.Engine.Components.Tools;
 /// </summary>
 internal sealed class SelectionToolRotationHelper
 {
-    private readonly SelectionToolNode _topLeftNode;
-    private readonly SelectionToolNode _topRightNode;
-    private readonly SelectionToolNode _bottomRightNode;
+    /// <summary>The bottom-left rotation handle.</summary>
     private readonly SelectionToolNode _bottomLeftNode;
+
+    /// <summary>The bottom-right rotation handle.</summary>
+    private readonly SelectionToolNode _bottomRightNode;
+
+    /// <summary>The rotation-pivot handle.</summary>
     private readonly SelectionToolNode _pivotNode;
+
+    /// <summary>The top-left rotation handle.</summary>
+    private readonly SelectionToolNode _topLeftNode;
+
+    /// <summary>The top-right rotation handle.</summary>
+    private readonly SelectionToolNode _topRightNode;
+
+    /// <summary>The four corner rotation handles.</summary>
     private readonly SelectionToolNode[] _rotationNodes;
 
-    private SelectionToolNode? _dragNode;
-    private Point2 _dragStartPosition;
-    private Size2 _dragStartSize;
-    private float _dragStartRotation;
-    private Point2 _dragStartPivot;
-    private float _dragPreviousCursorAngle;
-    private float _dragAccumulatedAngle;
-    private ISelectionRotatable2? _interactionTarget;
-    private bool _isPivotInteraction;
+    /// <summary>Whether a rotation or pivot interaction is active.</summary>
     private bool _isDragging;
+
+    /// <summary>Whether the active interaction edits the pivot.</summary>
+    private bool _isPivotInteraction;
+
+    /// <summary>The accumulated rotation displacement.</summary>
+    private float _dragAccumulatedAngle;
+
+    /// <summary>The previous cursor angle around the pivot.</summary>
+    private float _dragPreviousCursorAngle;
+
+    /// <summary>The rotation captured at the start of the drag.</summary>
+    private float _dragStartRotation;
+
+    /// <summary>The runtime target receiving interaction notifications.</summary>
+    private ISelectionRotatable2? _interactionTarget;
+
+    /// <summary>The original normalized rotation pivot.</summary>
+    private Point2 _dragStartPivot;
+
+    /// <summary>The original world position.</summary>
+    private Point2 _dragStartPosition;
+
+    /// <summary>The active interaction node.</summary>
+    private SelectionToolNode? _dragNode;
+
+    /// <summary>The signed target dimensions including the effective scale.</summary>
+    private Vector2 _dragStartScaledSize;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SelectionToolRotationHelper"/> class.
@@ -139,21 +169,24 @@ internal sealed class SelectionToolRotationHelper
     /// <param name="target">The runtime selection target, if available.</param>
     /// <param name="definition">The selection target definition, if available.</param>
     /// <param name="cursorPosition">The initial cursor position in world space.</param>
+    /// <param name="scale">The effective scale used by the selection layer, or null for unit scale.</param>
     public void BeginInteraction(
         SelectionToolNode node,
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
-        Point2 cursorPosition)
+        Point2 cursorPosition,
+        Vector2? scale = null)
     {
         if (!AllowHandle(node, target, definition))
             return;
 
         if ((!IsRotationNode(node) && !ReferenceEquals(node, _pivotNode)) ||
-            !TryGetTransform(target, definition, out _dragStartPosition, out _dragStartSize, out _dragStartRotation, out _dragStartPivot))
+            !TryGetTransform(target, definition, out _dragStartPosition, out var size, out _dragStartRotation, out _dragStartPivot))
         {
             return;
         }
 
+        _dragStartScaledSize = size.ToVector2() * (scale ?? Vector2.One);
         _dragNode = node;
         _interactionTarget = target as ISelectionRotatable2;
         _isPivotInteraction = ReferenceEquals(node, _pivotNode);
@@ -165,7 +198,7 @@ internal sealed class SelectionToolRotationHelper
             return;
         }
 
-        Point2 pivotWorldPosition = GetPivotWorldPosition(_dragStartPosition, _dragStartSize, _dragStartPivot);
+        Point2 pivotWorldPosition = GetPivotWorldPosition(_dragStartPosition, _dragStartScaledSize, _dragStartPivot);
         Vector2 pivotToCursor = cursorPosition - pivotWorldPosition;
 
         if (pivotToCursor.LengthSquared() <= float.Epsilon)
@@ -189,7 +222,7 @@ internal sealed class SelectionToolRotationHelper
     /// <param name="target">The runtime selection target, if available.</param>
     /// <param name="definition">The selection target definition, if available.</param>
     /// <param name="cursorPosition">The current cursor position in world space.</param>
-    /// <param name="localCursorPosition">The current cursor position in the drag-start local coordinate space.</param>
+    /// <param name="localCursorPosition">The cursor in the drag-start scaled coordinate space before rotation.</param>
     public void OnNodeInteract(
         SelectionToolLayerContext context,
         SelectionToolNode node,
@@ -210,7 +243,7 @@ internal sealed class SelectionToolRotationHelper
         if (!IsRotationNode(node))
             return;
 
-        Point2 pivotWorldPosition = GetPivotWorldPosition(_dragStartPosition, _dragStartSize, _dragStartPivot);
+        Point2 pivotWorldPosition = GetPivotWorldPosition(_dragStartPosition, _dragStartScaledSize, _dragStartPivot);
         Vector2 pivotToCursor = cursorPosition - pivotWorldPosition;
 
         if (pivotToCursor.LengthSquared() <= float.Epsilon)
@@ -275,18 +308,25 @@ internal sealed class SelectionToolRotationHelper
         _isDragging = false;
     }
 
+    /// <summary>
+    /// Updates the normalized rotation pivot and compensates position to preserve geometry.
+    /// </summary>
+    /// <param name="context">The current selection tool settings.</param>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="localCursorPosition">The cursor in scaled local coordinates before rotation.</param>
     private void HandlePivot(
         SelectionToolLayerContext context,
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
         Point2 localCursorPosition)
     {
-        if (_dragStartSize.Width == 0f || _dragStartSize.Height == 0f)
+        if (_dragStartScaledSize.X == 0f || _dragStartScaledSize.Y == 0f)
             return;
 
         Point2 newPivot = new Point2(
-            localCursorPosition.X / _dragStartSize.Width,
-            localCursorPosition.Y / _dragStartSize.Height);
+            localCursorPosition.X / _dragStartScaledSize.X,
+            localCursorPosition.Y / _dragStartScaledSize.Y);
 
         if (context.EnablePivotSnap)
         {
@@ -309,12 +349,12 @@ internal sealed class SelectionToolRotationHelper
             newPivot = rotatable.CoerceRotationPivot(newPivot);
 
         Point2 oldPivotPosition = new Point2(
-            _dragStartSize.Width * _dragStartPivot.X,
-            _dragStartSize.Height * _dragStartPivot.Y);
+            _dragStartScaledSize.X * _dragStartPivot.X,
+            _dragStartScaledSize.Y * _dragStartPivot.Y);
 
         Point2 newPivotPosition = new Point2(
-            _dragStartSize.Width * newPivot.X,
-            _dragStartSize.Height * newPivot.Y);
+            _dragStartScaledSize.X * newPivot.X,
+            _dragStartScaledSize.Y * newPivot.Y);
 
         Vector2 pivotDelta = oldPivotPosition - newPivotPosition;
         float cos = MathF.Cos(_dragStartRotation);
@@ -334,6 +374,16 @@ internal sealed class SelectionToolRotationHelper
         _interactionTarget?.OnRotationPivot(SelectionTransformState.Changed);
     }
 
+    /// <summary>
+    /// Obtains the selected target's original rotation transform.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="position">Receives the world position.</param>
+    /// <param name="size">Receives the unscaled target size.</param>
+    /// <param name="rotation">Receives the rotation in radians.</param>
+    /// <param name="pivot">Receives the normalized pivot.</param>
+    /// <returns>Whether the target supports rotation.</returns>
     private static bool TryGetTransform(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
@@ -369,11 +419,23 @@ internal sealed class SelectionToolRotationHelper
         return false;
     }
 
-    private static Point2 GetPivotWorldPosition(Point2 position, Size2 size, Point2 pivot)
+    /// <summary>
+    /// Calculates the rotation center in world space.
+    /// </summary>
+    /// <param name="position">The target position.</param>
+    /// <param name="size">The signed scaled dimensions.</param>
+    /// <param name="pivot">The normalized pivot.</param>
+    /// <returns>The world-space rotation center.</returns>
+    private static Point2 GetPivotWorldPosition(Point2 position, Vector2 size, Point2 pivot)
     {
-        return position + new Vector2(size.Width * pivot.X, size.Height * pivot.Y);
+        return position + size * pivot.ToVector2();
     }
 
+    /// <summary>
+    /// Normalizes an angle to the interval from negative pi to positive pi.
+    /// </summary>
+    /// <param name="angle">The angle in radians.</param>
+    /// <returns>The normalized angle.</returns>
     private static float NormalizeAngle(float angle)
     {
         while (angle > MathF.PI)
@@ -383,6 +445,12 @@ internal sealed class SelectionToolRotationHelper
         return angle;
     }
 
+    /// <summary>
+    /// Writes rotation to the selected definition.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="rotation">The rotation in radians.</param>
     private static void SetRotation(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
@@ -403,6 +471,12 @@ internal sealed class SelectionToolRotationHelper
         }
     }
 
+    /// <summary>
+    /// Writes the normalized pivot to the selected definition.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="pivot">The normalized rotation pivot.</param>
     private static void SetPivot(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
@@ -423,6 +497,12 @@ internal sealed class SelectionToolRotationHelper
         }
     }
 
+    /// <summary>
+    /// Writes the compensated target position to the selected definition.
+    /// </summary>
+    /// <param name="target">The runtime selection target, if available.</param>
+    /// <param name="definition">The selection target definition, if available.</param>
+    /// <param name="position">The new world position.</param>
     private static void SetPosition(
         ISelectionTarget2? target,
         ISelectionTarget2Definition? definition,
@@ -443,6 +523,11 @@ internal sealed class SelectionToolRotationHelper
         }
     }
 
+    /// <summary>
+    /// Checks whether the node is one of the four corner rotation handles.
+    /// </summary>
+    /// <param name="node">The node to check.</param>
+    /// <returns>Whether the node is a corner rotation handle.</returns>
     private bool IsRotationNode(SelectionToolNode node)
     {
         foreach (var rotationNode in _rotationNodes)
@@ -454,6 +539,10 @@ internal sealed class SelectionToolRotationHelper
         return false;
     }
 
+    /// <summary>
+    /// Creates a circular rotation handle.
+    /// </summary>
+    /// <returns>The new handle.</returns>
     private static SelectionToolNode CreateRotationNode()
     {
         return new SelectionToolNode(
