@@ -31,7 +31,7 @@ internal static class InspectorChecks
 
         Frame();
         Frame();
-        Check(view.Entity is EntityBase<LogoDefinition> && view.Definition is IEntityDefinition, "Real engine entity and definition");
+        Check(view.Entity is EngineObject<LogoDefinition> && view.Definition is IEngineObjectDefinition, "Real engine object and definition");
         Check(view.Entity.Segments.Count > 8, "Prepared vector logo");
         int revision = view.Entity.GeometryRevision;
         int metrics = view.Canvas.MetricsRevision;

@@ -17,6 +17,7 @@ namespace Sachssoft.Engine.World
     /// <typeparam name="TEntityContext">
     /// The context type associated with the entities.
     /// </typeparam>
+    [System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
     public sealed class ReadOnlyEntityCollection<TEntity, TEntityContext> :
         IReadOnlyList<TEntity>,
         IEngineObjectResolver

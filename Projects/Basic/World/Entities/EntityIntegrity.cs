@@ -7,6 +7,7 @@
     /// The integrity state represents the persistent health or validity of an
     /// entity independently of its current activity state.
     /// </remarks>
+    [System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
     public enum EntityIntegrity
     {
         /// <summary>

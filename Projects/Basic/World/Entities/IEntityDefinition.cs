@@ -11,6 +11,7 @@ namespace Sachssoft.Engine.World
     /// provide the engine object metadata required by
     /// <see cref="IEngineObjectDefinition"/>.
     /// </remarks>
+    [System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
     public interface IEntityDefinition : IEngineObjectDefinition
     {
     }

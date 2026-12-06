@@ -33,6 +33,7 @@ namespace Sachssoft.Engine.World
     /// according to their configured order. Other entities are processed after
     /// ordered entities.
     /// </remarks>
+    [System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
     public class EntityCollection<TEntity, TEntityContext> :
         ContextualReferencableCollection<TEntity, TEntityContext>
         where TEntity : class, IEntity

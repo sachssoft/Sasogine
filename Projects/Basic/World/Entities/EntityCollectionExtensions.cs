@@ -12,6 +12,7 @@ namespace Sachssoft.Engine.World;
 /// Provides extension methods for loading, unloading, updating, drawing,
 /// filtering, and ordering collections of entities.
 /// </summary>
+[System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
 public static class EntityCollectionExtensions
 {
     /// <summary>

@@ -15,6 +15,7 @@ namespace Sachssoft.Engine.World;
 /// <typeparam name="TDefinition">
 /// The type of definition used to configure the entity.
 /// </typeparam>
+[System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
 public abstract class EntityBase<TDefinition> :
     EngineObject<TDefinition>,
     IEntity,

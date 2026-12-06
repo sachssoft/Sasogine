@@ -9,6 +9,7 @@ namespace Sachssoft.Engine.World
     /// Entities implementing this interface can perform runtime logic during
     /// each update cycle.
     /// </remarks>
+    [System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
     public interface IUpdatableEntity : IEntity
     {
         /// <summary>

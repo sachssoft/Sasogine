@@ -50,6 +50,7 @@ namespace Sachssoft.Engine.World;
 //
 // Stage wurde als neutraler, wiederverwendbarer Name gewählt, 
 // sodass dieselbe Library Plattformspiele, Strategie-, RPG-Spiele usw. unterstützen kann.
+[System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
 public interface IStage
 {
     // Hier kommen später die Properties und Methoden wie Entities, Tiles und Scripts

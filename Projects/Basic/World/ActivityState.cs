@@ -7,6 +7,7 @@
     /// The activity state is independent of the entity's integrity and
     /// loading state.
     /// </remarks>
+    [System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
     public enum ActivityState
     {
         /// <summary>

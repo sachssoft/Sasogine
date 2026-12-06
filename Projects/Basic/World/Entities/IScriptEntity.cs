@@ -19,6 +19,7 @@ namespace Sachssoft.Engine.World;
 /// remain independent of a specific scripting language or backend.
 /// </para>
 /// </remarks>
+[System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
 public interface IScriptEntity : IEntity
 {
     /// <summary>

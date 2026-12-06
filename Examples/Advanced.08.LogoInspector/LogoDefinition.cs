@@ -1,6 +1,6 @@
 namespace Sachssoft.Engine.Controls.Examples;
 /// <summary>Observable configuration for the logo example; no member discovery is used.</summary>
-internal sealed class LogoDefinition : Element, IEntityDefinition
+internal sealed class LogoDefinition : Element, IEngineObjectDefinition
 {
     private string? _Id = "sasogine-logo";
     private static readonly PropertyChangedEventArgs IdArgs = new(nameof(Id));

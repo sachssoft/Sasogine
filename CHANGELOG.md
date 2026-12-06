@@ -45,6 +45,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Toolkit**: Added rectangular tile selection, copyable stamps with layout rotation and flipping, and atomic overlap-safe area movement.
 * [Feature] **Toolkit**: Added destination placement filters and optional transactional tile drawing integration with the existing undo and redo history service.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
+* [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
 * [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.
 * [Improve] **Toolkit**: Added bilingual tile drawing integration documentation and graphics-free regression checks.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.

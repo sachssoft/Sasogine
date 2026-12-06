@@ -9,6 +9,7 @@ namespace Sachssoft.Engine.World;
 /// The base definition provides common engine object metadata shared by entity
 /// definitions, including an identifier and an optional class.
 /// </remarks>
+[System.Obsolete("The World API is deprecated. Use application-owned world objects and the general engine object and component APIs instead.")]
 public abstract class EntityDefinitionBase : IEntityDefinition
 {
     /// <summary>

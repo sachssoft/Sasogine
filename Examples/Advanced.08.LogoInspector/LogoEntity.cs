@@ -2,8 +2,8 @@ using Microsoft.Xna.Framework;
 using System.Collections.Specialized;
 
 namespace Sachssoft.Engine.Controls.Examples;
-/// <summary>An actual Sasogine entity whose cached vector geometry is rebuilt only after its definition changes.</summary>
-internal sealed class LogoEntity : EntityBase<LogoDefinition>, IDisposable
+/// <summary>A definition-driven engine object whose cached vector geometry is rebuilt only after its definition changes.</summary>
+internal sealed class LogoEntity : EngineObject<LogoDefinition>, IDisposable
 {
     private static readonly Vector2[] Mark =
     {
@@ -20,13 +20,21 @@ internal sealed class LogoEntity : EntityBase<LogoDefinition>, IDisposable
     internal LogoEntity(LogoDefinition definition) : base(definition)
     {
         IsVisible = true;
-        IsEnabled = true;
         definition.PropertyChanged += Changed;
         definition.Transform.PropertyChanged += Changed;
         definition.Appearance.PropertyChanged += Changed;
         definition.Spatial.PropertyChanged += Changed;
         definition.Accents.CollectionChanged += CollectionChanged;
         SubscribeItems();
+    }
+
+    /// <summary>
+    /// Gets whether the logo is currently visible.
+    /// </summary>
+    public bool IsVisible
+    {
+        get;
+        private set;
     }
 
     internal IReadOnlyList<LogoSegment> Segments => _segments;
