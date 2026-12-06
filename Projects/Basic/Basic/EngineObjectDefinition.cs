@@ -1,4 +1,5 @@
 ﻿using Sachssoft.Engine.Components.Definitions;
+using Sachssoft.Engine.Properties;
 using System;
 using System.ComponentModel;
 
@@ -10,8 +11,11 @@ namespace Sachssoft.Engine
     /// Defines common configuration properties such as the unique identifier
     /// and optional object classification.
     /// </summary>
-    public class EngineObjectDefinition : IEngineObjectDefinition
+    public class EngineObjectDefinition : IEngineObjectDefinition, ICustomPropertyProvider
     {
+        /// <summary>Optional storage for authored property values.</summary>
+        private CustomPropertyCollection? _customProperties;
+
         /// <summary>
         /// Gets or sets the unique identifier of the engine object.
         ///
@@ -25,5 +29,28 @@ namespace Sachssoft.Engine
         /// </summary>
         [Category(Categories.Common)]
         public string? Class { get; set; }
+
+        /// <inheritdoc/>
+        public bool AreCustomPropertiesEnabled
+        {
+            get;
+            set;
+        }
+
+        /// <inheritdoc/>
+        public bool IsScriptingEnabled
+        {
+            get;
+            set;
+        }
+
+        /// <inheritdoc/>
+        public CustomPropertyCollection? CustomProperties => _customProperties;
+
+        /// <inheritdoc/>
+        public CustomPropertyCollection GetOrCreateCustomProperties()
+        {
+            return _customProperties ??= new CustomPropertyCollection();
+        }
     }
 }

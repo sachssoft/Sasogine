@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Sachssoft.Engine.Properties;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,11 +11,19 @@ namespace Sachssoft.Engine
     /// Defines common runtime state such as loading, identification,
     /// classification, user-defined context, and object freezing.
     /// </summary>
-    public abstract class EngineObjectBase : IEngineReferenceable
+    public abstract class EngineObjectBase : IEngineReferenceable, ICustomPropertyProvider
     {
-        private string? _id;
-        private string? _class;
+        /// <summary>Tracks whether identity changes are prohibited.</summary>
         private bool _isFrozen;
+
+        /// <summary>Optional storage for independently owned runtime properties.</summary>
+        private CustomPropertyCollection? _customProperties;
+
+        /// <summary>Stores the object's classification.</summary>
+        private string? _class;
+
+        /// <summary>Stores the object's identifier.</summary>
+        private string? _id;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="EngineObjectBase"/> class.
@@ -73,6 +82,23 @@ namespace Sachssoft.Engine
         /// </summary>
         public bool IsFrozen => _isFrozen;
 
+        /// <inheritdoc/>
+        public bool AreCustomPropertiesEnabled
+        {
+            get;
+            set;
+        }
+
+        /// <inheritdoc/>
+        public bool IsScriptingEnabled
+        {
+            get;
+            set;
+        }
+
+        /// <inheritdoc/>
+        public CustomPropertyCollection? CustomProperties => _customProperties;
+
         /// <summary>
         /// Loads and initializes the engine object.
         /// </summary>
@@ -122,6 +148,26 @@ namespace Sachssoft.Engine
             Unload();
 
             await LoadAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <inheritdoc/>
+        public CustomPropertyCollection GetOrCreateCustomProperties()
+        {
+            return _customProperties ??= new CustomPropertyCollection();
+        }
+
+        /// <summary>
+        /// Applies independent property values and authorization settings from a definition.
+        /// </summary>
+        /// <param name="provider">The definition that provides the authored configuration.</param>
+        protected void ApplyCustomPropertyConfiguration(ICustomPropertyProvider provider)
+        {
+            ArgumentNullException.ThrowIfNull(provider);
+
+            var properties = provider.CustomProperties?.Clone();
+            _customProperties = properties;
+            AreCustomPropertiesEnabled = provider.AreCustomPropertiesEnabled;
+            IsScriptingEnabled = provider.IsScriptingEnabled;
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Sachssoft.Engine.Properties;
+using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
@@ -73,6 +74,9 @@ public abstract class EngineObject<TDefinition> : EngineObjectBase, IEngineObjec
         Id = id;
         Class = @class;
 
+        if (Definition is ICustomPropertyProvider customProperties)
+            ApplyCustomPropertyConfiguration(customProperties);
+
         ConfigureFromDefinition();
     }
 
@@ -127,6 +131,9 @@ public abstract class EngineObject<TDefinition> : EngineObjectBase, IEngineObjec
         EnsureDefinition();
 
         ConfigureFromDefinitionInternal();
+        if (Definition is ICustomPropertyProvider customProperties)
+            ApplyCustomPropertyConfiguration(customProperties);
+
         ConfigureFromDefinition();
 
         OnLoad();
@@ -158,6 +165,9 @@ public abstract class EngineObject<TDefinition> : EngineObjectBase, IEngineObjec
         EnsureDefinition();
 
         ConfigureFromDefinitionInternal();
+        if (Definition is ICustomPropertyProvider customProperties)
+            ApplyCustomPropertyConfiguration(customProperties);
+
         ConfigureFromDefinition();
 
         cancellationToken.ThrowIfCancellationRequested();
