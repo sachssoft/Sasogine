@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<Import Project="..\..\Sachssoft.Sasogine.Scripting.props" />
+
+	<PropertyGroup>
+		<PackageId>Sachssoft.Sasogine.Scripting</PackageId>
+		<Title>Sasogine Scripting</Title>
+		<Description>Language-independent scripting infrastructure for the Sasogine game engine.</Description>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\Basic\Sachssoft.Sasogine.csproj" />
+	</ItemGroup>
+
+</Project>

@@ -5,6 +5,7 @@
 		<File Path="Sachssoft.Sasogine.Controls.props" />
 		<File Path="Sachssoft.Sasogine.Documents.props" />
 		<File Path="Sachssoft.Sasogine.Toolkit.props" />
+		<File Path="Sachssoft.Sasogine.Scripting.props" />
 		<Project Path="Build/Sachssoft.Sasogine.Analyzers/Sachssoft.Sasogine.Analyzers.csproj" />
 	</Folder>
 
@@ -28,6 +29,7 @@
 	<Folder Name="/Projects/">
 		<Project Path="Projects/Basic/Sachssoft.Sasogine.csproj" />
 		<Project Path="Projects/Documents/Sachssoft.Sasogine.Documents.csproj" />
+		<Project Path="Projects/Scripting/Sachssoft.Sasogine.Scripting.csproj" />
 		<Project Path="Projects/Templates/Sachssoft.Sasogine.Templates.csproj" />
 		<Project Path="Projects/Toolkit/Sachssoft.Sasogine.Toolkit.csproj" />
 		<Project Path="Projects/UI/Sachssoft.Sasogine.Controls.csproj" />

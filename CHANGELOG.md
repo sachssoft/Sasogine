@@ -45,6 +45,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Toolkit**: Added rectangular tile selection, copyable stamps with layout rotation and flipping, and atomic overlap-safe area movement.
 * [Feature] **Toolkit**: Added destination placement filters and optional transactional tile drawing integration with the existing undo and redo history service.
 * [Feature] Added optional typed custom properties to engine objects and definitions, with independent runtime values and explicit script access permissions.
+* [Feature] Added the optional language-independent scripting project with script source and binary payloads, engine registration, and isolated instance contracts.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
 * [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
 * [Improve] **Templates**: Added automatic package version synchronization and simplified project generation for Visual Studio and .NET CLI.

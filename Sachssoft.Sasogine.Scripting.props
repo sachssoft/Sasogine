@@ -1,0 +1,14 @@
+<Project>
+	<Import Project="Sachssoft.Sasogine.Package.props" />
+
+	<PropertyGroup>
+		<RootNamespace>Sachssoft.Engine.Scripting</RootNamespace>
+		<IsTrimmable>true</IsTrimmable>
+		<IsAotCompatible>true</IsAotCompatible>
+		<EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+		<EnableAotAnalyzer>true</EnableAotAnalyzer>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<PackageReleaseNotes>Sasogine Scripting Alpha release.</PackageReleaseNotes>
+		<PackageTags>Sasogine;Scripting;GameEngine;Framework;AOT;Trimming</PackageTags>
+	</PropertyGroup>
+</Project>
