@@ -19,41 +19,96 @@ namespace Sachssoft.Engine.Graphics.Rendering.Batches;
 /// are unioned and triangulated to avoid internal alpha overdraw; their transformed
 /// coordinates and widths must not exceed 1e12 in magnitude at six decimal digits
 /// of clipping precision. Ordinary untransformed miter rectangle strokes use a direct ring mesh.
+/// Depth-ordered modes keep each submitted shape and its brush geometry intact.
 /// </remarks>
 public sealed class ShapeBatch : IDisposable
 {
+    /// <summary>Threshold used to detect degenerate geometry and brush bounds.</summary>
     private const float Epsilon = 0.000001f;
-    private const int InitialVertexCapacity = 256;
+
+    /// <summary>Initial capacity of the triangle index buffers.</summary>
     private const int InitialIndexCapacity = 512;
+
+    /// <summary>Initial capacity of the vertex buffers.</summary>
+    private const int InitialVertexCapacity = 256;
+
+    /// <summary>Number of subdivisions used for round line caps.</summary>
     private const int RoundSegments = 12;
 
-    /// <summary>Reuses transformed centerline storage between stroke calls.</summary>
-    private readonly List<List<Vector2>> _strokeBuffers = new();
+    /// <summary>Graphics device used to upload and draw shape geometry.</summary>
+    private readonly GraphicsDevice _graphicsDevice;
+
+    /// <summary>Brush associated with each submitted vertex.</summary>
+    private readonly List<Brush> _vertexBrushes;
+
+    /// <summary>Reusable draw commands for consecutive compatible brushes.</summary>
+    private readonly List<BrushCommand> _brushCommands;
 
     /// <summary>Reuses the contour collection submitted for one unioned stroke mesh.</summary>
     private readonly List<IReadOnlyList<Vector2>> _strokeContours = new();
 
-    private readonly GraphicsDevice _graphicsDevice;
+    /// <summary>Reuses transformed centerline storage between stroke calls.</summary>
+    private readonly List<List<Vector2>> _strokeBuffers = new();
 
+    /// <summary>Reusable list of complete shape index ranges for depth ordering.</summary>
+    private readonly List<ShapeEntry> _shapeEntries = [];
+
+    /// <summary>CPU-side geometry vertices.</summary>
     private readonly List<ShapeVertex> _vertices;
-    private readonly List<Brush> _vertexBrushes;
+
+    /// <summary>CPU-side triangle indices in submission order.</summary>
     private readonly List<int> _indices;
-    private readonly List<BrushCommand> _brushCommands;
+
+    /// <summary>White texture used as the default texture during brush rendering.</summary>
     private readonly Texture2D _whiteTexture;
 
-    private ShapeVertex[] _vertexUpload;
-    private int[] _indexUpload;
+    /// <summary>Brush used for the current geometry.</summary>
+    private Brush _brush = new SolidColorBrush(Color.White);
 
+    /// <summary>Ordering mode of the active batch.</summary>
+    private DrawBatchMode _batchMode;
+
+    /// <summary>GPU buffer used to upload shape vertices.</summary>
     private DynamicVertexBuffer? _vertexBuffer;
-    private IndexBuffer? _indexBuffer;
 
-    private IShader? _shader;
+    /// <summary>Camera used to render the active batch.</summary>
     private ICamera? _camera;
 
-    private Brush _brush = new SolidColorBrush(Color.White);
-    private bool _deferBrushApplication;
+    /// <summary>Shader used to render the active batch.</summary>
+    private IShader? _shader;
+
+    /// <summary>GPU buffer used to upload triangle indices.</summary>
+    private IndexBuffer? _indexBuffer;
+
+    /// <summary>Reusable array containing vertices for GPU upload.</summary>
+    private ShapeVertex[] _vertexUpload;
+
+    /// <summary>Whether the batch is accepting shape submissions.</summary>
     private bool _begun;
+
+    /// <summary>Whether brush application is deferred until the complete shape is available.</summary>
+    private bool _deferBrushApplication;
+
+    /// <summary>Whether the graphics resources have been disposed.</summary>
     private bool _disposed;
+
+    /// <summary>Whether an outer shape submission is being generated.</summary>
+    private bool _submissionActive;
+
+    /// <summary>Sorting depth for subsequent shape submissions.</summary>
+    private float _layerDepth;
+
+    /// <summary>Depth captured at the start of the active shape.</summary>
+    private float _submissionDepth;
+
+    /// <summary>Index count before the active shape was submitted.</summary>
+    private int _submissionIndexStart;
+
+    /// <summary>Vertex count before the active shape was submitted.</summary>
+    private int _submissionVertexStart;
+
+    /// <summary>Reusable array containing indices in the selected rendering order.</summary>
+    private int[] _indexUpload;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ShapeBatch"/> class.
@@ -100,6 +155,23 @@ public sealed class ShapeBatch : IDisposable
                 InitialIndexCapacity];
     }
 
+    /// <summary>
+    /// Gets or sets the finite sorting depth for subsequent shapes; larger values are farther back.
+    /// </summary>
+    /// <remarks>Defaults to zero at the start of each batch. Does not change geometric positions.</remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The assigned depth is not finite.</exception>
+    public float LayerDepth
+    {
+        get => _layerDepth;
+        set
+        {
+            if (!float.IsFinite(value))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            _layerDepth = value;
+        }
+    }
+
     // =========================================================================
     // Begin / End
     // =========================================================================
@@ -116,9 +188,18 @@ public sealed class ShapeBatch : IDisposable
     /// <exception cref="InvalidOperationException">
     /// Thrown when the batch has already been started.
     /// </exception>
-    public void Begin(
-        IShader shader,
-        ICamera camera)
+    public void Begin(IShader shader, ICamera camera)
+    {
+        Begin(shader, camera, DrawBatchMode.Deferred);
+    }
+
+    /// <summary>Begins collecting shapes with the specified batching and ordering mode.</summary>
+    /// <param name="shader">The shader used to render the accumulated geometry.</param>
+    /// <param name="camera">The camera used to render the accumulated geometry.</param>
+    /// <param name="batchMode">Ordering mode; defaults to deferred submission order.</param>
+    /// <exception cref="InvalidOperationException">The batch has already been started.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The batching mode is not defined.</exception>
+    public void Begin(IShader shader, ICamera camera, DrawBatchMode batchMode = DrawBatchMode.Deferred)
     {
         CheckDisposed();
 
@@ -126,6 +207,13 @@ public sealed class ShapeBatch : IDisposable
             throw new InvalidOperationException(
                 "ShapeBatch.Begin already called.");
 
+        if (batchMode is not (DrawBatchMode.Deferred or DrawBatchMode.Immediate or
+            DrawBatchMode.BackToFront or DrawBatchMode.FrontToBack))
+            throw new ArgumentOutOfRangeException(nameof(batchMode));
+
+        _batchMode = batchMode;
+        _layerDepth = 0f;
+        _submissionActive = false;
         _shader =
             shader ??
             throw new ArgumentNullException(nameof(shader));
@@ -138,6 +226,7 @@ public sealed class ShapeBatch : IDisposable
         _vertexBrushes.Clear();
         _indices.Clear();
         _brushCommands.Clear();
+        _shapeEntries.Clear();
 
         _begun = true;
     }
@@ -166,6 +255,8 @@ public sealed class ShapeBatch : IDisposable
             _vertexBrushes.Clear();
             _indices.Clear();
             _brushCommands.Clear();
+            _shapeEntries.Clear();
+            _submissionActive = false;
 
             _shader = null;
             _camera = null;
@@ -206,45 +297,60 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidateBounds(bounds);
 
-        int start =
-            _vertices.Count;
+        bool ownsSubmission = BeginSubmission();
 
-        AddVertex(
-            Vector2.Transform(
-                new Vector2(
-                    bounds.Left,
-                    bounds.Top),
-                transform),
-            new Vector2(0f, 0f));
+        try
+        {
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidateBounds(bounds);
 
-        AddVertex(
-            Vector2.Transform(
-                new Vector2(
-                    bounds.Right,
-                    bounds.Top),
-                transform),
-            new Vector2(1f, 0f));
+            int start =
+                _vertices.Count;
 
-        AddVertex(
-            Vector2.Transform(
-                new Vector2(
-                    bounds.Right,
-                    bounds.Bottom),
-                transform),
-            new Vector2(1f, 1f));
+            AddVertex(
+                Vector2.Transform(
+                    new Vector2(
+                        bounds.Left,
+                        bounds.Top),
+                    transform),
+                new Vector2(0f, 0f));
 
-        AddVertex(
-            Vector2.Transform(
-                new Vector2(
-                    bounds.Left,
-                    bounds.Bottom),
-                transform),
-            new Vector2(0f, 1f));
+            AddVertex(
+                Vector2.Transform(
+                    new Vector2(
+                        bounds.Right,
+                        bounds.Top),
+                    transform),
+                new Vector2(1f, 0f));
 
-        AddQuadIndices(start);
+            AddVertex(
+                Vector2.Transform(
+                    new Vector2(
+                        bounds.Right,
+                        bounds.Bottom),
+                    transform),
+                new Vector2(1f, 1f));
+
+            AddVertex(
+                Vector2.Transform(
+                    new Vector2(
+                        bounds.Left,
+                        bounds.Bottom),
+                    transform),
+                new Vector2(0f, 1f));
+
+            AddQuadIndices(start);
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
@@ -326,18 +432,34 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateStrokeSettings(thickness, join, LineCap.Butt, transform);
-        ShapeStrokeGeometry.ValidateBounds(bounds);
-        if (thickness <= 0 || bounds.Width == 0 || bounds.Height == 0) return;
-        if (join == LineJoin.Miter && transform == Matrix.Identity)
+
+        bool ownsSubmission = BeginSubmission();
+
+        try
         {
-            Span<Vector2> vertices = stackalloc Vector2[8];
-            Span<int> indices = stackalloc int[24];
-            int count = ShapeStrokeGeometry.RectangleRing(bounds, thickness, vertices, indices, out int vertexCount);
-            AppendMesh(vertices[..vertexCount], indices[..count]);
-            return;
+            ValidateStrokeSettings(thickness, join, LineCap.Butt, transform);
+            ShapeStrokeGeometry.ValidateBounds(bounds);
+
+            if (thickness <= 0 || bounds.Width == 0 || bounds.Height == 0) return;
+            if (join == LineJoin.Miter && transform == Matrix.Identity)
+            {
+                Span<Vector2> vertices = stackalloc Vector2[8];
+                Span<int> indices = stackalloc int[24];
+                int count = ShapeStrokeGeometry.RectangleRing(bounds, thickness, vertices, indices, out int vertexCount);
+                AppendMesh(vertices[..vertexCount], indices[..count]);
+                return;
+            }
+            AddStrokeRectangle(bounds, thickness, CornerType.None, 0, join, transform);
         }
-        AddStrokeRectangle(bounds, thickness, CornerType.None, 0, join, transform);
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
@@ -433,31 +555,46 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateStrokeSettings(thickness, LineJoin.Miter, cap, transform);
-        ShapeStrokeGeometry.ValidatePoint(new Vector2(start.X, start.Y));
-        ShapeStrokeGeometry.ValidatePoint(new Vector2(end.X, end.Y));
+
+        bool ownsSubmission = BeginSubmission();
+
+        try
+        {
+            ValidateStrokeSettings(thickness, LineJoin.Miter, cap, transform);
+            ShapeStrokeGeometry.ValidatePoint(new Vector2(start.X, start.Y));
+            ShapeStrokeGeometry.ValidatePoint(new Vector2(end.X, end.Y));
 
 
-        if (thickness <= 0f)
-            return;
+            if (thickness <= 0f)
+                return;
 
-        Vector2 a =
-            Vector2.Transform(
-                new Vector2(start.X, start.Y),
-                transform);
+            Vector2 a =
+                Vector2.Transform(
+                    new Vector2(start.X, start.Y),
+                    transform);
 
-        Vector2 b =
-            Vector2.Transform(
-                new Vector2(end.X, end.Y),
-                transform);
+            Vector2 b =
+                Vector2.Transform(
+                    new Vector2(end.X, end.Y),
+                    transform);
 
-        ShapeStrokeGeometry.ValidatePoint(a);
-        ShapeStrokeGeometry.ValidatePoint(b);
-        AddLineSegment(
-            a,
-            b,
-            thickness,
-            cap);
+            ShapeStrokeGeometry.ValidatePoint(a);
+            ShapeStrokeGeometry.ValidatePoint(b);
+            AddLineSegment(
+                a,
+                b,
+                thickness,
+                cap);
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
@@ -577,35 +714,51 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidateThickness(thickness);
-        if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
-        if (cap is not (LineCap.Butt or LineCap.Square or LineCap.Round)) throw new ArgumentOutOfRangeException(nameof(cap));
 
-        if (points is null)
-            throw new ArgumentNullException(nameof(points));
+        bool ownsSubmission = BeginSubmission();
 
-        if (points.Count < 2 || thickness <= 0f)
-            return;
-
-        if (points.Count == 2)
+        try
         {
-            AddLine(
-                points[0],
-                points[1],
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidateThickness(thickness);
+
+            if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
+            if (cap is not (LineCap.Butt or LineCap.Square or LineCap.Round)) throw new ArgumentOutOfRangeException(nameof(cap));
+
+            if (points is null)
+                throw new ArgumentNullException(nameof(points));
+
+            if (points.Count < 2 || thickness <= 0f)
+                return;
+
+            if (points.Count == 2)
+            {
+                AddLine(
+                    points[0],
+                    points[1],
+                    thickness,
+                    cap,
+                    transform);
+
+                return;
+            }
+
+            AddOpenStroke(
+                points,
                 thickness,
+                join,
                 cap,
                 transform);
-
-            return;
         }
-
-        AddOpenStroke(
-            points,
-            thickness,
-            join,
-            cap,
-            transform);
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
@@ -687,21 +840,37 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidateThickness(thickness);
-        if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
 
-        if (points is null)
-            throw new ArgumentNullException(nameof(points));
+        bool ownsSubmission = BeginSubmission();
 
-        if (points.Count < 3 || thickness <= 0f)
-            return;
+        try
+        {
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidateThickness(thickness);
 
-        AddClosedStroke(
-            points,
-            thickness,
-            join,
-            transform);
+            if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
+
+            if (points is null)
+                throw new ArgumentNullException(nameof(points));
+
+            if (points.Count < 3 || thickness <= 0f)
+                return;
+
+            AddClosedStroke(
+                points,
+                thickness,
+                join,
+                transform);
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
@@ -736,61 +905,76 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
 
-        ArgumentNullException.ThrowIfNull(polygon);
+        bool ownsSubmission = BeginSubmission();
 
-        if (polygon.Count == 0)
-            return;
-
-        var transformed = new List<IReadOnlyList<Vector2>>(polygon.Count);
-
-        for (int i = 0; i < polygon.Count; i++)
+        try
         {
-            IReadOnlyList<Point2>? contour = polygon[i];
+            ValidateShapeTransform(transform);
 
-            if (contour is null || contour.Count < 3)
-                continue;
+            ArgumentNullException.ThrowIfNull(polygon);
 
-            var points = new Vector2[contour.Count];
+            if (polygon.Count == 0)
+                return;
 
-            for (int j = 0; j < contour.Count; j++)
+            var transformed = new List<IReadOnlyList<Vector2>>(polygon.Count);
+
+            for (int i = 0; i < polygon.Count; i++)
             {
-                points[j] = Vector2.Transform(
-                    contour[j],
-                    transform);
-                ShapeStrokeGeometry.ValidatePoint(points[j]);
+                IReadOnlyList<Point2>? contour = polygon[i];
+
+                if (contour is null || contour.Count < 3)
+                    continue;
+
+                var points = new Vector2[contour.Count];
+
+                for (int j = 0; j < contour.Count; j++)
+                {
+                    points[j] = Vector2.Transform(
+                        contour[j],
+                        transform);
+                    ShapeStrokeGeometry.ValidatePoint(points[j]);
+                }
+
+                transformed.Add(points);
             }
 
-            transformed.Add(points);
+            if (transformed.Count == 0)
+                return;
+
+            var result = PolygonOperations.Triangulate(
+                transformed,
+                new PolygonTriangulationOptions());
+
+            if (result.Vertices.Count == 0 ||
+                result.Indices.Count == 0)
+            {
+                return;
+            }
+
+            int offset = _vertices.Count;
+
+            for (int i = 0; i < result.Vertices.Count; i++)
+            {
+                AddVertex(
+                    result.Vertices[i],
+                    Vector2.Zero);
+            }
+
+            for (int i = 0; i < result.Indices.Count; i++)
+            {
+                _indices.Add(
+                    offset + result.Indices[i]);
+            }
         }
-
-        if (transformed.Count == 0)
-            return;
-
-        var result = PolygonOperations.Triangulate(
-            transformed,
-            new PolygonTriangulationOptions());
-
-        if (result.Vertices.Count == 0 ||
-            result.Indices.Count == 0)
+        catch
         {
-            return;
+            CancelSubmission(ownsSubmission);
+            throw;
         }
-
-        int offset = _vertices.Count;
-
-        for (int i = 0; i < result.Vertices.Count; i++)
+        finally
         {
-            AddVertex(
-                result.Vertices[i],
-                Vector2.Zero);
-        }
-
-        for (int i = 0; i < result.Indices.Count; i++)
-        {
-            _indices.Add(
-                offset + result.Indices[i]);
+            CompleteSubmission(ownsSubmission);
         }
     }
 
@@ -822,37 +1006,55 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
 
-        if (path is null)
-            throw new ArgumentNullException(nameof(path));
+        bool ownsSubmission = BeginSubmission();
 
-        int polygonCount =
-            path.GetPolygonCount();
-
-        if (polygonCount == 0)
-            return;
-
-        var contours = new List<IReadOnlyList<Point2>>(polygonCount);
-
-        for (int i = 0;
-             i < polygonCount;
-             i++)
+        try
         {
-            var points = path.GetPolygonPoints(i);
+            ValidateShapeTransform(transform);
 
-            if (points.Length >= 3)
-                contours.Add(points);
+            if (path is null)
+                throw new ArgumentNullException(nameof(path));
+
+            int polygonCount =
+                path.GetPolygonCount();
+
+            if (polygonCount == 0)
+                return;
+
+            var contours = new List<IReadOnlyList<Point2>>(polygonCount);
+
+            for (int i = 0;
+                 i < polygonCount;
+                 i++)
+            {
+                var points = path.GetPolygonPoints(i);
+
+                if (points.Length >= 3)
+                    contours.Add(points);
+            }
+
+            if (contours.Count == 0)
+                return;
+
+            AddFillPolygonVectors(
+                contours,
+                transform);
         }
-
-        if (contours.Count == 0)
-            return;
-
-        AddFillPolygonVectors(
-            contours,
-            transform);
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
+    /// <summary>Triangulates transformed polygon contours and appends the resulting geometry.</summary>
+    /// <param name="polygon">Polygon contours to triangulate.</param>
+    /// <param name="transform">Transformation applied to contour coordinates.</param>
     private void AddFillPolygonVectors(
         IReadOnlyList<IReadOnlyList<Point2>> polygon,
         Matrix transform)
@@ -990,16 +1192,34 @@ public sealed class ShapeBatch : IDisposable
         Matrix transform)
     {
         CheckBegin();
-        ArgumentNullException.ThrowIfNull(path);
-        ValidateStrokeSettings(thickness, join, LineCap.Butt, transform);
-        if (thickness <= 0) return;
-        _strokeContours.Clear();
-        for (int i = 0; i < path.GetPolygonCount(); i++)
+
+        bool ownsSubmission = BeginSubmission();
+
+        try
         {
-            var points = path.GetPolygonPoints(i);
-            if (points.Length >= 3) _strokeContours.Add(PrepareStrokeContour(points, transform, i));
+            ArgumentNullException.ThrowIfNull(path);
+            ValidateStrokeSettings(thickness, join, LineCap.Butt, transform);
+
+            if (thickness <= 0) return;
+            _strokeContours.Clear();
+
+            for (int i = 0; i < path.GetPolygonCount(); i++)
+            {
+                var points = path.GetPolygonPoints(i);
+
+                if (points.Length >= 3) _strokeContours.Add(PrepareStrokeContour(points, transform, i));
+            }
+            AppendStrokeMesh(ShapeStrokeGeometry.Stroke(_strokeContours, thickness, join, LineCap.Butt, true));
         }
-        AppendStrokeMesh(ShapeStrokeGeometry.Stroke(_strokeContours, thickness, join, LineCap.Butt, true));
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
@@ -1043,26 +1263,41 @@ public sealed class ShapeBatch : IDisposable
         int segments = 32)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidateBounds(bounds);
 
-        ValidateSegments(segments);
+        bool ownsSubmission = BeginSubmission();
 
-        Point2 center =
-            new Point2(
-                (bounds.Left + bounds.Right) * 0.5f,
-                (bounds.Top + bounds.Bottom) * 0.5f);
+        try
+        {
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidateBounds(bounds);
 
-        Vector2 radius =
-            new Vector2(
-                (bounds.Right - bounds.Left) * 0.5f,
-                (bounds.Bottom - bounds.Top) * 0.5f);
+            ValidateSegments(segments);
 
-        AddFillEllipse(
-            center,
-            radius,
-            transform,
-            segments);
+            Point2 center =
+                new Point2(
+                    (bounds.Left + bounds.Right) * 0.5f,
+                    (bounds.Top + bounds.Bottom) * 0.5f);
+
+            Vector2 radius =
+                new Vector2(
+                    (bounds.Right - bounds.Left) * 0.5f,
+                    (bounds.Bottom - bounds.Top) * 0.5f);
+
+            AddFillEllipse(
+                center,
+                radius,
+                transform,
+                segments);
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     /// <summary>
@@ -1111,79 +1346,94 @@ public sealed class ShapeBatch : IDisposable
         int segments = 32)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidatePoint(new Vector2(center.X, center.Y));
-        ShapeStrokeGeometry.ValidatePoint(radius);
 
-        ValidateSegments(segments);
+        bool ownsSubmission = BeginSubmission();
 
-        Vector2 centerVector =
-            new Vector2(
-                center.X,
-                center.Y);
-
-        Vector2 transformedCenter =
-            Vector2.Transform(
-                centerVector,
-                transform);
-
-        int centerIndex =
-            _vertices.Count;
-
-        AddVertex(
-            transformedCenter,
-            new Vector2(
-                0.5f,
-                0.5f));
-
-        int first =
-            _vertices.Count;
-
-        float step =
-            MathF.Tau / segments;
-
-        for (int i = 0;
-             i < segments;
-             i++)
+        try
         {
-            float angle =
-                step * i;
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidatePoint(new Vector2(center.X, center.Y));
+            ShapeStrokeGeometry.ValidatePoint(radius);
 
-            float cos =
-                MathF.Cos(angle);
+            ValidateSegments(segments);
 
-            float sin =
-                MathF.Sin(angle);
-
-            Vector2 point =
-                centerVector +
+            Vector2 centerVector =
                 new Vector2(
-                    cos * radius.X,
-                    sin * radius.Y);
+                    center.X,
+                    center.Y);
+
+            Vector2 transformedCenter =
+                Vector2.Transform(
+                    centerVector,
+                    transform);
+
+            int centerIndex =
+                _vertices.Count;
 
             AddVertex(
-                Vector2.Transform(
-                    point,
-                    transform),
+                transformedCenter,
                 new Vector2(
-                    0.5f + cos * 0.5f,
-                    0.5f + sin * 0.5f));
+                    0.5f,
+                    0.5f));
+
+            int first =
+                _vertices.Count;
+
+            float step =
+                MathF.Tau / segments;
+
+            for (int i = 0;
+                 i < segments;
+                 i++)
+            {
+                float angle =
+                    step * i;
+
+                float cos =
+                    MathF.Cos(angle);
+
+                float sin =
+                    MathF.Sin(angle);
+
+                Vector2 point =
+                    centerVector +
+                    new Vector2(
+                        cos * radius.X,
+                        sin * radius.Y);
+
+                AddVertex(
+                    Vector2.Transform(
+                        point,
+                        transform),
+                    new Vector2(
+                        0.5f + cos * 0.5f,
+                        0.5f + sin * 0.5f));
+            }
+
+            for (int i = 0;
+                 i < segments;
+                 i++)
+            {
+                int current =
+                    first + i;
+
+                int next =
+                    first +
+                    ((i + 1) % segments);
+
+                _indices.Add(centerIndex);
+                _indices.Add(current);
+                _indices.Add(next);
+            }
         }
-
-        for (int i = 0;
-             i < segments;
-             i++)
+        catch
         {
-            int current =
-                first + i;
-
-            int next =
-                first +
-                ((i + 1) % segments);
-
-            _indices.Add(centerIndex);
-            _indices.Add(current);
-            _indices.Add(next);
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
         }
     }
 
@@ -1280,33 +1530,49 @@ public sealed class ShapeBatch : IDisposable
         int segments = 32)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidateBounds(bounds);
-        ShapeStrokeGeometry.ValidateThickness(thickness);
-        if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
 
-        if (thickness <= 0f)
-            return;
+        bool ownsSubmission = BeginSubmission();
 
-        ValidateSegments(segments);
+        try
+        {
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidateBounds(bounds);
+            ShapeStrokeGeometry.ValidateThickness(thickness);
 
-        Point2 center =
-            new Point2(
-                (bounds.Left + bounds.Right) * 0.5f,
-                (bounds.Top + bounds.Bottom) * 0.5f);
+            if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
 
-        Vector2 radius =
-            new Vector2(
-                (bounds.Right - bounds.Left) * 0.5f,
-                (bounds.Bottom - bounds.Top) * 0.5f);
+            if (thickness <= 0f)
+                return;
 
-        AddStrokeEllipse(
-            center,
-            radius,
-            thickness,
-            join,
-            transform,
-            segments);
+            ValidateSegments(segments);
+
+            Point2 center =
+                new Point2(
+                    (bounds.Left + bounds.Right) * 0.5f,
+                    (bounds.Top + bounds.Bottom) * 0.5f);
+
+            Vector2 radius =
+                new Vector2(
+                    (bounds.Right - bounds.Left) * 0.5f,
+                    (bounds.Bottom - bounds.Top) * 0.5f);
+
+            AddStrokeEllipse(
+                center,
+                radius,
+                thickness,
+                join,
+                transform,
+                segments);
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     /// <summary>
@@ -1412,29 +1678,50 @@ public sealed class ShapeBatch : IDisposable
         int segments = 32)
     {
         CheckBegin();
-        ValidateShapeTransform(transform);
-        ShapeStrokeGeometry.ValidateThickness(thickness);
-        ShapeStrokeGeometry.ValidatePoint(new Vector2(center.X, center.Y));
-        ShapeStrokeGeometry.ValidatePoint(radius);
-        if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
 
-        if (thickness <= 0f)
-            return;
+        bool ownsSubmission = BeginSubmission();
 
-        ValidateSegments(segments);
+        try
+        {
+            ValidateShapeTransform(transform);
+            ShapeStrokeGeometry.ValidateThickness(thickness);
+            ShapeStrokeGeometry.ValidatePoint(new Vector2(center.X, center.Y));
+            ShapeStrokeGeometry.ValidatePoint(radius);
 
-        AddEllipseStroke(
-            new Vector2(center.X, center.Y),
-            radius,
-            thickness,
-            transform,
-            segments);
+            if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
+
+            if (thickness <= 0f)
+                return;
+
+            ValidateSegments(segments);
+
+            AddEllipseStroke(
+                new Vector2(center.X, center.Y),
+                radius,
+                thickness,
+                transform,
+                segments);
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     // =========================================================================
     // Fast Line Segment
     // =========================================================================
 
+    /// <summary>Appends a line segment and its selected endpoint caps.</summary>
+    /// <param name="start">Transformed starting point.</param>
+    /// <param name="end">Transformed ending point.</param>
+    /// <param name="thickness">Stroke width.</param>
+    /// <param name="cap">Endpoint cap style.</param>
     private void AddLineSegment(
         Vector2 start,
         Vector2 end,
@@ -1518,6 +1805,12 @@ public sealed class ShapeBatch : IDisposable
     // Open Stroke
     // =========================================================================
 
+    /// <summary>Appends a unioned open stroke mesh.</summary>
+    /// <param name="points">Centerline points.</param>
+    /// <param name="thickness">Stroke width.</param>
+    /// <param name="join">Segment join style.</param>
+    /// <param name="cap">Endpoint cap style.</param>
+    /// <param name="transform">Centerline transformation.</param>
     private void AddOpenStroke(
         IReadOnlyList<Point2> points,
         float thickness,
@@ -1535,6 +1828,11 @@ public sealed class ShapeBatch : IDisposable
     // Closed Stroke
     // =========================================================================
 
+    /// <summary>Appends a unioned closed stroke mesh.</summary>
+    /// <param name="points">Closed contour points.</param>
+    /// <param name="thickness">Stroke width.</param>
+    /// <param name="join">Segment join style.</param>
+    /// <param name="transform">Contour transformation.</param>
     private void AddClosedStroke(
         IReadOnlyList<Point2> points,
         float thickness,
@@ -1551,6 +1849,11 @@ public sealed class ShapeBatch : IDisposable
     // Caps
     // =========================================================================
 
+    /// <summary>Appends the square cap at the beginning of a line.</summary>
+    /// <param name="position">Starting endpoint.</param>
+    /// <param name="direction">Normalized line direction.</param>
+    /// <param name="normal">Perpendicular line normal.</param>
+    /// <param name="halfThickness">Half the stroke width.</param>
     private void AddSquareStartCap(
         Vector2 position,
         Vector2 direction,
@@ -1588,6 +1891,11 @@ public sealed class ShapeBatch : IDisposable
         AddQuadIndices(index);
     }
 
+    /// <summary>Appends the square cap at the end of a line.</summary>
+    /// <param name="position">Ending endpoint.</param>
+    /// <param name="direction">Normalized line direction.</param>
+    /// <param name="normal">Perpendicular line normal.</param>
+    /// <param name="halfThickness">Half the stroke width.</param>
     private void AddSquareEndCap(
         Vector2 position,
         Vector2 direction,
@@ -1625,6 +1933,10 @@ public sealed class ShapeBatch : IDisposable
         AddQuadIndices(index);
     }
 
+    /// <summary>Appends a semicircular line cap.</summary>
+    /// <param name="position">Endpoint of the line.</param>
+    /// <param name="direction">Outward cap direction.</param>
+    /// <param name="radius">Radius of the cap.</param>
     private void AddRoundCap(
         Vector2 position,
         Vector2 direction,
@@ -1678,6 +1990,12 @@ public sealed class ShapeBatch : IDisposable
     // Fast Ellipse Stroke
     // =========================================================================
 
+    /// <summary>Appends a ring mesh for an ellipse stroke.</summary>
+    /// <param name="center">Local ellipse center.</param>
+    /// <param name="radius">Ellipse radii.</param>
+    /// <param name="thickness">Stroke width.</param>
+    /// <param name="transform">Transformation applied to the generated points.</param>
+    /// <param name="segments">Number of ring subdivisions.</param>
     private void AddEllipseStroke(
         Vector2 center,
         Vector2 radius,
@@ -1777,6 +2095,10 @@ public sealed class ShapeBatch : IDisposable
     // Helpers
     // =========================================================================
 
+    /// <summary>Transforms a collection of Sasogine points.</summary>
+    /// <param name="points">Source points.</param>
+    /// <param name="transform">Matrix applied to each point.</param>
+    /// <returns>The transformed points.</returns>
     private static IReadOnlyList<Point2> TransformPoints(
         IReadOnlyList<Point2> points,
         Matrix transform)
@@ -1796,6 +2118,10 @@ public sealed class ShapeBatch : IDisposable
         return result;
     }
 
+    /// <summary>Transforms a collection of vectors.</summary>
+    /// <param name="points">Source positions.</param>
+    /// <param name="transform">Matrix applied to each position.</param>
+    /// <returns>The transformed positions.</returns>
     private static IReadOnlyList<Vector2> TransformPoints(
         IReadOnlyList<Vector2> points,
         Matrix transform)
@@ -1816,6 +2142,8 @@ public sealed class ShapeBatch : IDisposable
         return result;
     }
 
+    /// <summary>Rejects ellipse subdivisions insufficient to create a polygon.</summary>
+    /// <param name="segments">Number of subdivisions.</param>
     private static void ValidateSegments(
         int segments)
     {
@@ -2285,20 +2613,37 @@ public sealed class ShapeBatch : IDisposable
     public void AddFillRectangle(Bounds2 bounds, CornerType cornerType, float cornerSize, Matrix transform)
     {
         CheckBegin();
-        ShapeStrokeGeometry.ValidateBounds(bounds);
-        ValidateShapeTransform(transform);
-        Span<Vector2> points = stackalloc Vector2[ShapeStrokeGeometry.RectangleCapacity];
-        int count = ShapeStrokeGeometry.RectangleContour(bounds, cornerType, cornerSize, points);
-        if (count < 3) return;
-        for (int i = 0; i < count; i++) ShapeStrokeGeometry.ValidatePoint(Vector2.Transform(points[i], transform));
-        int start = _vertices.Count;
-        float left = MathF.Min(bounds.Left, bounds.Right), top = MathF.Min(bounds.Top, bounds.Bottom);
-        float width = MathF.Abs(bounds.Width), height = MathF.Abs(bounds.Height);
-        for (int i = 0; i < count; i++)
-            AddVertex(Vector2.Transform(points[i], transform), new Vector2((points[i].X - left) / width, (points[i].Y - top) / height));
-        for (int i = 1; i < count - 1; i++)
+
+        bool ownsSubmission = BeginSubmission();
+
+        try
         {
-            _indices.Add(start); _indices.Add(start + i); _indices.Add(start + i + 1);
+            ShapeStrokeGeometry.ValidateBounds(bounds);
+            ValidateShapeTransform(transform);
+            Span<Vector2> points = stackalloc Vector2[ShapeStrokeGeometry.RectangleCapacity];
+            int count = ShapeStrokeGeometry.RectangleContour(bounds, cornerType, cornerSize, points);
+
+            if (count < 3) return;
+            for (int i = 0; i < count; i++) ShapeStrokeGeometry.ValidatePoint(Vector2.Transform(points[i], transform));
+            int start = _vertices.Count;
+            float left = MathF.Min(bounds.Left, bounds.Right), top = MathF.Min(bounds.Top, bounds.Bottom);
+            float width = MathF.Abs(bounds.Width), height = MathF.Abs(bounds.Height);
+
+            for (int i = 0; i < count; i++)
+                AddVertex(Vector2.Transform(points[i], transform), new Vector2((points[i].X - left) / width, (points[i].Y - top) / height));
+            for (int i = 1; i < count - 1; i++)
+            {
+                _indices.Add(start); _indices.Add(start + i); _indices.Add(start + i + 1);
+            }
+        }
+        catch
+        {
+            CancelSubmission(ownsSubmission);
+            throw;
+        }
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
         }
     }
 
@@ -2356,29 +2701,46 @@ public sealed class ShapeBatch : IDisposable
     public void AddStrokeRectangle(Bounds2 bounds, float thickness, CornerType cornerType, float cornerSize, LineJoin join, Matrix transform)
     {
         CheckBegin();
-        ShapeStrokeGeometry.ValidateBounds(bounds);
-        ValidateStrokeSettings(thickness, join, LineCap.Butt, transform);
-        Span<Vector2> points = stackalloc Vector2[ShapeStrokeGeometry.RectangleCapacity];
-        int count = ShapeStrokeGeometry.RectangleContour(bounds, cornerType, cornerSize, points);
-        if (count < 3 || thickness <= 0) return;
-        if ((cornerType == CornerType.None || cornerSize == 0) && join == LineJoin.Miter && transform == Matrix.Identity)
+
+        bool ownsSubmission = BeginSubmission();
+
+        try
         {
-            Span<Vector2> vertices = stackalloc Vector2[8];
-            Span<int> indices = stackalloc int[24];
-            int indexCount = ShapeStrokeGeometry.RectangleRing(bounds, thickness, vertices, indices, out int vertexCount);
-            AppendMesh(vertices[..vertexCount], indices[..indexCount]);
-            return;
+            ShapeStrokeGeometry.ValidateBounds(bounds);
+            ValidateStrokeSettings(thickness, join, LineCap.Butt, transform);
+            Span<Vector2> points = stackalloc Vector2[ShapeStrokeGeometry.RectangleCapacity];
+            int count = ShapeStrokeGeometry.RectangleContour(bounds, cornerType, cornerSize, points);
+
+            if (count < 3 || thickness <= 0) return;
+            if ((cornerType == CornerType.None || cornerSize == 0) && join == LineJoin.Miter && transform == Matrix.Identity)
+            {
+                Span<Vector2> vertices = stackalloc Vector2[8];
+                Span<int> indices = stackalloc int[24];
+                int indexCount = ShapeStrokeGeometry.RectangleRing(bounds, thickness, vertices, indices, out int vertexCount);
+                AppendMesh(vertices[..vertexCount], indices[..indexCount]);
+                return;
+            }
+            var contour = GetStrokeBuffer(0);
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 point = Vector2.Transform(points[i], transform);
+                ShapeStrokeGeometry.ValidatePoint(point);
+                contour.Add(point);
+            }
+            _strokeContours.Clear();
+            _strokeContours.Add(contour);
+            AppendStrokeMesh(ShapeStrokeGeometry.Stroke(_strokeContours, thickness, join, LineCap.Butt, true));
         }
-        var contour = GetStrokeBuffer(0);
-        for (int i = 0; i < count; i++)
+        catch
         {
-            Vector2 point = Vector2.Transform(points[i], transform);
-            ShapeStrokeGeometry.ValidatePoint(point);
-            contour.Add(point);
+            CancelSubmission(ownsSubmission);
+            throw;
         }
-        _strokeContours.Clear();
-        _strokeContours.Add(contour);
-        AppendStrokeMesh(ShapeStrokeGeometry.Stroke(_strokeContours, thickness, join, LineCap.Butt, true));
+        finally
+        {
+            CompleteSubmission(ownsSubmission);
+        }
     }
 
     /// <summary>Adds a pen-stroked rectangle with explicit geometric corners.</summary>
@@ -2417,6 +2779,7 @@ public sealed class ShapeBatch : IDisposable
     {
         ShapeStrokeGeometry.ValidateThickness(thickness);
         ValidateShapeTransform(transform);
+
         if (join is not (LineJoin.Miter or LineJoin.Bevel or LineJoin.Round)) throw new ArgumentOutOfRangeException(nameof(join));
         if (cap is not (LineCap.Butt or LineCap.Square or LineCap.Round)) throw new ArgumentOutOfRangeException(nameof(cap));
     }
@@ -2440,6 +2803,7 @@ public sealed class ShapeBatch : IDisposable
     private List<Vector2> PrepareStrokeContour(IReadOnlyList<Point2> points, Matrix transform, int index)
     {
         var result = GetStrokeBuffer(index);
+
         for (int i = 0; i < points.Count; i++)
         {
             ShapeStrokeGeometry.ValidatePoint(new Vector2(points[i].X, points[i].Y));
@@ -2455,6 +2819,7 @@ public sealed class ShapeBatch : IDisposable
     private void AppendStrokeMesh(PolygonTriangulationResult mesh)
     {
         int start = _vertices.Count;
+
         for (int i = 0; i < mesh.Vertices.Count; i++) AddVertex(mesh.Vertices[i], Vector2.Zero);
         for (int i = 0; i < mesh.Indices.Count; i++) _indices.Add(start + mesh.Indices[i]);
     }
@@ -2465,10 +2830,15 @@ public sealed class ShapeBatch : IDisposable
     private void AppendMesh(ReadOnlySpan<Vector2> vertices, ReadOnlySpan<int> indices)
     {
         int start = _vertices.Count;
+
         foreach (Vector2 point in vertices) AddVertex(point, Vector2.Zero);
         foreach (int index in indices) _indices.Add(start + index);
     }
 
+    /// <summary>Generates geometry and applies its brush over the complete shape, restoring the previous brush state.</summary>
+    /// <param name="brush">Brush used by the shape.</param>
+    /// <param name="transform">Shape transformation for local brush coordinates.</param>
+    /// <param name="action">Geometry generation operation.</param>
     private void WithBrush(
         Brush brush,
         Matrix transform,
@@ -2485,6 +2855,7 @@ public sealed class ShapeBatch : IDisposable
             _vertices.Count;
 
         int indexStart = _indices.Count;
+        bool ownsSubmission = BeginSubmission();
         _brush = brush;
         _deferBrushApplication = true;
 
@@ -2503,6 +2874,7 @@ public sealed class ShapeBatch : IDisposable
             _vertices.RemoveRange(vertexStart, _vertices.Count - vertexStart);
             _vertexBrushes.RemoveRange(vertexStart, _vertexBrushes.Count - vertexStart);
             _indices.RemoveRange(indexStart, _indices.Count - indexStart);
+            CancelSubmission(ownsSubmission);
             throw;
         }
         finally
@@ -2510,9 +2882,15 @@ public sealed class ShapeBatch : IDisposable
             _brush = previousBrush;
             _deferBrushApplication =
                 previousDeferBrushApplication;
+            CompleteSubmission(ownsSubmission);
         }
     }
 
+    /// <summary>Applies a brush using the complete local bounds of a shape.</summary>
+    /// <param name="brush">Brush applied to the generated vertices.</param>
+    /// <param name="transform">Transformation used to recover local coordinates.</param>
+    /// <param name="vertexStart">Index of the first vertex.</param>
+    /// <param name="vertexCount">Number of vertices to process.</param>
     private void ApplyBrush(
         Brush brush,
         Matrix transform,
@@ -2605,6 +2983,9 @@ public sealed class ShapeBatch : IDisposable
         }
     }
 
+    /// <summary>Checks that all matrix components are finite.</summary>
+    /// <param name="matrix">Matrix to validate.</param>
+    /// <returns>Whether every matrix component is finite.</returns>
     private static bool IsFinite(Matrix matrix) =>
         float.IsFinite(matrix.M11) &&
         float.IsFinite(matrix.M12) &&
@@ -2627,6 +3008,9 @@ public sealed class ShapeBatch : IDisposable
     // Vertex / Index
     // =========================================================================
 
+    /// <summary>Appends a stroke vertex with zero texture coordinates.</summary>
+    /// <param name="position">Transformed vertex position.</param>
+    /// <returns>Index of the appended vertex.</returns>
     private int AddStrokeVertex(
         Vector2 position)
     {
@@ -2640,6 +3024,9 @@ public sealed class ShapeBatch : IDisposable
         return index;
     }
 
+    /// <summary>Appends a vertex and its associated brush.</summary>
+    /// <param name="position">Transformed vertex position.</param>
+    /// <param name="textureCoordinate">Initial texture coordinates.</param>
     private void AddVertex(
         Vector2 position,
         Vector2 textureCoordinate)
@@ -2669,6 +3056,8 @@ public sealed class ShapeBatch : IDisposable
         _vertexBrushes.Add(_brush);
     }
 
+    /// <summary>Appends two triangles referencing four consecutive vertices.</summary>
+    /// <param name="start">Index of the first quad vertex.</param>
     private void AddQuadIndices(
         int start)
     {
@@ -2685,6 +3074,96 @@ public sealed class ShapeBatch : IDisposable
     // Flush
     // =========================================================================
 
+    /// <summary>Starts tracking a complete shape for non-deferred rendering.</summary>
+    /// <returns>Whether the caller owns the outermost shape submission.</returns>
+    private bool BeginSubmission()
+    {
+        if (!_begun || _batchMode == DrawBatchMode.Deferred || _submissionActive)
+            return false;
+
+        _submissionActive = true;
+        _submissionVertexStart = _vertices.Count;
+        _submissionIndexStart = _indices.Count;
+        _submissionDepth = _layerDepth;
+        return true;
+    }
+
+    /// <summary>Rolls back incomplete geometry when the owning submission fails.</summary>
+    /// <param name="ownsSubmission">Whether the caller owns the outermost shape submission.</param>
+    private void CancelSubmission(bool ownsSubmission)
+    {
+        if (!ownsSubmission || !_submissionActive)
+            return;
+
+        _submissionActive = false;
+        _vertices.RemoveRange(_submissionVertexStart, _vertices.Count - _submissionVertexStart);
+        _vertexBrushes.RemoveRange(_submissionVertexStart, _vertexBrushes.Count - _submissionVertexStart);
+        _indices.RemoveRange(_submissionIndexStart, _indices.Count - _submissionIndexStart);
+    }
+
+    /// <summary>Records or immediately draws a complete shape after brush application.</summary>
+    /// <param name="ownsSubmission">Whether the caller owns the outermost shape submission.</param>
+    private void CompleteSubmission(bool ownsSubmission)
+    {
+        if (!ownsSubmission || !_submissionActive)
+            return;
+
+        _submissionActive = false;
+        int indexCount = _indices.Count - _submissionIndexStart;
+
+        if (indexCount == 0)
+            return;
+
+        if (_batchMode == DrawBatchMode.Immediate)
+        {
+            try
+            {
+                Flush();
+            }
+            finally
+            {
+                _vertices.Clear();
+                _vertexBrushes.Clear();
+                _indices.Clear();
+                _brushCommands.Clear();
+            }
+
+            return;
+        }
+
+        float depth = _batchMode == DrawBatchMode.BackToFront ? -_submissionDepth : _submissionDepth;
+        _shapeEntries.Add(new ShapeEntry(depth, _shapeEntries.Count, _submissionIndexStart, indexCount));
+    }
+
+    /// <summary>Copies triangle index ranges in the selected order without modifying shape vertices.</summary>
+    /// <param name="indexCount">Total number of submitted triangle indices.</param>
+    private void CopyIndicesForRendering(int indexCount)
+    {
+        if (_batchMode is not (DrawBatchMode.BackToFront or DrawBatchMode.FrontToBack))
+        {
+            _indices.CopyTo(0, _indexUpload, 0, indexCount);
+            return;
+        }
+
+        _shapeEntries.Sort(static (left, right) =>
+        {
+            int order = left.Depth.CompareTo(right.Depth);
+            return order != 0 ? order : left.Sequence.CompareTo(right.Sequence);
+        });
+
+        int offset = 0;
+
+        foreach (ShapeEntry entry in _shapeEntries)
+        {
+            _indices.CopyTo(entry.StartIndex, _indexUpload, offset, entry.IndexCount);
+            offset += entry.IndexCount;
+        }
+
+        if (offset != indexCount)
+            throw new InvalidOperationException("The shape sorting ranges do not cover the submitted geometry.");
+    }
+
+    /// <summary>Uploads the accumulated shape geometry and renders consecutive compatible brush commands.</summary>
     private void Flush()
     {
         int vertexCount =
@@ -2716,11 +3195,7 @@ public sealed class ShapeBatch : IDisposable
             0,
             vertexCount);
 
-        _indices.CopyTo(
-            0,
-            _indexUpload,
-            0,
-            indexCount);
+        CopyIndicesForRendering(indexCount);
 
         EnsureBuffers(
             vertexCount,
@@ -2784,6 +3259,7 @@ public sealed class ShapeBatch : IDisposable
         }
     }
 
+    /// <summary>Builds brush commands using the same index order uploaded to the GPU.</summary>
     private void BuildBrushCommands()
     {
         _brushCommands.Clear();
@@ -2793,7 +3269,7 @@ public sealed class ShapeBatch : IDisposable
              startIndex += 3)
         {
             Brush brush =
-                _vertexBrushes[_indices[startIndex]];
+                _vertexBrushes[_indexUpload[startIndex]];
 
             int commandIndex =
                 _brushCommands.Count - 1;
@@ -2826,6 +3302,9 @@ public sealed class ShapeBatch : IDisposable
     // Upload Arrays
     // =========================================================================
 
+    /// <summary>Grows reusable CPU upload arrays when necessary.</summary>
+    /// <param name="vertexCount">Required vertex capacity.</param>
+    /// <param name="indexCount">Required index capacity.</param>
     private void EnsureUploadArrays(
         int vertexCount,
         int indexCount)
@@ -2849,6 +3328,10 @@ public sealed class ShapeBatch : IDisposable
         }
     }
 
+    /// <summary>Calculates a grown capacity that accommodates the requested amount.</summary>
+    /// <param name="current">Current capacity.</param>
+    /// <param name="required">Minimum required capacity.</param>
+    /// <returns>Capacity large enough for the requested amount.</returns>
     private static int GrowCapacity(
         int current,
         int required)
@@ -2876,6 +3359,9 @@ public sealed class ShapeBatch : IDisposable
     // Buffers
     // =========================================================================
 
+    /// <summary>Creates or grows the required GPU buffers.</summary>
+    /// <param name="vertexCount">Required GPU vertex capacity.</param>
+    /// <param name="indexCount">Required GPU index capacity.</param>
     private void EnsureBuffers(
         int vertexCount,
         int indexCount)
@@ -2917,6 +3403,7 @@ public sealed class ShapeBatch : IDisposable
     // State
     // =========================================================================
 
+    /// <summary>Rejects geometry submission outside an active batch.</summary>
     private void CheckBegin()
     {
         CheckDisposed();
@@ -2928,6 +3415,7 @@ public sealed class ShapeBatch : IDisposable
         }
     }
 
+    /// <summary>Rejects operations after graphics resources have been released.</summary>
     private void CheckDisposed()
     {
         if (_disposed)
@@ -2963,10 +3451,41 @@ public sealed class ShapeBatch : IDisposable
         _vertexBrushes.Clear();
         _indices.Clear();
         _brushCommands.Clear();
+        _shapeEntries.Clear();
+        _submissionActive = false;
 
         _shader = null;
         _camera = null;
 
         _disposed = true;
+    }
+
+    /// <summary>Identifies a complete shape's triangle range and stable depth sort key.</summary>
+    private readonly struct ShapeEntry
+    {
+        /// <summary>Depth key in ascending sort order.</summary>
+        public readonly float Depth;
+
+        /// <summary>Number of triangle indices belonging to the shape.</summary>
+        public readonly int IndexCount;
+
+        /// <summary>Original submission index for equal-depth ordering.</summary>
+        public readonly int Sequence;
+
+        /// <summary>Start of the shape in the original index collection.</summary>
+        public readonly int StartIndex;
+
+        /// <summary>Creates a shape sorting entry.</summary>
+        /// <param name="depth">Depth key in ascending sort order.</param>
+        /// <param name="sequence">Original shape submission index.</param>
+        /// <param name="startIndex">Start of the shape's triangle indices.</param>
+        /// <param name="indexCount">Number of indices in the shape.</param>
+        public ShapeEntry(float depth, int sequence, int startIndex, int indexCount)
+        {
+            Depth = depth;
+            Sequence = sequence;
+            StartIndex = startIndex;
+            IndexCount = indexCount;
+        }
     }
 }

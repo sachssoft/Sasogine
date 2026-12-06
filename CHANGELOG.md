@@ -25,6 +25,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added optional global depth ordering and immediate rendering to `MultiFrameBatch`, retaining texture grouping by default.
 * [Feature] Added optional text depth ordering and immediate rendering to `FontBatch`.
 * [Feature] Added optional immediate and depth-ordered mesh rendering to `MeshBatch`, preserving submission order by default.
+* [Feature] Added optional batching modes and shape depth ordering to `ShapeBatch`, preserving complete shape geometry and brush commands.
 
 ## [0.14.3-alpha] - 2026-11-30 (Planned)
 
