@@ -30,7 +30,6 @@
 			MonoGame;GameEngine;Framework;AOT;Trimming
 		</PackageTags>
 
-		<PackageReadmeFile>README.md</PackageReadmeFile>
 	</PropertyGroup>
 
 

@@ -23,7 +23,6 @@
     <ContentTargetFolders>content</ContentTargetFolders>
     <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
 
     <SasogineTemplateEngineVersion>$(VersionPrefix)</SasogineTemplateEngineVersion>
     <SasogineTemplateEngineVersion Condition="'$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</SasogineTemplateEngineVersion>

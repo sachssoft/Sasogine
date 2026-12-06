@@ -20,7 +20,10 @@ All notable changes to this project will be documented in this file.
 </small>
 
 
-## [0.15.0-alpha] - (Planned)
+## [Unreleased]
+* [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
+
+## [0.15.0-alpha] - 2026-12-07
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.
 * [Feature] Added optional global depth ordering and immediate rendering to `MultiFrameBatch`, retaining texture grouping by default.
 * [Feature] Added optional text depth ordering and immediate rendering to `FontBatch`.
