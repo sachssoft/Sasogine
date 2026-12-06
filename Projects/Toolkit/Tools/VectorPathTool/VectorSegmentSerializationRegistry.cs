@@ -34,6 +34,10 @@ public sealed class VectorSegmentSerializationRegistry
             new VectorArcSegmentSerialization());
 
         Register(
+            "CircularArc",
+            new VectorCircularArcSegmentSerialization());
+
+        Register(
             "QuadraticBezier",
             new VectorQuadraticBezierSegmentSerialization());
 

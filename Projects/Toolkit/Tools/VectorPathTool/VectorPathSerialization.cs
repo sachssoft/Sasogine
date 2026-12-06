@@ -96,6 +96,12 @@ public sealed class VectorPathSerialization :
                     definition,
                     segmentReader);
 
+                if (segmentReader.Contains(nameof(VectorSegmentDefinition.Node)))
+                {
+                    var nodeReader = segmentReader.Read(nameof(VectorSegmentDefinition.Node));
+                    _vectorNodeSerialization.Deserialize(definition.Node, nodeReader!);
+                }
+
                 target.Segments.Add(definition);
             }
         }
@@ -126,14 +132,13 @@ public sealed class VectorPathSerialization :
         {
             var segmentWriter = writer.CreateWriter();
 
-            var serialization =
-                SegmentRegistry
-                    .Get(segment.GetType())
-                    .Serialization;
+            var entry = SegmentRegistry.Get(segment.GetType());
+            entry.Serialization.Serialize(segment, segmentWriter);
+            segmentWriter.WriteString(TypeKey, entry.Name);
 
-            serialization.Serialize(
-                segment,
-                segmentWriter);
+            var nodeWriter = segmentWriter.CreateWriter();
+            _vectorNodeSerialization.Serialize(segment.Node, nodeWriter);
+            segmentWriter.Write(nameof(VectorSegmentDefinition.Node), nodeWriter);
 
             segmentWriters.Add(segmentWriter);
         }
