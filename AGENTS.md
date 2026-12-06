@@ -285,12 +285,28 @@ If changing a symbol name would break external compatibility, preserve the exter
 - Use Allman-style braces.
 - Use one statement per line.
 - Separate unrelated logical operations with blank lines.
+- Insert exactly one blank line before each independent control-flow statement or block: `if`, `for`, `foreach`, `while`, `do`, `switch`, `try`, `lock`, and scoped `using`. This is mandatory even for consecutive guard clauses and single-statement bodies.
+- Do not insert a blank line immediately after an opening brace, between the header and its body, between an `if` and its `else if`/`else` branches, between a `try` and its `catch`/`finally` clauses, or between a `do` body and its closing `while`. Keep related ordinary declarations and assignments together, and comments attached to their statements. Do not introduce multiple consecutive blank lines for this rule.
+- Apply this rule to all handwritten C# in the engine, Controls, tools, examples, tests, and projects that adopt the Sasogine coding guidelines. Do not alter generated or third-party source solely for formatting.
 - Avoid excessively compact conditions, property declarations, and multiple statements on one line.
 - Wrap long Boolean expressions and argument lists consistently.
 - Preserve meaningful comments and place XML documentation above members.
 - Prefer clear local variable names and avoid gratuitous renaming.
 - Do not add blank lines between every statement mechanically; keep related operations together.
 - Follow existing project file-scoped namespace conventions.
+
+Control-flow spacing example:
+
+```csharp
+ArgumentNullException.ThrowIfNull(interactions);
+ArgumentNullException.ThrowIfNull(solids);
+
+if (!float.IsFinite(elapsedSeconds) || elapsedSeconds < 0f)
+    throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
+
+if (elapsedSeconds == 0f)
+    return;
+```
 
 Example:
 

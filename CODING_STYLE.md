@@ -321,6 +321,26 @@ Use empty lines to separate logical sections.
 Keep related statements visually grouped and avoid unnecessary empty
 lines between individual statements.
 
+### Mandatory Spacing Before Control Flow
+
+- Insert exactly one blank line before each independent control-flow statement or block: `if`, `for`, `foreach`, `while`, `do`, `switch`, `try`, `lock`, and scoped `using`. This is mandatory even for consecutive guard clauses and single-statement bodies.
+- Do not insert a blank line immediately after an opening brace, between the header and its body, between an `if` and its `else if`/`else` branches, between a `try` and its `catch`/`finally` clauses, or between a `do` body and its closing `while`. Keep related ordinary declarations and assignments together, and comments attached to their statements. Do not introduce multiple consecutive blank lines for this rule.
+
+This rule applies throughout Sasogine and Sasogine Controls, including tools, examples, tests and projects that adopt these coding guidelines. Preserve Allman formatting, existing indentation and behavior. Do not reformat generated or third-party files solely for this rule.
+
+Correct:
+
+```csharp
+ArgumentNullException.ThrowIfNull(interactions);
+ArgumentNullException.ThrowIfNull(solids);
+
+if (!float.IsFinite(elapsedSeconds) || elapsedSeconds < 0f)
+    throw new ArgumentOutOfRangeException(nameof(elapsedSeconds));
+
+if (elapsedSeconds == 0f)
+    return;
+```
+
 ------------------------------------------------------------------------
 
 
