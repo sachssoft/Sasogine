@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Components.Tools.TileDrawing.Fills;
 using Sachssoft.Engine.Components.Tools.TileDrawing.Shapes;
 using Sachssoft.Engine.Graphics.Cameras;
 using Sachssoft.Engine.Input;
@@ -35,6 +36,12 @@ public sealed class TileDrawingTool : ToolBase
     /// <summary>The brush selection and settings captured when a stroke begins.</summary>
     private TileDrawingBrush? _strokeBrush;
 
+    /// <summary>The selected fill strategy, when fill mode is active.</summary>
+    private TileDrawingFill? _fill;
+
+    /// <summary>The fill strategy captured when a stroke begins.</summary>
+    private TileDrawingFill? _strokeFill;
+
     /// <summary>The selected grid for new operations.</summary>
     private TileDrawingGrid _grid;
 
@@ -52,6 +59,9 @@ public sealed class TileDrawingTool : ToolBase
 
     /// <summary>Whether the active stroke removes tiles.</summary>
     private bool _strokeErasing;
+
+    /// <summary>Whether the current fill region has already been calculated.</summary>
+    private bool _strokeFillPrepared;
 
     /// <summary>The maximum number of candidates accepted for a preview.</summary>
     private int _maximumCells = 65536;
@@ -106,6 +116,32 @@ public sealed class TileDrawingTool : ToolBase
     {
         get => _shape;
         set => _shape = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    /// <summary>
+    /// Gets or sets the fill strategy. When null, the selected geometric shape is used.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Thrown when the handler does not support fill operations.</exception>
+    public TileDrawingFill? Fill
+    {
+        get => _fill;
+        set
+        {
+            if (value != null && Handler is not ITileDrawingFillHandler)
+                throw new InvalidOperationException("The tile drawing handler does not support fill operations.");
+
+            _fill = value;
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets whether to calculate entire fill regions while hovering before a stroke.
+    /// When disabled, full fill previews are calculated only after the action starts.
+    /// </summary>
+    public bool PreviewFillOnHover
+    {
+        get;
+        set;
     }
 
     /// <summary>
@@ -283,6 +319,8 @@ public sealed class TileDrawingTool : ToolBase
         _activeCamera = _camera;
         _strokeGrid = Grid;
         _strokeShape = Shape;
+        _strokeFill = Fill;
+        _strokeFillPrepared = false;
         _strokeLayer = LayerIndex;
         _strokeErasing = IsErasing;
         _strokeBrush = new TileDrawingBrush
@@ -299,6 +337,18 @@ public sealed class TileDrawingTool : ToolBase
     /// <param name="cell">The current grid cell.</param>
     private void UpdateStroke(Coordinate2 cell)
     {
+        if (_strokeFill is { } fill)
+        {
+            if (!_strokeFillPrepared)
+            {
+                var fillContext = new TileDrawingContext(_strokeLayer, _start, _start, _seed);
+                AddFillCandidates(fill, fillContext, _strokeBrush!, _strokeErasing);
+                _strokeFillPrepared = true;
+            }
+
+            return;
+        }
+
         TileDrawingShape shape = _strokeShape!;
         bool continuous = shape.IsContinuous;
 
@@ -313,7 +363,7 @@ public sealed class TileDrawingTool : ToolBase
 
         var operation = new TileDrawingContext(_strokeLayer, _start, cell, _seed);
         var segment = continuous ? new TileDrawingContext(_strokeLayer, _last, cell, _seed) : operation;
-        AddCandidates(shape, segment, operation, _strokeBrush!, _strokeErasing);
+        AddCandidates(shape.GetCells(segment), operation, _strokeBrush!, _strokeErasing);
         _last = cell;
     }
 
@@ -328,21 +378,46 @@ public sealed class TileDrawingTool : ToolBase
             return;
 
         var operation = new TileDrawingContext(LayerIndex, cell, cell, _seed);
-        AddCandidates(Shape, operation, operation, Brush, IsErasing);
+        if (Fill is { } fill)
+        {
+            if (PreviewFillOnHover)
+                AddFillCandidates(fill, operation, Brush, IsErasing);
+
+            return;
+        }
+
+        AddCandidates(Shape.GetCells(operation), operation, Brush, IsErasing);
+    }
+
+    /// <summary>Collects a complete fill region before applying density and placement rules.</summary>
+    /// <param name="fill">The selected fill strategy.</param>
+    /// <param name="operation">The context anchored at the initial cursor cell.</param>
+    /// <param name="brush">The current brush settings.</param>
+    /// <param name="erase">Whether to remove tiles.</param>
+    private void AddFillCandidates(TileDrawingFill fill, TileDrawingContext operation, TileDrawingBrush brush, bool erase)
+    {
+        var handler = (ITileDrawingFillHandler)Handler;
+
+        if (!fill.TryGetCells(operation, handler, MaximumCells, out var cells))
+        {
+            RejectOversizedPreview();
+            return;
+        }
+
+        AddCandidates(cells, operation, brush, erase);
     }
 
     /// <summary>Collects valid candidate changes using stable density and the handler's placement rules.</summary>
-    /// <param name="shape">The shape supplying candidate cells.</param>
-    /// <param name="segment">The current raster segment or shape bounds.</param>
+    /// <param name="candidates">The grid cells produced by the shape or fill strategy.</param>
     /// <param name="operation">The complete drawing operation context.</param>
     /// <param name="brush">The captured brush settings.</param>
     /// <param name="erase">Whether to remove tiles.</param>
-    private void AddCandidates(TileDrawingShape shape, TileDrawingContext segment,
+    private void AddCandidates(IEnumerable<Coordinate2> candidates,
         TileDrawingContext operation, TileDrawingBrush brush, bool erase)
     {
         int enumerated = 0;
 
-        foreach (var candidate in shape.GetCells(segment))
+        foreach (var candidate in candidates)
         {
             if (enumerated == MaximumCells)
             {
@@ -391,7 +466,8 @@ public sealed class TileDrawingTool : ToolBase
         {
             if (!Cursor.IsLimitExceeded && Cursor.Changes.Count > 0)
             {
-                var operation = new TileDrawingContext(_strokeLayer, _start, cell, _seed);
+                Coordinate2 end = _strokeFill != null ? _start : cell;
+                var operation = new TileDrawingContext(_strokeLayer, _start, end, _seed);
                 LastCommitSucceeded = Handler.TryApplyChanges(operation, Cursor.Changes);
             }
         }
@@ -407,6 +483,8 @@ public sealed class TileDrawingTool : ToolBase
     private void ResetStroke()
     {
         _strokeShape = null;
+        _strokeFill = null;
+        _strokeFillPrepared = false;
         _strokeGrid = null;
         _strokeBrush = null;
         _activeCamera = null;
