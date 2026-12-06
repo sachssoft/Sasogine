@@ -68,6 +68,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.
 * [Bug] **Controls**: Preserved rapid primary mouse presses and releases between frames on Windows when native mouse events are available, so fast joystick drags start at the original press position.
 * [Bug] **Toolkit**: Fixed vector path serialization to persist segment types and endpoints and register circular arcs.
+* [Bug] Fixed duplicate NuGet icon packing in the core package.
 
 ## [0.14.1-alpha] - 2026-11-12 (Boilerplate Reduction and Performance Optimization)
 * [Feature] **Controls**: Added recycling item templates and virtual stack, tile, and adaptive tile panels for `ItemsControl`.

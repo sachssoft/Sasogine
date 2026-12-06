@@ -33,16 +33,6 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 	</PropertyGroup>
 
-	<PropertyGroup>
-		<!-- NuGet Icon -->
-		<PackageIcon>sasogine-logo.png</PackageIcon>
-	</PropertyGroup>
-
-	<ItemGroup>
-		<None Include="$(MSBuildThisFileDirectory)Assets\logo\sasogine-logo.png"
-			  Pack="true"
-			  PackagePath="\" />
-	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="$(MSBuildThisFileDirectory)Build\Sachssoft.Sasogine.Analyzers\Sachssoft.Sasogine.Analyzers.csproj"
