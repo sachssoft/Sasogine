@@ -18,11 +18,11 @@ public sealed class ColorPickerDialog : Dialog
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedColorChangedArgs = new(nameof(SelectedColor));
 
     /// <summary>Stores the cancel action.</summary>
-    private readonly Button _cancel = new() { Content = new TextBlock { Text = "Cancel" }, Width = 90, Height = 32, ToolTip = "Cancel" };
+    private readonly Button _cancel = new() { Content = new TextBlock { Text = "Cancel" }, StyleId = "ColorPickerDialog.CancelButton", ToolTip = "Cancel" };
     /// <summary>Stores the accept action.</summary>
-    private readonly Button _ok = new() { Content = new TextBlock { Text = "OK" }, Width = 90, Height = 32, ToolTip = "OK" };
+    private readonly Button _ok = new() { Content = new TextBlock { Text = "OK" }, StyleId = "ColorPickerDialog.ConfirmButton", ToolTip = "OK" };
     /// <summary>Stores the render-target pipette action.</summary>
-    private readonly Button _pickButton = new() { Content = new TextBlock { Text = "Pick pixel" }, Width = 130, Height = 32, ToolTip = "Pick a render-target pixel; Escape cancels" };
+    private readonly Button _pickButton = new() { Content = new TextBlock { Text = "Pick pixel" }, StyleId = "ColorPickerDialog.PickButton", ToolTip = "Pick a render-target pixel; Escape cancels" };
 
     /// <summary>Stores the model-aware plane and channel strips.</summary>
     private readonly ColorPlane _plane = new();
