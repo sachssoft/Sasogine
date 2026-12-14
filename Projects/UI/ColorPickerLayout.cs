@@ -73,8 +73,9 @@ internal sealed class ColorPickerLayout : ContainerControl
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 bounds)
     {
+        float actionsHeight = float.Max(32, float.Max(_pick.DesiredSize.Height, float.Max(_ok.DesiredSize.Height, _cancel.DesiredSize.Height)));
         float width = MathF.Max(100, bounds.Width * 0.53f);
-        _plane.Arrange(new Bounds2(bounds.X, bounds.Y, width, MathF.Max(60, bounds.Height - 44)), true);
+        _plane.Arrange(new Bounds2(bounds.X, bounds.Y, width, MathF.Max(60, bounds.Height - actionsHeight - 12)), true);
         float x = bounds.X + width + 14;
         float inputWidth = MathF.Max(0, bounds.Right - x);
         _models.Arrange(new Bounds2(x, bounds.Y, inputWidth, 32), true);
@@ -85,9 +86,13 @@ internal sealed class ColorPickerLayout : ContainerControl
             _channels[i].Arrange(new Bounds2(x + 70, y, MathF.Max(0, inputWidth - 70), 32), true);
         }
         _hex.Arrange(new Bounds2(x, bounds.Y + 208, inputWidth, 32), true);
-        _pick.Arrange(new Bounds2(bounds.X, bounds.Bottom - 34, 130, 32), true);
-        _ok.Arrange(new Bounds2(bounds.Right - 188, bounds.Bottom - 34, 90, 32), true);
-        _cancel.Arrange(new Bounds2(bounds.Right - 90, bounds.Bottom - 34, 90, 32), true);
+        float yActions = bounds.Bottom - actionsHeight - 2;
+        float cancelWidth = float.Min(bounds.Width, _cancel.DesiredSize.Width);
+        float confirmWidth = float.Min(float.Max(0, bounds.Width - cancelWidth - 8), _ok.DesiredSize.Width);
+        float pickWidth = float.Min(float.Max(0, bounds.Width - cancelWidth - confirmWidth - 16), _pick.DesiredSize.Width);
+        _pick.Arrange(new Bounds2(bounds.X, yActions + (actionsHeight - _pick.DesiredSize.Height) * .5f, pickWidth, _pick.DesiredSize.Height), true);
+        _ok.Arrange(new Bounds2(bounds.Right - cancelWidth - confirmWidth - 8, yActions + (actionsHeight - _ok.DesiredSize.Height) * .5f, confirmWidth, _ok.DesiredSize.Height), true);
+        _cancel.Arrange(new Bounds2(bounds.Right - cancelWidth, yActions + (actionsHeight - _cancel.DesiredSize.Height) * .5f, cancelWidth, _cancel.DesiredSize.Height), true);
     }
 
     /// <inheritdoc/>
