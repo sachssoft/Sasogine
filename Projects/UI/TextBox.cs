@@ -11,6 +11,18 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public class TextBox : Control
 {
+    /// <summary>Caches the TextHorizontalAlignment notification.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextHorizontalAlignmentChangedArgs = new(nameof(TextHorizontalAlignment));
+
+    /// <summary>Caches the TextVerticalAlignment notification.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextVerticalAlignmentChangedArgs = new(nameof(TextVerticalAlignment));
+
+    /// <summary>Stores the local and styled TextHorizontalAlignment values.</summary>
+    private StyleProperty<LayoutAlignment> _styleTextHorizontalAlignment = new(LayoutAlignment.Start);
+
+    /// <summary>Stores the local and styled TextVerticalAlignment values.</summary>
+    private StyleProperty<LayoutAlignment?> _styleTextVerticalAlignment = new(null);
+
     private int _caret, _anchor;
     private string _lineText = "";
     private string[] _displayLines =
@@ -29,6 +41,44 @@ public class TextBox : Control
     /// </summary>
     public TextBox() : base()
     {
+    }
+
+    /// <summary>
+    /// Gets or sets the text alignment. Aligns each text line within the available content width.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The alignment is not Start, Center or End.</exception>
+    public LayoutAlignment TextHorizontalAlignment
+    {
+        get => _styleTextHorizontalAlignment.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleTextHorizontalAlignment.SetLocal(value))
+                NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the text alignment. Aligns the text block vertically. The default is centered for single-line and top-aligned for multiline editors.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The alignment is not Start, Center or End.</exception>
+    public LayoutAlignment TextVerticalAlignment
+    {
+        get => _styleTextVerticalAlignment.Value ?? (AcceptsReturn ? LayoutAlignment.Start : LayoutAlignment.Center);
+        set
+        {
+            VerifyTreeMutation();
+
+            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleTextVerticalAlignment.SetLocal(value))
+                NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
+        }
     }
 
     /// <inheritdoc/>
@@ -281,9 +331,33 @@ public class TextBox : Control
 
     private string Visible(string value) => IsPassword ? new string ('•', StringInfo.ParseCombiningCharacters(value).Length) : value.Replace("\t", "    ", StringComparison.Ordinal);
     private float Measure(string value) => _font?.Measure(Visible(value)).Width ?? 0;
+    /// <summary>Gets the nonnegative offset for the requested alignment.</summary>
+    /// <param name="spare">The free content space.</param>
+    /// <param name="alignment">The alignment within the free space.</param>
+    /// <returns>The offset from the content's start edge.</returns>
+    private static float AlignmentOffset(float spare, LayoutAlignment alignment) => alignment switch
+    {
+        LayoutAlignment.Center => float.Max(0, spare) * .5f,
+        LayoutAlignment.End => float.Max(0, spare),
+        _ => 0f
+    };
+
+    /// <summary>Gets the offset of a text line, reserving room for the caret.</summary>
+    /// <param name="line">The unmasked text of the line.</param>
+    /// <returns>The horizontal offset in content coordinates.</returns>
+    private float HorizontalTextOffset(string line) => AlignmentOffset(ContentBounds.Width - 2 - Measure(line), TextHorizontalAlignment);
+
+    /// <summary>Gets the offset of the entire document within its available content height.</summary>
+    /// <returns>The vertical offset in content coordinates.</returns>
+    private float VerticalTextOffset() => AlignmentOffset(ContentBounds.Height - _displayLines.Length * _lineHeight, TextVerticalAlignment);
+
+    /// <summary>Maps a pointer position to the nearest Unicode text index.</summary>
+    /// <param name="x">The horizontal workspace coordinate.</param>
+    /// <param name="y">The vertical workspace coordinate.</param>
+    /// <returns>The nearest text index after alignment and scrolling.</returns>
     private int Hit(float x, float y)
     {
-        int line = Math.Max(0, (int)((y - ContentBounds.Y + _scrollY) / _lineHeight)), start = 0;
+        int line = Math.Max(0, (int)((y - ContentBounds.Y - VerticalTextOffset() + _scrollY) / _lineHeight)), start = 0;
         for (int i = 0; i < line; i++)
         {
             int n = Text.IndexOf('\n', start);
@@ -299,7 +373,7 @@ public class TextBox : Control
         int end = Text.IndexOf('\n', start);
         if (end < 0)
             end = Text.Length;
-        float target = x - ContentBounds.X + _scrollX;
+        float target = x - ContentBounds.X - HorizontalTextOffset(Text[start..end]) + _scrollX;
         int best = start;
         float previous = 0;
         for (int i = start; i < end;)
@@ -321,8 +395,11 @@ public class TextBox : Control
         if (_font is null)
             return;
         var line = LineAt(_caret);
-        float x = Measure(Text[line.Start.._caret]), y = line.Line * _lineHeight;
+        float x = HorizontalTextOffset(Text[line.Start..line.End]) + Measure(Text[line.Start.._caret]), y = VerticalTextOffset() + line.Line * _lineHeight;
         float w = MathF.Max(1, ContentBounds.Width - 2), h = MathF.Max(1, ContentBounds.Height);
+
+        if (!AcceptsReturn && Measure(Text[line.Start..line.End]) <= w)
+            _scrollX = 0;
         if (x < _scrollX)
             _scrollX = x;
         if (x > _scrollX + w)
@@ -341,6 +418,10 @@ public class TextBox : Control
         ArgumentNullException.ThrowIfNull(Text);
         if (MaxLength < 0)
             throw new InvalidOperationException("Invalid MaxLength.");
+        if (TextHorizontalAlignment is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End) ||
+            TextVerticalAlignment is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
+            throw new InvalidOperationException("Invalid text alignment.");
+
         _font = GetFont(context);
         if (_lineText != Text)
         {
@@ -504,7 +585,7 @@ public class TextBox : Control
                     if (!AcceptsReturn)
                         return;
                     var line = LineAt(_caret);
-                    Move(Hit(ContentBounds.X + Measure(Text[line.Start.._caret]) - _scrollX, ContentBounds.Y + (line.Line + (e.Key == Keys.Up ? -1 : 1)) * _lineHeight - _scrollY + .1f), e.Shift);
+                    Move(Hit(ContentBounds.X + HorizontalTextOffset(Text[line.Start..line.End]) + Measure(Text[line.Start.._caret]) - _scrollX, ContentBounds.Y + VerticalTextOffset() + (line.Line + (e.Key == Keys.Up ? -1 : 1)) * _lineHeight - _scrollY + .1f), e.Shift);
                     break;
                 case Keys.Back:
                 case Keys.Delete:
@@ -546,6 +627,15 @@ public class TextBox : Control
     }
 
     /// <inheritdoc/>
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs notification)
+    {
+        base.OnPropertyChanged(notification);
+
+        if (notification.PropertyName == nameof(AcceptsReturn) && _styleTextVerticalAlignment.Value is null)
+            NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
+    }
+
+    /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
         string state = !IsAvailable() ? "Disabled" : HasError ? "Invalid" : IsReadOnly ? "ReadOnly" : IsFocused ? "Focused" : IsPointerOver ? "Hover" : "Normal";
@@ -560,31 +650,34 @@ public class TextBox : Control
         using (context.PushClipScope(clip))
         {
             var font = GetFont(context);
+            float verticalOffset = VerticalTextOffset();
+
             if (Text.Length == 0 && Placeholder.Length > 0)
-                context.DrawText(font, Placeholder, new Vector2(Padding.Left, Padding.Top), ConfigDisabledTextColor);
+                context.DrawText(font, Placeholder, new Vector2(Padding.Left + AlignmentOffset(ContentBounds.Width - 2 - font.Measure(Placeholder).Width, TextHorizontalAlignment), Padding.Top + verticalOffset), ConfigDisabledTextColor);
             string[] lines = _displayLines;
             int start = 0;
             for (int i = 0; i < lines.Length; i++)
             {
                 string line = lines[i];
-                float y = Padding.Top + i * _lineHeight - _scrollY;
+                float y = Padding.Top + verticalOffset + i * _lineHeight - _scrollY;
+                float x = Padding.Left + HorizontalTextOffset(line) - _scrollX;
                 int from = Math.Max(start, SelectionStart), to = Math.Min(start + line.Length, SelectionStart + SelectionLength);
                 if (to > from)
                 {
-                    var selection = new Bounds2(Padding.Left + Measure(line[..(from - start)]) - _scrollX, y, Measure(line[(from - start)..(to - start)]), _lineHeight);
+                    var selection = new Bounds2(x + Measure(line[..(from - start)]), y, Measure(line[(from - start)..(to - start)]), _lineHeight);
                     if (!context.DrawSkinPart(this, "Selection", selection))
                         context.FillRectangle(selection, new Color(35, 85, 105));
                 }
 
                 if (y + _lineHeight >= Padding.Top && y <= Padding.Top + ContentBounds.Height)
-                    DrawTextLine(context, font, Visible(line), i, new Vector2(Padding.Left - _scrollX, y), IsAvailable() ? TextColor : ConfigDisabledTextColor);
+                    DrawTextLine(context, font, Visible(line), i, new Vector2(x, y), IsAvailable() ? TextColor : ConfigDisabledTextColor);
                 start += line.Length + 1;
             }
 
             if (IsFocused && !IsReadOnly && _blink < .5)
             {
                 var line = LineAt(_caret);
-                var caret = new Bounds2(Padding.Left + Measure(Text[line.Start.._caret]) - _scrollX, Padding.Top + line.Line * _lineHeight - _scrollY, 1, _lineHeight);
+                var caret = new Bounds2(Padding.Left + HorizontalTextOffset(Text[line.Start..line.End]) + Measure(Text[line.Start.._caret]) - _scrollX, Padding.Top + verticalOffset + line.Line * _lineHeight - _scrollY, 1, _lineHeight);
                 if (!context.DrawSkinPart(this, "Caret", caret))
                     context.FillRectangle(caret, TextColor);
             }
@@ -701,6 +794,14 @@ public class TextBox : Control
         {
             switch (entry.Key)
             {
+                case nameof(TextHorizontalAlignment):
+                    if (_styleTextHorizontalAlignment.Apply(Converters.Convert<LayoutAlignment>("LayoutAlignment", entry.Value)))
+                        NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
+                    break;
+                case nameof(TextVerticalAlignment):
+                    if (_styleTextVerticalAlignment.Apply(Converters.Convert<LayoutAlignment>("LayoutAlignment", entry.Value)))
+                        NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
+                    break;
                 case "Text":
                     if (_styleText.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(TextChangedArgs);
@@ -741,6 +842,10 @@ public class TextBox : Control
     {
         switch (property)
         {
+            case nameof(TextHorizontalAlignment):
+                return _styleTextHorizontalAlignment.HasLocalValue;
+            case nameof(TextVerticalAlignment):
+                return _styleTextVerticalAlignment.HasLocalValue;
             case "Text":
                 return _styleText.HasLocalValue;
             case "IsReadOnly":
@@ -769,6 +874,14 @@ public class TextBox : Control
     {
         switch (property)
         {
+            case nameof(TextHorizontalAlignment):
+                if (_styleTextHorizontalAlignment.ClearLocal())
+                    NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
+                return;
+            case nameof(TextVerticalAlignment):
+                if (_styleTextVerticalAlignment.ClearLocal())
+                    NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
+                return;
             case "Text":
                 if (_styleText.ClearLocal())
                     NotifyPropertyChanged(TextChangedArgs);
@@ -811,6 +924,12 @@ public class TextBox : Control
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
+
+        if (_styleTextHorizontalAlignment.BeginStyle(LayoutAlignment.Start))
+            NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
+
+        if (_styleTextVerticalAlignment.BeginStyle(null))
+            NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
         if (_styleText.BeginStyle(string.Empty))
             NotifyPropertyChanged(TextChangedArgs);
         if (_styleIsReadOnly.BeginStyle(false))
@@ -835,6 +954,12 @@ public class TextBox : Control
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
+
+        if (_styleTextHorizontalAlignment.CommitStyle())
+            NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
+
+        if (_styleTextVerticalAlignment.CommitStyle())
+            NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
         if (_styleText.CommitStyle())
             NotifyPropertyChanged(TextChangedArgs);
         if (_styleIsReadOnly.CommitStyle())
