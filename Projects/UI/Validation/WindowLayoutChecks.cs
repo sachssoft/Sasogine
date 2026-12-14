@@ -87,6 +87,20 @@ internal static class WindowLayoutChecks
         window.CloseButtonPlacement = CloseButtonPlacement.Right;
         Frame();
         check(window.CloseButtonBounds.Right == window.Bounds.Right, "Right close-button hit bounds match the title bar");
+        window.CloseButtonWidth = 40;
+        window.CloseButtonHeight = 24;
+        window.CloseButtonMargin = new Insets2(4);
+        Frame();
+        check(window.CloseButtonBounds.Width == 40 && window.CloseButtonBounds.Height == 24 &&
+            window.CloseButtonBounds.Right == window.Bounds.Right - 4, "Customized close geometry matches the rendered area");
+        window.ShowTitlebar = false;
+        Frame();
+        check(window.CloseButtonBounds.Width == 0 && window.Bounds.Height == 100, "Hidden title bar releases its layout space and hit area");
+        window.ShowTitlebar = true;
+        window.ResetStyleProperty(nameof(Window.CloseButtonWidth));
+        window.ResetStyleProperty(nameof(Window.CloseButtonHeight));
+        window.ResetStyleProperty(nameof(Window.CloseButtonMargin));
+        Frame();
         for (int i = 0; i < 100; i++)
             Frame();
         long before = GC.GetAllocatedBytesForCurrentThread();
