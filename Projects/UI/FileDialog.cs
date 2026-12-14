@@ -29,10 +29,13 @@ public abstract class FileDialog : Dialog
     private readonly Button _back = new FileDialogGlyphButton("icon_left", "<");
     private readonly Button _up = new FileDialogGlyphButton("icon_up", "^");
     private readonly Button _refresh = new FileDialogGlyphButton("icon_refresh", "R");
-    private readonly Button _confirm = new();
+    private readonly Button _confirm = new() { Width = 90, Height = 32 };
     private readonly Button _cancel = new()
     {
-        Content = new TextBlock { Text = "Cancel" }
+        Content = new TextBlock { Text = "Cancel" },
+        Width = 90,
+        Height = 32,
+        ToolTip = "Cancel"
     };
 
     private FileDialogDirectory? _directory;
@@ -74,6 +77,7 @@ public abstract class FileDialog : Dialog
                 Navigate(location.Path);
         };
 
+        _confirm.ToolTip = SelectsDirectory ? "Select folder" : "Open";
         _confirm.Content = new TextBlock
         {
             Text = SelectsDirectory ? "Select folder" : "Open"
@@ -176,6 +180,12 @@ public abstract class FileDialog : Dialog
     /// Gets the list control displaying directory entries.
     /// </summary>
     public ListBox FileList => _list;
+
+    /// <summary>Gets the confirmation button for individual content, style and size customization.</summary>
+    public Button ConfirmButton => _confirm;
+
+    /// <summary>Gets the cancellation button for individual content, style and size customization.</summary>
+    public Button CancelButton => _cancel;
 
     /// <summary>
     /// Gets the text box used to enter or display the selected file name.
