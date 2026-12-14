@@ -350,6 +350,13 @@ Apply architecture rules to the **relevant subsystem**, not universally:
 
 Do not introduce reflection-heavy solutions where Native AOT is a requirement. Do not impose MVVM on unrelated engine modules. Avoid new dependencies and unnecessary abstractions.
 
+### 10.1 Custom Shaders — Mandatory Temporary Restriction
+
+- Do not introduce, author, or compile new custom shaders or custom shader-based effects anywhere in Sasogine, including Controls, tools, and examples.
+- Use the existing rendering architecture, built-in effects, textures, skin atlases, NineSlice rendering, tinting, and geometry where appropriate. Visual features such as window shadows must not introduce custom shaders.
+- Preserve existing shader assets and contracts; this restriction does not authorize removing or rewriting existing shaders.
+- Custom shader development may resume only after MonoGame officially provides a unified, cross-platform shader system suitable for Sasogine's supported graphics backends, and the repository owner explicitly approves lifting this restriction. Until then, the prohibition remains mandatory.
+
 ## 11. Strict Behavior Preservation
 
 This agent is a **formatting, documentation, and structural organization agent**, not a general refactoring agent.
