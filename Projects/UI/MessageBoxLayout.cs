@@ -28,8 +28,10 @@ internal sealed class MessageBoxLayout : ContainerControl
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 b)
     {
-        _message.Arrange(new Bounds2(b.X + 48, b.Y, MathF.Max(0, b.Width - 48), MathF.Max(0, b.Height - 46)), true);
-        _buttons.Arrange(new Bounds2(b.X + MathF.Max(0, b.Width - _buttons.DesiredSize.Width), b.Bottom - 34, b.Width, 34), true);
+        float buttonHeight = float.Max(34, _buttons.DesiredSize.Height);
+        float buttonWidth = float.Min(b.Width, _buttons.DesiredSize.Width);
+        _message.Arrange(new Bounds2(b.X + 48, b.Y, MathF.Max(0, b.Width - 48), MathF.Max(0, b.Height - buttonHeight - 12)), true);
+        _buttons.Arrange(new Bounds2(b.Right - buttonWidth, b.Bottom - buttonHeight, buttonWidth, buttonHeight), true);
     }
 
     /// <inheritdoc/>
