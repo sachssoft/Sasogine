@@ -345,7 +345,15 @@ public class TextBox : Control
     /// <summary>Gets the offset of a text line, reserving room for the caret.</summary>
     /// <param name="line">The unmasked text of the line.</param>
     /// <returns>The horizontal offset in content coordinates.</returns>
-    private float HorizontalTextOffset(string line) => AlignmentOffset(ContentBounds.Width - 2 - Measure(line), TextHorizontalAlignment);
+    private float HorizontalTextOffset(string line) => TextHorizontalAlignment == LayoutAlignment.Start
+        ? 0f : AlignmentOffset(ContentBounds.Width - 2 - Measure(line), TextHorizontalAlignment);
+
+    /// <summary>Gets the line offset without allocating a substring for start-aligned text.</summary>
+    /// <param name="start">The beginning index of the line.</param>
+    /// <param name="end">The exclusive end index of the line.</param>
+    /// <returns>The horizontal offset in content coordinates.</returns>
+    private float HorizontalTextOffset(int start, int end) => TextHorizontalAlignment == LayoutAlignment.Start
+        ? 0f : HorizontalTextOffset(Text[start..end]);
 
     /// <summary>Gets the offset of the entire document within its available content height.</summary>
     /// <returns>The vertical offset in content coordinates.</returns>
@@ -373,7 +381,7 @@ public class TextBox : Control
         int end = Text.IndexOf('\n', start);
         if (end < 0)
             end = Text.Length;
-        float target = x - ContentBounds.X - HorizontalTextOffset(Text[start..end]) + _scrollX;
+        float target = x - ContentBounds.X - HorizontalTextOffset(start, end) + _scrollX;
         int best = start;
         float previous = 0;
         for (int i = start; i < end;)
@@ -395,10 +403,10 @@ public class TextBox : Control
         if (_font is null)
             return;
         var line = LineAt(_caret);
-        float x = HorizontalTextOffset(Text[line.Start..line.End]) + Measure(Text[line.Start.._caret]), y = VerticalTextOffset() + line.Line * _lineHeight;
+        float x = HorizontalTextOffset(line.Start, line.End) + Measure(Text[line.Start.._caret]), y = VerticalTextOffset() + line.Line * _lineHeight;
         float w = MathF.Max(1, ContentBounds.Width - 2), h = MathF.Max(1, ContentBounds.Height);
 
-        if (!AcceptsReturn && Measure(Text[line.Start..line.End]) <= w)
+        if (_scrollX > 0 && !AcceptsReturn && Measure(Text) <= w)
             _scrollX = 0;
         if (x < _scrollX)
             _scrollX = x;
@@ -585,7 +593,7 @@ public class TextBox : Control
                     if (!AcceptsReturn)
                         return;
                     var line = LineAt(_caret);
-                    Move(Hit(ContentBounds.X + HorizontalTextOffset(Text[line.Start..line.End]) + Measure(Text[line.Start.._caret]) - _scrollX, ContentBounds.Y + VerticalTextOffset() + (line.Line + (e.Key == Keys.Up ? -1 : 1)) * _lineHeight - _scrollY + .1f), e.Shift);
+                    Move(Hit(ContentBounds.X + HorizontalTextOffset(line.Start, line.End) + Measure(Text[line.Start.._caret]) - _scrollX, ContentBounds.Y + VerticalTextOffset() + (line.Line + (e.Key == Keys.Up ? -1 : 1)) * _lineHeight - _scrollY + .1f), e.Shift);
                     break;
                 case Keys.Back:
                 case Keys.Delete:
@@ -677,7 +685,7 @@ public class TextBox : Control
             if (IsFocused && !IsReadOnly && _blink < .5)
             {
                 var line = LineAt(_caret);
-                var caret = new Bounds2(Padding.Left + HorizontalTextOffset(Text[line.Start..line.End]) + Measure(Text[line.Start.._caret]) - _scrollX, Padding.Top + verticalOffset + line.Line * _lineHeight - _scrollY, 1, _lineHeight);
+                var caret = new Bounds2(Padding.Left + HorizontalTextOffset(line.Start, line.End) + Measure(Text[line.Start.._caret]) - _scrollX, Padding.Top + verticalOffset + line.Line * _lineHeight - _scrollY, 1, _lineHeight);
                 if (!context.DrawSkinPart(this, "Caret", caret))
                     context.FillRectangle(caret, TextColor);
             }
