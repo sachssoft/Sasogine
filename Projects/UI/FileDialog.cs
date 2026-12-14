@@ -29,12 +29,11 @@ public abstract class FileDialog : Dialog
     private readonly Button _back = new FileDialogGlyphButton("icon_left", "<");
     private readonly Button _up = new FileDialogGlyphButton("icon_up", "^");
     private readonly Button _refresh = new FileDialogGlyphButton("icon_refresh", "R");
-    private readonly Button _confirm = new() { Width = 90, Height = 32 };
+    private readonly Button _confirm = new() { StyleId = "FileDialog.ConfirmButton" };
     private readonly Button _cancel = new()
     {
         Content = new TextBlock { Text = "Cancel" },
-        Width = 90,
-        Height = 32,
+        StyleId = "FileDialog.CancelButton",
         ToolTip = "Cancel"
     };
 
