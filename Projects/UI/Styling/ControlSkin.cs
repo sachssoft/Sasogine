@@ -381,6 +381,12 @@ public sealed class ControlSkin : IDisposable
             "TileSpacing" => "Spacing",
             "Background" or "BorderColor" or "BorderThickness" or "HoverBackground" or "PressedBackground" or "DisabledBackground" => key,
             "RepeatDelay" or "RepeatInterval" => key,
+            nameof(TextBox.TextHorizontalAlignment) or nameof(TextBox.TextVerticalAlignment) => key,
+            nameof(Window.ShowTitlebar) or nameof(Window.TitleHorizontalAlignment) or nameof(Window.TitleVerticalAlignment) or nameof(Window.TitlePadding) or
+                nameof(Window.TitlebarBackground) or nameof(Window.TitlebarTextColor) or nameof(Window.TitlebarFontSize) or nameof(Window.CloseButtonWidth) or
+                nameof(Window.CloseButtonHeight) or nameof(Window.CloseButtonMargin) or nameof(Window.CloseButtonIconSize) or nameof(Window.CloseButtonStyle) or
+                nameof(Window.ShowShadow) or nameof(Window.ShadowColor) or nameof(Window.ShadowOpacity) or nameof(Window.ShadowSize) or
+                nameof(Window.ShadowOffset) or nameof(Window.CloseButtonPlacement) or nameof(Window.ShowCloseButton) or nameof(Window.IsCloseButtonEnabled) => key,
             nameof(Hyperlink.HoverTextColor) or nameof(Hyperlink.PressedTextColor) or nameof(Hyperlink.VisitedTextColor) or nameof(Hyperlink.Underline) => key,
             "TextColor" or "DisabledTextColor" or "Padding" or "MinWidth" or "MinHeight" or "Height" or "MinimumThumbExtent" or "TrackThickness" or "ItemHeight" or "TitlebarHeight" or "Spacing" or "TextSpacing" or "HeaderHeight" or "KeywordColor" or "StringColor" or "CommentColor" or "NumberColor" or "Language" or "Kind" or "AutoScale" or "LineThickness" or "IsExpanded" or "Minimum" or "Maximum" or "Step" or "ButtonWidth" or "ThumbWidth" or "DragThreshold" => key,
             _ => null
