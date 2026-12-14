@@ -352,6 +352,8 @@ Do not introduce reflection-heavy solutions where Native AOT is a requirement. D
 
 ### 10.1 Custom Shaders — Mandatory Temporary Restriction
 
+**Rationale:** Preserve platform independence and consistent rendering across all supported platforms and graphics backends. New custom shaders must not introduce backend-specific implementations or dependencies while MonoGame lacks a unified cross-platform shader system suitable for Sasogine.
+
 - Do not introduce, author, or compile new custom shaders or custom shader-based effects anywhere in Sasogine, including Controls, tools, and examples.
 - Use the existing rendering architecture, built-in effects, textures, skin atlases, NineSlice rendering, tinting, and geometry where appropriate. Visual features such as window shadows must not introduce custom shaders.
 - Preserve existing shader assets and contracts; this restriction does not authorize removing or rewriting existing shaders.
