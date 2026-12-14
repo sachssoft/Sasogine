@@ -630,6 +630,36 @@ internal static class Program
                 Frame(root);
                 Check(probe.Arrangements == before + 1 && probe.Bounds.Width == 90);
             });
+            Run("TextBox alignment defaults, overrides and styles", () =>
+            {
+                var editor = new TextBox();
+                Check(editor.TextHorizontalAlignment == LayoutAlignment.Start);
+                Check(editor.TextVerticalAlignment == LayoutAlignment.Center);
+                editor.AcceptsReturn = true;
+                Check(editor.TextVerticalAlignment == LayoutAlignment.Start);
+                editor.TextVerticalAlignment = LayoutAlignment.End;
+                Check(editor.TextVerticalAlignment == LayoutAlignment.End);
+                editor.ResetStyleProperty(nameof(TextBox.TextVerticalAlignment));
+                Check(editor.TextVerticalAlignment == LayoutAlignment.Start);
+                editor.ApplyStyle(new Style { TextHorizontalAlignment = LayoutAlignment.Center, TextVerticalAlignment = LayoutAlignment.End });
+                Check(editor.TextHorizontalAlignment == LayoutAlignment.Center && editor.TextVerticalAlignment == LayoutAlignment.End);
+            });
+
+            Run("Window appearance styles and customizable dialog buttons", () =>
+            {
+                var window = new Window();
+                Check(window.ShowTitlebar && window.ShowShadow);
+                window.ApplyStyle(new Style { ShowShadow = false, CloseButtonWidth = 40, TitleHorizontalAlignment = LayoutAlignment.Center });
+                Check(!window.ShowShadow && window.CloseButtonWidth == 40 && window.TitleHorizontalAlignment == LayoutAlignment.Center);
+                window.ShowShadow = true;
+                window.ResetStyleProperty(nameof(Window.ShowShadow));
+                Check(!window.ShowShadow);
+                var dialog = new OpenFileDialog();
+                dialog.ConfirmButton.Content = new TextBlock { Text = "+" };
+                dialog.ConfirmButton.Width = 40;
+                Check(dialog.ConfirmButton.Width == 40 && dialog.ConfirmButton.Content is TextBlock);
+            });
+
             Run("Typed two-way MVVM applies at update boundaries", () =>
             {
                 var model = new ValidationModel();
