@@ -1733,7 +1733,17 @@ public sealed class Workspace : Element, IDisposable
             if (entry.Modal && !context.DrawSkinRegion("modal_overlay", bounds))
                 context.FillRectangle(bounds, new Color(0, 0, 0, 160));
             Bounds2 b = entry.Control.Bounds;
-            if (entry.Control is not MenuBar { UseSkin: false })
+            if (entry.Control is Window window)
+            {
+                if (window.ShowShadow && window.ShadowSize > 0 && window.ShadowOpacity > 0)
+                {
+                    float size = window.ShadowSize;
+                    Vector2 offset = window.ShadowOffset;
+                    var shadowBounds = new Bounds2(b.X + offset.X - size, b.Y + offset.Y - size, b.Width + size * 2, b.Height + size * 2);
+                    context.DrawSkinPart(window, "Shadow", shadowBounds, tint: window.ShadowColor * window.ShadowOpacity);
+                }
+            }
+            else if (entry.Control is not MenuBar { UseSkin: false })
                 context.DrawSkinPart(entry.Control, "Shadow", new Bounds2(b.X - 8, b.Y - 8, b.Width + 16, b.Height + 16));
             DrawTree(entry.Control, bounds, 1, context, Matrix.Identity);
         }
