@@ -658,6 +658,7 @@ internal static class Program
                 dialog.ConfirmButton.Content = new TextBlock { Text = "+" };
                 dialog.ConfirmButton.Width = 40;
                 Check(dialog.ConfirmButton.Width == 40 && dialog.ConfirmButton.Content is TextBlock);
+                Check(dialog.CancelButton.StyleId == "FileDialog.CancelButton");
             });
 
             Run("Typed two-way MVVM applies at update boundaries", () =>
