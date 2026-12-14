@@ -16,16 +16,109 @@ namespace Sachssoft.Engine.Controls;
 /// </remarks>
 public class Window : ContentControl
 {
+    /// <summary>Caches the CloseButtonHeight notification.</summary>
+    private static readonly PropertyChangedEventArgs CloseButtonHeightChangedArgs = new(nameof(CloseButtonHeight));
+
+    /// <summary>Caches the CloseButtonIconSize notification.</summary>
+    private static readonly PropertyChangedEventArgs CloseButtonIconSizeChangedArgs = new(nameof(CloseButtonIconSize));
+
+    /// <summary>Caches the CloseButtonMargin notification.</summary>
+    private static readonly PropertyChangedEventArgs CloseButtonMarginChangedArgs = new(nameof(CloseButtonMargin));
+
+    /// <summary>Caches the CloseButtonWidth notification.</summary>
+    private static readonly PropertyChangedEventArgs CloseButtonWidthChangedArgs = new(nameof(CloseButtonWidth));
+
+    /// <summary>Caches the ShadowColor notification.</summary>
+    private static readonly PropertyChangedEventArgs ShadowColorChangedArgs = new(nameof(ShadowColor));
+
+    /// <summary>Caches the ShadowOffset notification.</summary>
+    private static readonly PropertyChangedEventArgs ShadowOffsetChangedArgs = new(nameof(ShadowOffset));
+
+    /// <summary>Caches the ShadowOpacity notification.</summary>
+    private static readonly PropertyChangedEventArgs ShadowOpacityChangedArgs = new(nameof(ShadowOpacity));
+
+    /// <summary>Caches the ShadowSize notification.</summary>
+    private static readonly PropertyChangedEventArgs ShadowSizeChangedArgs = new(nameof(ShadowSize));
+
+    /// <summary>Caches the ShowShadow notification.</summary>
+    private static readonly PropertyChangedEventArgs ShowShadowChangedArgs = new(nameof(ShowShadow));
+
+    /// <summary>Caches the ShowTitlebar notification.</summary>
+    private static readonly PropertyChangedEventArgs ShowTitlebarChangedArgs = new(nameof(ShowTitlebar));
+
+    /// <summary>Caches the TitleHorizontalAlignment notification.</summary>
+    private static readonly PropertyChangedEventArgs TitleHorizontalAlignmentChangedArgs = new(nameof(TitleHorizontalAlignment));
+
+    /// <summary>Caches the TitlePadding notification.</summary>
+    private static readonly PropertyChangedEventArgs TitlePaddingChangedArgs = new(nameof(TitlePadding));
+
+    /// <summary>Caches the TitleVerticalAlignment notification.</summary>
+    private static readonly PropertyChangedEventArgs TitleVerticalAlignmentChangedArgs = new(nameof(TitleVerticalAlignment));
+
+    /// <summary>Caches the TitlebarBackground notification.</summary>
+    private static readonly PropertyChangedEventArgs TitlebarBackgroundChangedArgs = new(nameof(TitlebarBackground));
+
+    /// <summary>Caches the TitlebarTextColor notification.</summary>
+    private static readonly PropertyChangedEventArgs TitlebarTextColorChangedArgs = new(nameof(TitlebarTextColor));
+
+    /// <summary>Stores the local and styled CloseButtonHeight values.</summary>
+    private StyleProperty<float> _styleCloseButtonHeight = new(32f);
+
+    /// <summary>Stores the local and styled CloseButtonIconSize values.</summary>
+    private StyleProperty<float> _styleCloseButtonIconSize = new(16f);
+
+    /// <summary>Stores the local and styled CloseButtonMargin values.</summary>
+    private StyleProperty<Insets2> _styleCloseButtonMargin = new(new Insets2(4));
+
+    /// <summary>Stores the local and styled CloseButtonWidth values.</summary>
+    private StyleProperty<float> _styleCloseButtonWidth = new(32f);
+
+    /// <summary>Stores the local and styled ShadowColor values.</summary>
+    private StyleProperty<Color> _styleShadowColor = new(Color.White);
+
+    /// <summary>Stores the local and styled ShadowOffset values.</summary>
+    private StyleProperty<Vector2> _styleShadowOffset = new(Vector2.Zero);
+
+    /// <summary>Stores the local and styled ShadowOpacity values.</summary>
+    private StyleProperty<float> _styleShadowOpacity = new(1f);
+
+    /// <summary>Stores the local and styled ShadowSize values.</summary>
+    private StyleProperty<float> _styleShadowSize = new(8f);
+
+    /// <summary>Stores the local and styled ShowShadow values.</summary>
+    private StyleProperty<bool> _styleShowShadow = new(true);
+
+    /// <summary>Stores the local and styled ShowTitlebar values.</summary>
+    private StyleProperty<bool> _styleShowTitlebar = new(true);
+
+    /// <summary>Stores the local and styled TitleHorizontalAlignment values.</summary>
+    private StyleProperty<LayoutAlignment> _styleTitleHorizontalAlignment = new(LayoutAlignment.Start);
+
+    /// <summary>Stores the local and styled TitlePadding values.</summary>
+    private StyleProperty<Insets2> _styleTitlePadding = new(new Insets2(12, 0));
+
+    /// <summary>Stores the local and styled TitleVerticalAlignment values.</summary>
+    private StyleProperty<LayoutAlignment> _styleTitleVerticalAlignment = new(LayoutAlignment.Center);
+
+    /// <summary>Stores the local and styled TitlebarBackground values.</summary>
+    private StyleProperty<Color> _styleTitlebarBackground = new(new Color(36, 46, 62));
+
+    /// <summary>Stores the local and styled TitlebarTextColor values.</summary>
+    private StyleProperty<Color?> _styleTitlebarTextColor = new(null);
+
     private Size2 _titleSize;
     private bool AutoWidth => SizeToContent is WindowSizing.Width or WindowSizing.WidthAndHeight;
     private bool AutoHeight => SizeToContent is WindowSizing.Height or WindowSizing.WidthAndHeight;
-    private bool HasCloseButton => ShowCloseButton && CanClose && TitlebarHeight > 0;
+    private bool HasCloseButton => ShowCloseButton && CanClose && VisibleTitlebarHeight > 0;
+
+    /// <summary>Gets the actual title-bar height, excluding a hidden title bar.</summary>
+    private float VisibleTitlebarHeight => ShowTitlebar ? TitlebarHeight : 0f;
     /// <inheritdoc/>
     protected override float? LayoutWidth => AutoWidth ? null : base.LayoutWidth;
     /// <inheritdoc/>
     protected override float? LayoutHeight => AutoHeight ? null : base.LayoutHeight;
     /// <summary>Gets the visible close-button hit area in workspace coordinates, or an empty rectangle when hidden.</summary>
-    public Bounds2 CloseButtonBounds => HasCloseButton ? new Bounds2(CloseButtonPlacement == ClosePlacement.Left ? Bounds.X : Bounds.Right - MathF.Min(32, Bounds.Width), Bounds.Y, MathF.Min(32, Bounds.Width), MathF.Min(TitlebarHeight, Bounds.Height)) : Bounds2.Zero;
+    public Bounds2 CloseButtonBounds => GetCloseButtonBounds();
 
     private StyleProperty<WindowSizing> _styleSizeToContent = new(WindowSizing.Manual);
     private static readonly PropertyChangedEventArgs SizeToContentArgs = new(nameof(SizeToContent));
@@ -111,6 +204,271 @@ public class Window : ContentControl
     /// </summary>
     public Window()
     {
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Shows the title bar and reserves its layout space.
+    /// </summary>
+    public bool ShowTitlebar
+    {
+        get => _styleShowTitlebar.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (_styleShowTitlebar.SetLocal(value))
+                NotifyPropertyChanged(ShowTitlebarChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Aligns the title horizontally within its available area.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public LayoutAlignment TitleHorizontalAlignment
+    {
+        get => _styleTitleHorizontalAlignment.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleTitleHorizontalAlignment.SetLocal(value))
+                NotifyPropertyChanged(TitleHorizontalAlignmentChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Aligns the title vertically within its available area.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public LayoutAlignment TitleVerticalAlignment
+    {
+        get => _styleTitleVerticalAlignment.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleTitleVerticalAlignment.SetLocal(value))
+                NotifyPropertyChanged(TitleVerticalAlignmentChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the title's internal padding, excluding the close button.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public Insets2 TitlePadding
+    {
+        get => _styleTitlePadding.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value.Horizontal) || !float.IsFinite(value.Vertical) || value.Left < 0 || value.Top < 0 || value.Right < 0 || value.Bottom < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleTitlePadding.SetLocal(value))
+                NotifyPropertyChanged(TitlePaddingChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Overrides the title-bar skin with a solid background color when explicitly set.
+    /// </summary>
+    public Color TitlebarBackground
+    {
+        get => _styleTitlebarBackground.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (_styleTitlebarBackground.SetLocal(value))
+                NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the title color, defaulting to the inherited text color.
+    /// </summary>
+    public Color TitlebarTextColor
+    {
+        get => _styleTitlebarTextColor.Value ?? TextColor;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (_styleTitlebarTextColor.SetLocal(value))
+                NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the close button's hit area width.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public float CloseButtonWidth
+    {
+        get => _styleCloseButtonWidth.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleCloseButtonWidth.SetLocal(value))
+                NotifyPropertyChanged(CloseButtonWidthChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the close button's hit area height.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public float CloseButtonHeight
+    {
+        get => _styleCloseButtonHeight.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleCloseButtonHeight.SetLocal(value))
+                NotifyPropertyChanged(CloseButtonHeightChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the close button's margin within the title bar.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public Insets2 CloseButtonMargin
+    {
+        get => _styleCloseButtonMargin.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value.Horizontal) || !float.IsFinite(value.Vertical) || value.Left < 0 || value.Top < 0 || value.Right < 0 || value.Bottom < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleCloseButtonMargin.SetLocal(value))
+                NotifyPropertyChanged(CloseButtonMarginChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the close glyph size, clamped to the button area.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public float CloseButtonIconSize
+    {
+        get => _styleCloseButtonIconSize.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleCloseButtonIconSize.SetLocal(value))
+                NotifyPropertyChanged(CloseButtonIconSizeChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Enables the existing skin shadow outside the window bounds.
+    /// </summary>
+    public bool ShowShadow
+    {
+        get => _styleShowShadow.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (_styleShowShadow.SetLocal(value))
+                NotifyPropertyChanged(ShowShadowChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Tints the skin shadow texture.
+    /// </summary>
+    public Color ShadowColor
+    {
+        get => _styleShadowColor.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (_styleShadowColor.SetLocal(value))
+                NotifyPropertyChanged(ShadowColorChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Multiplies shadow opacity by a value from zero to one.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public float ShadowOpacity
+    {
+        get => _styleShadowOpacity.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value) || value < 0 || value > 1)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleShadowOpacity.SetLocal(value))
+                NotifyPropertyChanged(ShadowOpacityChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Sets the shadow extension outside the window bounds.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public float ShadowSize
+    {
+        get => _styleShadowSize.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value) || value < 0)
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleShadowSize.SetLocal(value))
+                NotifyPropertyChanged(ShadowSizeChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the window appearance setting. Offsets the shadow without affecting layout or hit testing.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
+    public Vector2 ShadowOffset
+    {
+        get => _styleShadowOffset.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleShadowOffset.SetLocal(value))
+                NotifyPropertyChanged(ShadowOffsetChangedArgs);
+        }
     }
 
     /// <inheritdoc/>
@@ -246,8 +604,34 @@ public class Window : ContentControl
         }
     }
 
+    /// <summary>Calculates the visible close-button rectangle in workspace coordinates.</summary>
+    /// <returns>The close-button bounds, or an empty rectangle if hidden.</returns>
+    private Bounds2 GetCloseButtonBounds()
+    {
+        if (!HasCloseButton)
+            return Bounds2.Zero;
+
+        float barHeight = float.Min(VisibleTitlebarHeight, Bounds.Height);
+        float width = float.Min(float.Max(0, Bounds.Width - CloseButtonMargin.Horizontal), CloseButtonWidth);
+        float height = float.Min(float.Max(0, barHeight - CloseButtonMargin.Vertical), CloseButtonHeight);
+        float x = CloseButtonPlacement == ClosePlacement.Left ? Bounds.X + CloseButtonMargin.Left : Bounds.Right - CloseButtonMargin.Right - width;
+        float y = Bounds.Y + CloseButtonMargin.Top + (float.Max(0, barHeight - CloseButtonMargin.Vertical) - height) * .5f;
+        return new Bounds2(x, y, width, height);
+    }
+
+    /// <summary>Calculates the offset within the free title area.</summary>
+    /// <param name="spare">The unused title area.</param>
+    /// <param name="alignment">The requested alignment.</param>
+    /// <returns>The offset from the start edge.</returns>
+    private static float TitleOffset(float spare, LayoutAlignment alignment) => alignment switch
+    {
+        LayoutAlignment.Center => float.Max(0, spare) * .5f,
+        LayoutAlignment.End => float.Max(0, spare),
+        _ => 0f
+    };
+
     /// <inheritdoc/>
-    internal override Bounds2 ContentBounds => new(Bounds.X + Padding.Left, Bounds.Y + TitlebarHeight + Padding.Top, float.Max(0, Bounds.Width - Padding.Horizontal), float.Max(0, Bounds.Height - TitlebarHeight - Padding.Vertical));
+    internal override Bounds2 ContentBounds => new(Bounds.X + Padding.Left, Bounds.Y + VisibleTitlebarHeight + Padding.Top, float.Max(0, Bounds.Width - Padding.Horizontal), float.Max(0, Bounds.Height - VisibleTitlebarHeight - Padding.Vertical));
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
@@ -261,14 +645,26 @@ public class Window : ContentControl
         if (SizeToContent is not (WindowSizing.Manual or WindowSizing.Width or WindowSizing.Height or WindowSizing.WidthAndHeight) || CloseButtonPlacement is not (ClosePlacement.Left or ClosePlacement.Right))
             throw new InvalidOperationException("Invalid window content sizing or close-button placement.");
         _titleSize = GetFont(context).Measure(Title);
-        float height = AutoHeight ? float.PositiveInfinity : MathF.Max(0, available.Height - TitlebarHeight);
+        if (TitleHorizontalAlignment is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End) ||
+            TitleVerticalAlignment is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End) ||
+            !float.IsFinite(TitlePadding.Horizontal) || !float.IsFinite(TitlePadding.Vertical) || TitlePadding.Left < 0 || TitlePadding.Top < 0 || TitlePadding.Right < 0 || TitlePadding.Bottom < 0 ||
+            !float.IsFinite(CloseButtonWidth) || CloseButtonWidth < 0 ||
+            !float.IsFinite(CloseButtonHeight) || CloseButtonHeight < 0 ||
+            !float.IsFinite(CloseButtonMargin.Horizontal) || !float.IsFinite(CloseButtonMargin.Vertical) || CloseButtonMargin.Left < 0 || CloseButtonMargin.Top < 0 || CloseButtonMargin.Right < 0 || CloseButtonMargin.Bottom < 0 ||
+            !float.IsFinite(CloseButtonIconSize) || CloseButtonIconSize < 0 ||
+            !float.IsFinite(ShadowOpacity) || ShadowOpacity < 0 || ShadowOpacity > 1 ||
+            !float.IsFinite(ShadowSize) || ShadowSize < 0 ||
+            !float.IsFinite(ShadowOffset.X) || !float.IsFinite(ShadowOffset.Y))
+            throw new InvalidOperationException("Invalid window appearance settings.");
+
+        float height = AutoHeight ? float.PositiveInfinity : MathF.Max(0, available.Height - VisibleTitlebarHeight);
         Size2 body = base.MeasureOverride(context, new Size2(AutoWidth ? float.PositiveInfinity : available.Width, height));
         // Reflow wrapping content when its natural width exceeds the workspace constraint.
         bool constrainedWidth = AutoWidth && body.Width > available.Width;
         if (constrainedWidth)
             body = base.MeasureOverride(context, new Size2(available.Width, height));
-        float titleWidth = _titleSize.Width + (HasCloseButton ? 32 : 0) + 24 - Padding.Horizontal;
-        return new Size2(AutoWidth ? MathF.Max(constrainedWidth ? available.Width : body.Width, MathF.Max(0, titleWidth)) : MathF.Max(160, body.Width), AutoHeight ? body.Height + TitlebarHeight : MathF.Max(80, body.Height + TitlebarHeight));
+        float titleWidth = ShowTitlebar ? _titleSize.Width + (HasCloseButton ? CloseButtonWidth + CloseButtonMargin.Horizontal : 0) + TitlePadding.Horizontal - Padding.Horizontal : 0;
+        return new Size2(AutoWidth ? MathF.Max(constrainedWidth ? available.Width : body.Width, MathF.Max(0, titleWidth)) : MathF.Max(160, body.Width), AutoHeight ? body.Height + VisibleTitlebarHeight : MathF.Max(80, body.Height + VisibleTitlebarHeight));
     }
 
     /// <inheritdoc/>
@@ -280,7 +676,7 @@ public class Window : ContentControl
         float y = p.Y - Bounds.Y;
         if (e.Type == ControlInputEventType.PointerDown && e.Button == MouseButton.Left)
         {
-            if (HasCloseButton && Contains(CloseButtonBounds, p.X, p.Y))
+            if (HasCloseButton && CloseButtonBounds.Width > 0 && CloseButtonBounds.Height > 0 && Contains(CloseButtonBounds, p.X, p.Y))
             {
                 if (IsCloseButtonEnabled)
                     Close();
@@ -290,7 +686,7 @@ public class Window : ContentControl
 
             if (CanResize && x >= Bounds.Width - 14 && y >= Bounds.Height - 14)
                 _resizing = true;
-            else if (CanMove && y < TitlebarHeight)
+            else if (CanMove && y < VisibleTitlebarHeight)
                 _moving = true;
             else
                 return;
@@ -338,29 +734,53 @@ public class Window : ContentControl
     protected override void OnDraw(ControlDrawContext context)
     {
         base.OnDraw(context);
-        if (!context.DrawSkinPart(this, "Titlebar", new Bounds2(0, 0, Bounds.Width, TitlebarHeight)))
+        if (VisibleTitlebarHeight > 0)
         {
-            context.FillRectangle(new Bounds2(0, 0, Bounds.Width, TitlebarHeight), new Color(36, 46, 62));
-        }
+            var titlebar = new Bounds2(0, 0, Bounds.Width, VisibleTitlebarHeight);
 
-        var font = GetFont(context);
-        float titleLeft = HasCloseButton && CloseButtonPlacement == ClosePlacement.Left ? 40 : 12;
-        float titleRight = HasCloseButton && CloseButtonPlacement == ClosePlacement.Right ? Bounds.Width - 36 : Bounds.Width - 12;
-        using (context.PushClipScope(new Bounds2(titleLeft, 0, MathF.Max(0, titleRight - titleLeft), TitlebarHeight)))
-            context.DrawText(font, Title, new Vector2(titleLeft, (TitlebarHeight - _titleSize.Height) / 2), ConfigTextColor);
-        if (HasCloseButton)
-        {
+            if (_styleTitlebarBackground.HasLocalValue || TitlebarBackground != new Color(36, 46, 62) || !context.DrawSkinPart(this, "Titlebar", titlebar))
+                context.FillRectangle(titlebar, TitlebarBackground);
+
+            var font = GetFont(context);
             Bounds2 hit = CloseButtonBounds;
-            float size = MathF.Min(24, MathF.Min(hit.Width, hit.Height));
-            var close = new Bounds2(hit.X - Bounds.X + (hit.Width - size) / 2, (hit.Height - size) / 2, size, size);
-            bool enabled = IsCloseButtonEnabled && IsAvailable();
-            bool hover = enabled && Workspace is not null && Contains(hit, Workspace.PointerPosition.X, Workspace.PointerPosition.Y);
-            string state = !enabled ? "Disabled" : hover ? "Hover" : "Normal";
-            context.DrawSkinPart(this, "CloseButton", close, state);
-            Color color = enabled ? TextColor : DisabledTextColor;
-            Color glyphTint = enabled ? Color.White : Color.White * .4f;
-            if (!context.DrawSkinPart(this, "CloseGlyph", close, state, glyphTint))
-                context.DrawText(font, "×", new Vector2(close.X + 4, close.Y), color);
+            float titleLeft = TitlePadding.Left;
+            float titleRight = Bounds.Width - TitlePadding.Right;
+
+            if (HasCloseButton)
+            {
+                if (CloseButtonPlacement == ClosePlacement.Left)
+                    titleLeft = float.Max(titleLeft, hit.Right - Bounds.X + CloseButtonMargin.Right + TitlePadding.Left);
+                else
+                    titleRight = float.Min(titleRight, hit.X - Bounds.X - CloseButtonMargin.Left - TitlePadding.Right);
+            }
+
+            var titleArea = new Bounds2(titleLeft, TitlePadding.Top, float.Max(0, titleRight - titleLeft), float.Max(0, VisibleTitlebarHeight - TitlePadding.Vertical));
+            using (context.PushClipScope(titleArea))
+            {
+                var position = new Vector2(titleArea.X + TitleOffset(titleArea.Width - _titleSize.Width, TitleHorizontalAlignment),
+                    titleArea.Y + TitleOffset(titleArea.Height - _titleSize.Height, TitleVerticalAlignment));
+                context.DrawText(font, Title, position, TitlebarTextColor);
+            }
+
+            if (HasCloseButton && hit.Width > 0 && hit.Height > 0)
+            {
+                var close = new Bounds2(hit.X - Bounds.X, hit.Y - Bounds.Y, hit.Width, hit.Height);
+                float size = float.Min(CloseButtonIconSize, float.Min(close.Width, close.Height));
+                var glyph = new Bounds2(close.X + (close.Width - size) * .5f, close.Y + (close.Height - size) * .5f, size, size);
+                bool enabled = IsCloseButtonEnabled && IsAvailable();
+                bool hover = enabled && Workspace is not null && Contains(hit, Workspace.PointerPosition.X, Workspace.PointerPosition.Y);
+                string state = !enabled ? "Disabled" : hover ? "Hover" : "Normal";
+                context.DrawSkinPart(this, "CloseButton", close, state);
+                Color color = enabled ? TextColor : DisabledTextColor;
+                Color glyphTint = enabled ? Color.White : Color.White * .4f;
+
+                if (size > 0 && !context.DrawSkinPart(this, "CloseGlyph", glyph, state, glyphTint))
+                {
+                    float inset = size * .2f;
+                    context.DrawLine(new Vector2(glyph.X + inset, glyph.Y + inset), new Vector2(glyph.Right - inset, glyph.Bottom - inset), color, 1.5f);
+                    context.DrawLine(new Vector2(glyph.Right - inset, glyph.Y + inset), new Vector2(glyph.X + inset, glyph.Bottom - inset), color, 1.5f);
+                }
+            }
         }
 
         if (CanResize)
@@ -377,6 +797,66 @@ public class Window : ContentControl
         {
             switch (entry.Key)
             {
+                case nameof(ShowTitlebar):
+                    if (_styleShowTitlebar.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
+                        NotifyPropertyChanged(ShowTitlebarChangedArgs);
+                    break;
+                case nameof(TitleHorizontalAlignment):
+                    if (_styleTitleHorizontalAlignment.Apply(Converters.Convert<LayoutAlignment>("LayoutAlignment", entry.Value)))
+                        NotifyPropertyChanged(TitleHorizontalAlignmentChangedArgs);
+                    break;
+                case nameof(TitleVerticalAlignment):
+                    if (_styleTitleVerticalAlignment.Apply(Converters.Convert<LayoutAlignment>("LayoutAlignment", entry.Value)))
+                        NotifyPropertyChanged(TitleVerticalAlignmentChangedArgs);
+                    break;
+                case nameof(TitlePadding):
+                    if (_styleTitlePadding.Apply(Converters.Convert<Insets2>("Insets2", entry.Value)))
+                        NotifyPropertyChanged(TitlePaddingChangedArgs);
+                    break;
+                case nameof(TitlebarBackground):
+                    if (_styleTitlebarBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                        NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+                    break;
+                case nameof(TitlebarTextColor):
+                    if (_styleTitlebarTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                        NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+                    break;
+                case nameof(CloseButtonWidth):
+                    if (_styleCloseButtonWidth.Apply(Converters.Convert<float>("Single", entry.Value)))
+                        NotifyPropertyChanged(CloseButtonWidthChangedArgs);
+                    break;
+                case nameof(CloseButtonHeight):
+                    if (_styleCloseButtonHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
+                        NotifyPropertyChanged(CloseButtonHeightChangedArgs);
+                    break;
+                case nameof(CloseButtonMargin):
+                    if (_styleCloseButtonMargin.Apply(Converters.Convert<Insets2>("Insets2", entry.Value)))
+                        NotifyPropertyChanged(CloseButtonMarginChangedArgs);
+                    break;
+                case nameof(CloseButtonIconSize):
+                    if (_styleCloseButtonIconSize.Apply(Converters.Convert<float>("Single", entry.Value)))
+                        NotifyPropertyChanged(CloseButtonIconSizeChangedArgs);
+                    break;
+                case nameof(ShowShadow):
+                    if (_styleShowShadow.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
+                        NotifyPropertyChanged(ShowShadowChangedArgs);
+                    break;
+                case nameof(ShadowColor):
+                    if (_styleShadowColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                        NotifyPropertyChanged(ShadowColorChangedArgs);
+                    break;
+                case nameof(ShadowOpacity):
+                    if (_styleShadowOpacity.Apply(Converters.Convert<float>("Single", entry.Value)))
+                        NotifyPropertyChanged(ShadowOpacityChangedArgs);
+                    break;
+                case nameof(ShadowSize):
+                    if (_styleShadowSize.Apply(Converters.Convert<float>("Single", entry.Value)))
+                        NotifyPropertyChanged(ShadowSizeChangedArgs);
+                    break;
+                case nameof(ShadowOffset):
+                    if (_styleShadowOffset.Apply(Converters.Convert<Vector2>("Vector2", entry.Value)))
+                        NotifyPropertyChanged(ShadowOffsetChangedArgs);
+                    break;
                 case nameof(SizeToContent):
                     if (_styleSizeToContent.Apply(Converters.Convert<WindowSizing>("SizeToContent", entry.Value)))
                         NotifyPropertyChanged(SizeToContentArgs);
@@ -426,6 +906,21 @@ public class Window : ContentControl
     {
         return property switch
         {
+            nameof(ShowTitlebar) => _styleShowTitlebar.HasLocalValue,
+            nameof(TitleHorizontalAlignment) => _styleTitleHorizontalAlignment.HasLocalValue,
+            nameof(TitleVerticalAlignment) => _styleTitleVerticalAlignment.HasLocalValue,
+            nameof(TitlePadding) => _styleTitlePadding.HasLocalValue,
+            nameof(TitlebarBackground) => _styleTitlebarBackground.HasLocalValue,
+            nameof(TitlebarTextColor) => _styleTitlebarTextColor.HasLocalValue,
+            nameof(CloseButtonWidth) => _styleCloseButtonWidth.HasLocalValue,
+            nameof(CloseButtonHeight) => _styleCloseButtonHeight.HasLocalValue,
+            nameof(CloseButtonMargin) => _styleCloseButtonMargin.HasLocalValue,
+            nameof(CloseButtonIconSize) => _styleCloseButtonIconSize.HasLocalValue,
+            nameof(ShowShadow) => _styleShowShadow.HasLocalValue,
+            nameof(ShadowColor) => _styleShadowColor.HasLocalValue,
+            nameof(ShadowOpacity) => _styleShadowOpacity.HasLocalValue,
+            nameof(ShadowSize) => _styleShadowSize.HasLocalValue,
+            nameof(ShadowOffset) => _styleShadowOffset.HasLocalValue,
             nameof(SizeToContent) => _styleSizeToContent.HasLocalValue,
             nameof(CloseButtonPlacement) => _styleCloseButtonPlacement.HasLocalValue,
             nameof(ShowCloseButton) => _styleShowCloseButton.HasLocalValue,
@@ -444,6 +939,66 @@ public class Window : ContentControl
     {
         switch (property)
         {
+            case nameof(ShowTitlebar):
+                if (_styleShowTitlebar.ClearLocal())
+                    NotifyPropertyChanged(ShowTitlebarChangedArgs);
+                return;
+            case nameof(TitleHorizontalAlignment):
+                if (_styleTitleHorizontalAlignment.ClearLocal())
+                    NotifyPropertyChanged(TitleHorizontalAlignmentChangedArgs);
+                return;
+            case nameof(TitleVerticalAlignment):
+                if (_styleTitleVerticalAlignment.ClearLocal())
+                    NotifyPropertyChanged(TitleVerticalAlignmentChangedArgs);
+                return;
+            case nameof(TitlePadding):
+                if (_styleTitlePadding.ClearLocal())
+                    NotifyPropertyChanged(TitlePaddingChangedArgs);
+                return;
+            case nameof(TitlebarBackground):
+                if (_styleTitlebarBackground.ClearLocal())
+                    NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+                return;
+            case nameof(TitlebarTextColor):
+                if (_styleTitlebarTextColor.ClearLocal())
+                    NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+                return;
+            case nameof(CloseButtonWidth):
+                if (_styleCloseButtonWidth.ClearLocal())
+                    NotifyPropertyChanged(CloseButtonWidthChangedArgs);
+                return;
+            case nameof(CloseButtonHeight):
+                if (_styleCloseButtonHeight.ClearLocal())
+                    NotifyPropertyChanged(CloseButtonHeightChangedArgs);
+                return;
+            case nameof(CloseButtonMargin):
+                if (_styleCloseButtonMargin.ClearLocal())
+                    NotifyPropertyChanged(CloseButtonMarginChangedArgs);
+                return;
+            case nameof(CloseButtonIconSize):
+                if (_styleCloseButtonIconSize.ClearLocal())
+                    NotifyPropertyChanged(CloseButtonIconSizeChangedArgs);
+                return;
+            case nameof(ShowShadow):
+                if (_styleShowShadow.ClearLocal())
+                    NotifyPropertyChanged(ShowShadowChangedArgs);
+                return;
+            case nameof(ShadowColor):
+                if (_styleShadowColor.ClearLocal())
+                    NotifyPropertyChanged(ShadowColorChangedArgs);
+                return;
+            case nameof(ShadowOpacity):
+                if (_styleShadowOpacity.ClearLocal())
+                    NotifyPropertyChanged(ShadowOpacityChangedArgs);
+                return;
+            case nameof(ShadowSize):
+                if (_styleShadowSize.ClearLocal())
+                    NotifyPropertyChanged(ShadowSizeChangedArgs);
+                return;
+            case nameof(ShadowOffset):
+                if (_styleShadowOffset.ClearLocal())
+                    NotifyPropertyChanged(ShadowOffsetChangedArgs);
+                return;
             case nameof(SizeToContent):
                 if (_styleSizeToContent.ClearLocal())
                     NotifyPropertyChanged(SizeToContentArgs);
@@ -494,6 +1049,51 @@ public class Window : ContentControl
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
+
+        if (_styleShowTitlebar.BeginStyle(true))
+            NotifyPropertyChanged(ShowTitlebarChangedArgs);
+
+        if (_styleTitleHorizontalAlignment.BeginStyle(LayoutAlignment.Start))
+            NotifyPropertyChanged(TitleHorizontalAlignmentChangedArgs);
+
+        if (_styleTitleVerticalAlignment.BeginStyle(LayoutAlignment.Center))
+            NotifyPropertyChanged(TitleVerticalAlignmentChangedArgs);
+
+        if (_styleTitlePadding.BeginStyle(new Insets2(12, 0)))
+            NotifyPropertyChanged(TitlePaddingChangedArgs);
+
+        if (_styleTitlebarBackground.BeginStyle(new Color(36, 46, 62)))
+            NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+
+        if (_styleTitlebarTextColor.BeginStyle(null))
+            NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+
+        if (_styleCloseButtonWidth.BeginStyle(32f))
+            NotifyPropertyChanged(CloseButtonWidthChangedArgs);
+
+        if (_styleCloseButtonHeight.BeginStyle(32f))
+            NotifyPropertyChanged(CloseButtonHeightChangedArgs);
+
+        if (_styleCloseButtonMargin.BeginStyle(new Insets2(4)))
+            NotifyPropertyChanged(CloseButtonMarginChangedArgs);
+
+        if (_styleCloseButtonIconSize.BeginStyle(16f))
+            NotifyPropertyChanged(CloseButtonIconSizeChangedArgs);
+
+        if (_styleShowShadow.BeginStyle(true))
+            NotifyPropertyChanged(ShowShadowChangedArgs);
+
+        if (_styleShadowColor.BeginStyle(Color.White))
+            NotifyPropertyChanged(ShadowColorChangedArgs);
+
+        if (_styleShadowOpacity.BeginStyle(1f))
+            NotifyPropertyChanged(ShadowOpacityChangedArgs);
+
+        if (_styleShadowSize.BeginStyle(8f))
+            NotifyPropertyChanged(ShadowSizeChangedArgs);
+
+        if (_styleShadowOffset.BeginStyle(Vector2.Zero))
+            NotifyPropertyChanged(ShadowOffsetChangedArgs);
         if (_styleSizeToContent.BeginStyle(WindowSizing.Manual))
             NotifyPropertyChanged(SizeToContentArgs);
         if (_styleCloseButtonPlacement.BeginStyle(ClosePlacement.Right))
@@ -520,6 +1120,51 @@ public class Window : ContentControl
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
+
+        if (_styleShowTitlebar.CommitStyle())
+            NotifyPropertyChanged(ShowTitlebarChangedArgs);
+
+        if (_styleTitleHorizontalAlignment.CommitStyle())
+            NotifyPropertyChanged(TitleHorizontalAlignmentChangedArgs);
+
+        if (_styleTitleVerticalAlignment.CommitStyle())
+            NotifyPropertyChanged(TitleVerticalAlignmentChangedArgs);
+
+        if (_styleTitlePadding.CommitStyle())
+            NotifyPropertyChanged(TitlePaddingChangedArgs);
+
+        if (_styleTitlebarBackground.CommitStyle())
+            NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+
+        if (_styleTitlebarTextColor.CommitStyle())
+            NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+
+        if (_styleCloseButtonWidth.CommitStyle())
+            NotifyPropertyChanged(CloseButtonWidthChangedArgs);
+
+        if (_styleCloseButtonHeight.CommitStyle())
+            NotifyPropertyChanged(CloseButtonHeightChangedArgs);
+
+        if (_styleCloseButtonMargin.CommitStyle())
+            NotifyPropertyChanged(CloseButtonMarginChangedArgs);
+
+        if (_styleCloseButtonIconSize.CommitStyle())
+            NotifyPropertyChanged(CloseButtonIconSizeChangedArgs);
+
+        if (_styleShowShadow.CommitStyle())
+            NotifyPropertyChanged(ShowShadowChangedArgs);
+
+        if (_styleShadowColor.CommitStyle())
+            NotifyPropertyChanged(ShadowColorChangedArgs);
+
+        if (_styleShadowOpacity.CommitStyle())
+            NotifyPropertyChanged(ShadowOpacityChangedArgs);
+
+        if (_styleShadowSize.CommitStyle())
+            NotifyPropertyChanged(ShadowSizeChangedArgs);
+
+        if (_styleShadowOffset.CommitStyle())
+            NotifyPropertyChanged(ShadowOffsetChangedArgs);
         if (_styleSizeToContent.CommitStyle())
             NotifyPropertyChanged(SizeToContentArgs);
         if (_styleCloseButtonPlacement.CommitStyle())
