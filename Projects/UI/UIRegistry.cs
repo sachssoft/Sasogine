@@ -272,6 +272,12 @@ public sealed class UIRegistry
         styles.Register("ContextMenu", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(6) });
         styles.Register("Window", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch, Width = 560, Height = 360, MinWidth = 220, MinHeight = 120, Padding = new Insets2(16), TitlebarHeight = 36 });
         styles.Register("Dialog", new Style { BasedOn = "Window" });
+        styles.Register("FileDialog.ConfirmButton", new Style { BasedOn = "Button", Width = 90, Height = 32 });
+        styles.Register("FileDialog.CancelButton", new Style { BasedOn = "Button", Width = 90, Height = 32 });
+        styles.Register("ColorPickerDialog.ConfirmButton", new Style { BasedOn = "Button", Width = 90, Height = 32 });
+        styles.Register("ColorPickerDialog.CancelButton", new Style { BasedOn = "Button", Width = 90, Height = 32 });
+        styles.Register("ColorPickerDialog.PickButton", new Style { BasedOn = "Button", Width = 130, Height = 32 });
+        styles.Register("MessageBox.ActionButton", new Style { BasedOn = "Button", Width = 88, Height = 32 });
         styles.Register("OpenFileDialog", new Style { BasedOn = "Dialog", Title = "Open file", Width = 640, Height = 440, MinWidth = 360, MinHeight = 260 });
         styles.Register("FolderSelectorDialog", new Style { BasedOn = "Dialog", Title = "Select folder", Width = 640, Height = 440, MinWidth = 360, MinHeight = 260 });
         styles.Register("ColorPlane", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero });
