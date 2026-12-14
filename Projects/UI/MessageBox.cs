@@ -193,14 +193,16 @@ public sealed class MessageBox : Dialog
 
         void Add(string text, DialogResult result)
         {
-            var button = ActionButtonFactory?.Invoke(result, text) ?? new Button
+            var button = ActionButtonFactory is { } factory
+                ? factory(result, text) ?? throw new InvalidOperationException("The response factory must return a button.")
+                : new Button
             {
                 Content = new TextBlock
                 {
                     Text = text
                 },
-                Width = 88,
-                Height = 32
+                StyleId = "MessageBox.ActionButton",
+                ToolTip = text
             };
 
             button.Clicked += (_, _) => Complete(result);
