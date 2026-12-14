@@ -18,11 +18,11 @@ public sealed class ColorPickerDialog : Dialog
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedColorChangedArgs = new(nameof(SelectedColor));
 
     /// <summary>Stores the cancel action.</summary>
-    private readonly Button _cancel = new() { Content = new TextBlock { Text = "Cancel" } };
+    private readonly Button _cancel = new() { Content = new TextBlock { Text = "Cancel" }, Width = 90, Height = 32, ToolTip = "Cancel" };
     /// <summary>Stores the accept action.</summary>
-    private readonly Button _ok = new() { Content = new TextBlock { Text = "OK" } };
+    private readonly Button _ok = new() { Content = new TextBlock { Text = "OK" }, Width = 90, Height = 32, ToolTip = "OK" };
     /// <summary>Stores the render-target pipette action.</summary>
-    private readonly Button _pickButton = new() { Content = new TextBlock { Text = "Pick pixel" }, ToolTip = "Pick a render-target pixel; Escape cancels" };
+    private readonly Button _pickButton = new() { Content = new TextBlock { Text = "Pick pixel" }, Width = 130, Height = 32, ToolTip = "Pick a render-target pixel; Escape cancels" };
 
     /// <summary>Stores the model-aware plane and channel strips.</summary>
     private readonly ColorPlane _plane = new();
@@ -175,6 +175,12 @@ public sealed class ColorPickerDialog : Dialog
     /// Gets the render-target pipette button; enabled when a source is available.
     /// </summary>
     public Button PickButton => _pickButton;
+
+    /// <summary>Gets the confirmation button for individual content, style and size customization.</summary>
+    public Button ConfirmButton => _ok;
+
+    /// <summary>Gets the cancellation button for individual content, style and size customization.</summary>
+    public Button CancelButton => _cancel;
     /// <summary>
     /// Gets or sets an optional source overriding the workspace source.
     /// </summary>
