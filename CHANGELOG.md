@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Added explicit straight and premultiplied texture alpha modes to images and texture drawing, retaining the premultiplied default.
 * [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
 
 ## [0.15.0-alpha] - 2026-12-07

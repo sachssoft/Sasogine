@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls.Drawing;
 using Sachssoft.Engine.Controls.Input;
+using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Text;
 using Sachssoft.Engine.Input;
@@ -161,6 +162,64 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         Console.WriteLine($"SAMPLERS: point {pointValue}, linear {linearValue}");
     }
 
+    /// <summary>Compares premultiplied and straight-alpha images with inherited opacity and overlapping painter order.</summary>
+    private void CheckImageAlphaModes()
+    {
+        using var straight = new Texture2D(GraphicsDevice, 2, 1);
+        using var premultiplied = new Texture2D(GraphicsDevice, 2, 1);
+        straight.SetData(new[] { new Color(255, 128, 64, 128), new Color(255, 255, 255, 0) });
+        premultiplied.SetData(new[] { new Color(128, 64, 32, 128), Color.Transparent });
+
+        var panel = new Panel();
+        foreach (bool useStraight in new[] { false, true })
+        {
+            int offset = useStraight ? 160 : 0;
+            var image = new Image
+            {
+                Source = useStraight ? straight : premultiplied,
+                AlphaMode = useStraight ? TextureAlphaMode.Straight : TextureAlphaMode.Premultiplied,
+                Stretch = StretchMode.Fill, Width = 128, Height = 64,
+                HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start,
+                Margin = new Insets2(offset, 0, 0, 0), Opacity = .5f,
+                Tint = new Color(128, 96, 64, 128)
+            };
+            panel.Add(image);
+            panel.Add(new Image
+            {
+                Source = premultiplied, Stretch = StretchMode.Fill, Width = 64, Height = 32,
+                HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start,
+                Margin = new Insets2(offset + 16, 16, 0, 0)
+            });
+        }
+
+        using var workspace = new Workspace(panel) { TextureSamplerSelector = _ => SamplerState.PointClamp };
+        workspace.Update(new ControlInputFrame(new Size2(1160, 760), TimeSpan.Zero), new ControlLayoutContext(_font!));
+
+        foreach (var renderer in new[] { ControlRenderer.FrameBatch, ControlRenderer.SpriteBatch })
+        {
+            using var draw = new ControlDrawContext(this, _font!, new Rectangle(0, 0, 1160, 760), 1, renderer);
+            Color[] pixels = Render(workspace, draw, null);
+
+            for (int y = 0; y < 64; y++)
+            for (int x = 0; x < 128; x++)
+            {
+                // The legacy renderer uses linear filtering. Straight and premultiplied
+                // source interpolation differ across a transparent boundary, so compare
+                // constant-color interiors there and every pixel in the point-sampled native path.
+                if (renderer == ControlRenderer.SpriteBatch && x is >= 30 and <= 98)
+                    continue;
+
+                Color a = pixels[y * 1160 + x], b = pixels[y * 1160 + x + 160];
+
+                if (Math.Abs(a.R - b.R) > 2 || Math.Abs(a.G - b.G) > 2 || Math.Abs(a.B - b.B) > 2 || Math.Abs(a.A - b.A) > 2)
+                    throw new InvalidOperationException($"Image alpha mismatch in {renderer} at {x},{y}: {a} versus {b}.");
+            }
+
+            if (pixels[8 * 1160 + 280] != new Color(9, 14, 23))
+                throw new InvalidOperationException("Transparent straight-alpha RGB leaked into the UI background.");
+        }
+    }
+
     private void AllocationProbe()
     {
         using var root = new Workspace(new TextBlock { Text = "Native cached text", Width = 200, Height = 60, Background = Color.Black });
@@ -195,6 +254,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         CheckWorkspaceSkins();
         CheckHostedWorkspace();
         CheckTextureSamplers();
+        CheckImageAlphaModes();
         var view = new ControlsExampleView();
         using (var root = view.Workspace)
         {

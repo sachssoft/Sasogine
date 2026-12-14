@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
 using System;
 
@@ -9,7 +10,44 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public class Image : Control
 {
+    /// <summary>Reuses the notification arguments for changes to the alpha representation.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs AlphaModeChangedArgs = new(nameof(AlphaMode));
+
+    /// <summary>Reuses the atlas region notification arguments.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs RegionChangedArgs = new(nameof(Region));
+
+    /// <summary>Reuses the source rectangle notification arguments.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SourceRectangleStorageArgs = new(nameof(SourceRectangle));
+
+    /// <summary>Reuses the source texture notification arguments.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SourceStorageArgs = new(nameof(Source));
+
+    /// <summary>Reuses the image scaling notification arguments.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs StretchChangedArgs = new(nameof(Stretch));
+
+    /// <summary>Reuses the tint notification arguments.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TintChangedArgs = new(nameof(Tint));
+
+    /// <summary>Tracks the source rectangle used by image measurement and drawing.</summary>
     private ChangeTracker<Rectangle?> _rectangle;
+
+    /// <summary>Stores the optional explicit texture crop.</summary>
+    private Rectangle? _storedSourceRectangle;
+
+    /// <summary>Stores the effective premultiplied tint.</summary>
+    private StyleProperty<Color> _styleTint = new(Color.White);
+
+    /// <summary>Stores the effective scaling mode.</summary>
+    private StyleProperty<StretchMode> _styleStretch = new(StretchMode.Uniform);
+
+    /// <summary>Stores the effective texture alpha mode and its style fallback.</summary>
+    private StyleProperty<TextureAlphaMode> _styleAlphaMode = new(TextureAlphaMode.Premultiplied);
+
+    /// <summary>Stores the effective skin region name.</summary>
+    private StyleProperty<string> _styleRegion = new(string.Empty);
+
+    /// <summary>References the caller-owned image texture.</summary>
+    private Texture2D? _storedSource;
     /// <summary>
     /// Creates an image.
     /// </summary>
@@ -35,6 +73,22 @@ public class Image : Control
     /// Gets or sets premultiplied tint.
     /// </summary>
     public Color Tint { get => ConfigTint; set => ConfigTint = value; }
+
+    /// <summary>
+    /// Gets or sets the source texture's alpha representation. The default is premultiplied.
+    /// </summary>
+    /// <remarks>The source remains caller-owned and is never converted or copied.</remarks>
+    public TextureAlphaMode AlphaMode
+    {
+        get => _styleAlphaMode.Value;
+        set
+        {
+            ControlAlpha.Validate(value);
+
+            if (_styleAlphaMode.SetLocal(value))
+                NotifyPropertyChanged(AlphaModeChangedArgs);
+        }
+    }
 
     private (Texture2D? Texture, Rectangle Source) Resolve()
     {
@@ -78,11 +132,9 @@ public class Image : Control
         else if (Stretch != StretchMode.None)
             throw new InvalidOperationException("Invalid image stretch mode.");
         using (context.PushClipScope(b))
-            context.DrawTexture(source.Texture, source.Source, new Bounds2(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h), Tint);
+            context.DrawTexture(source.Texture, source.Source, new Bounds2(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h), Tint, AlphaMode);
     }
 
-    private StyleProperty<string> _styleRegion = new(string.Empty);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs RegionChangedArgs = new(nameof(Region));
     internal string ConfigRegion
     {
         get => _styleRegion.Value;
@@ -93,8 +145,6 @@ public class Image : Control
         }
     }
 
-    private StyleProperty<StretchMode> _styleStretch = new(StretchMode.Uniform);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs StretchChangedArgs = new(nameof(Stretch));
     internal StretchMode ConfigStretch
     {
         get => _styleStretch.Value;
@@ -105,8 +155,6 @@ public class Image : Control
         }
     }
 
-    private StyleProperty<Color> _styleTint = new(Color.White);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TintChangedArgs = new(nameof(Tint));
     internal Color ConfigTint
     {
         get => _styleTint.Value;
@@ -117,16 +165,12 @@ public class Image : Control
         }
     }
 
-    private Texture2D? _storedSource = null;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SourceStorageArgs = new("Source");
     internal  Texture2D? ConfigSource
     {
         get => _storedSource;
         set => SetNotify(ref _storedSource, value, SourceStorageArgs);
     }
 
-    private Rectangle? _storedSourceRectangle = null;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SourceRectangleStorageArgs = new("SourceRectangle");
     internal  Rectangle? ConfigSourceRectangle
     {
         get => _storedSourceRectangle;
@@ -151,6 +195,10 @@ public class Image : Control
         {
             switch (entry.Key)
             {
+                case nameof(AlphaMode):
+                    if (_styleAlphaMode.Apply(Converters.Convert<TextureAlphaMode>(nameof(TextureAlphaMode), entry.Value)))
+                        NotifyPropertyChanged(AlphaModeChangedArgs);
+                    break;
                 case "Region":
                     if (_styleRegion.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(RegionChangedArgs);
@@ -171,6 +219,8 @@ public class Image : Control
     {
         switch (property)
         {
+            case nameof(AlphaMode):
+                return _styleAlphaMode.HasLocalValue;
             case "Region":
                 return _styleRegion.HasLocalValue;
             case "Stretch":
@@ -189,6 +239,10 @@ public class Image : Control
     {
         switch (property)
         {
+            case nameof(AlphaMode):
+                if (_styleAlphaMode.ClearLocal())
+                    NotifyPropertyChanged(AlphaModeChangedArgs);
+                return;
             case "Region":
                 if (_styleRegion.ClearLocal())
                     NotifyPropertyChanged(RegionChangedArgs);
@@ -211,6 +265,9 @@ public class Image : Control
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
+
+        if (_styleAlphaMode.BeginStyle(TextureAlphaMode.Premultiplied))
+            NotifyPropertyChanged(AlphaModeChangedArgs);
         if (_styleRegion.BeginStyle(string.Empty))
             NotifyPropertyChanged(RegionChangedArgs);
         if (_styleStretch.BeginStyle(StretchMode.Uniform))
@@ -225,6 +282,9 @@ public class Image : Control
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
+
+        if (_styleAlphaMode.CommitStyle())
+            NotifyPropertyChanged(AlphaModeChangedArgs);
         if (_styleRegion.CommitStyle())
             NotifyPropertyChanged(RegionChangedArgs);
         if (_styleStretch.CommitStyle())

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Gameplay.Curves;
+using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Text;
 using System;
@@ -323,6 +324,17 @@ public sealed class ValueConverterRegistry
             ScrollBarVisibility.Hidden => "Hidden",
             _ => throw InvalidEnum("ScrollBarVisibility")});
         Register<IFont?>("Font", static s => Null(s) ? null : throw new KeyNotFoundException("Register the Font converter for named application fonts."), static v => v is null ? "null" : throw new NotSupportedException("Use a named font ID in the style."));
+        Register<TextureAlphaMode>(nameof(TextureAlphaMode), static value => value switch
+        {
+            nameof(TextureAlphaMode.Premultiplied) => TextureAlphaMode.Premultiplied,
+            nameof(TextureAlphaMode.Straight) => TextureAlphaMode.Straight,
+            _ => throw new FormatException("Unknown texture alpha mode.")
+        }, static value => value switch
+        {
+            TextureAlphaMode.Premultiplied => nameof(TextureAlphaMode.Premultiplied),
+            TextureAlphaMode.Straight => nameof(TextureAlphaMode.Straight),
+            _ => throw new FormatException("Unknown texture alpha mode.")
+        });
         Register<StretchMode>("StretchMode", static s => s switch
         {
             "None" => StretchMode.None,

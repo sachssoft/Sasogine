@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using MonoGame.Framework.Utilities;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Graphics;
 using System;
 
 namespace Sachssoft.Engine.Controls.Drawing;
@@ -11,10 +12,13 @@ namespace Sachssoft.Engine.Controls.Drawing;
 /// <remarks>
 /// The owning draw context controls the frame lifetime and local coordinate state.
 /// Texture ownership stays with the caller. Overlapping items retain painter order;
-/// only disjoint items may move past another texture group. The batch uses premultiplied alpha.
+/// only disjoint items may move past another texture group. Both alpha representations composite into a premultiplied target.
 /// </remarks>
 public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
 {
+    /// <summary>Blends straight RGB into the premultiplied render target.</summary>
+    private readonly BlendState _straightAlphaBlend = ControlAlpha.CreateStraightBlend();
+
     private readonly VertexPositionColorTexture[] _vertices;
     private readonly short[] _indices, _orderedIndices;
     private readonly ControlBatchItem[] _items;
@@ -141,9 +145,33 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     }
 
     /// <summary>
-    /// Appends a local textured sprite while preserving the order of overlapping geometry.
+    /// Appends a premultiplied local textured sprite while preserving the order of overlapping geometry.
     /// </summary>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="position">The local sprite position.</param>
+    /// <param name="source">The optional source crop.</param>
+    /// <param name="color">The premultiplied draw tint.</param>
+    /// <param name="rotation">The rotation in radians.</param>
+    /// <param name="origin">The local sprite origin.</param>
+    /// <param name="scale">The sprite scale.</param>
+    /// <param name="effects">The sprite flip flags.</param>
+    /// <param name="layerDepth">The vertex depth.</param>
     public void Draw(Texture2D texture, Vector2 position, Rectangle? source, Color color, float rotation, Vector2 origin, Vector2 scale, SpriteEffects effects = SpriteEffects.None, float layerDepth = 0)
+        => Draw(texture, position, source, color, rotation, origin, scale, effects, layerDepth, TextureAlphaMode.Premultiplied);
+
+    /// <summary>Appends a sprite with a tint matching its source alpha representation.</summary>
+    /// <param name="texture">The borrowed texture.</param>
+    /// <param name="position">The local sprite position.</param>
+    /// <param name="source">The optional source crop.</param>
+    /// <param name="color">The tint in the specified representation.</param>
+    /// <param name="rotation">The rotation in radians.</param>
+    /// <param name="origin">The local sprite origin.</param>
+    /// <param name="scale">The sprite scale.</param>
+    /// <param name="effects">The sprite flip flags.</param>
+    /// <param name="layerDepth">The vertex depth.</param>
+    /// <param name="alphaMode">The source alpha representation.</param>
+    internal void Draw(Texture2D texture, Vector2 position, Rectangle? source, Color color, float rotation, Vector2 origin, Vector2 scale, SpriteEffects effects, float layerDepth,
+        TextureAlphaMode alphaMode)
     {
         EnsureActive();
         ArgumentNullException.ThrowIfNull(texture);
@@ -166,11 +194,22 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
         var tr = new VertexPositionColorTexture(Point(right, top), color, new Vector2(u1, v0));
         var bl = new VertexPositionColorTexture(Point(left, bottom), color, new Vector2(u0, v1));
         var br = new VertexPositionColorTexture(Point(right, bottom), color, new Vector2(u1, v1));
-        DrawQuad(texture, ref tl, ref tr, ref bl, ref br);
+        DrawQuad(texture, ref tl, ref tr, ref bl, ref br, alphaMode);
     }
 
     /// <inheritdoc/>
     public void DrawQuad(Texture2D texture, ref VertexPositionColorTexture topLeft, ref VertexPositionColorTexture topRight, ref VertexPositionColorTexture bottomLeft, ref VertexPositionColorTexture bottomRight)
+        => DrawQuad(texture, ref topLeft, ref topRight, ref bottomLeft, ref bottomRight, TextureAlphaMode.Premultiplied);
+
+    /// <summary>Buffers clipped geometry without merging incompatible alpha representations.</summary>
+    /// <param name="texture">The borrowed texture.</param>
+    /// <param name="topLeft">The top-left vertex.</param>
+    /// <param name="topRight">The top-right vertex.</param>
+    /// <param name="bottomLeft">The bottom-left vertex.</param>
+    /// <param name="bottomRight">The bottom-right vertex.</param>
+    /// <param name="alphaMode">The source alpha representation.</param>
+    private void DrawQuad(Texture2D texture, ref VertexPositionColorTexture topLeft, ref VertexPositionColorTexture topRight, ref VertexPositionColorTexture bottomLeft, ref VertexPositionColorTexture bottomRight,
+        TextureAlphaMode alphaMode)
     {
         EnsureActive();
         ArgumentNullException.ThrowIfNull(texture);
@@ -187,7 +226,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
         var bounds = new Bounds2(x, y, right - x, bottom - y);
         if (bounds.Width <= 0 || bounds.Height <= 0 || !ControlBatchGeometry.Overlaps(bounds, _clip))
             return;
-        if (TryClearOpaqueTarget(texture, a, b, c, d))
+        if (alphaMode == TextureAlphaMode.Premultiplied && TryClearOpaqueTarget(texture, a, b, c, d))
         {
             QuadCount++;
             return;
@@ -197,7 +236,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             && ControlBatchGeometry.Contains(c.Position, planes) && ControlBatchGeometry.Contains(d.Position, planes);
         if (_clipPlaneCount > 0 && (!insidePlanes || x < _clip.Left || right > _clip.Right || y < _clip.Top || bottom > _clip.Bottom))
         {
-            if (DrawPlaneClipped(texture, a, b, c, d, planes, Control.Intersect(bounds, _clip))) QuadCount++;
+            if (DrawPlaneClipped(texture, a, b, c, d, planes, Control.Intersect(bounds, _clip), alphaMode)) QuadCount++;
             return;
         }
         Reserve(14, 30, 2);
@@ -227,7 +266,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             bounds = Control.Intersect(bounds, _clip);
         }
 
-        int group = FindGroup(texture, bounds);
+        int group = FindGroup(texture, bounds, alphaMode);
         int item = _itemCount++;
         _items[item] = new ControlBatchItem
         {
@@ -246,8 +285,17 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     }
 
     /// <summary>Streams clipped triangles so arbitrary clip depth also works with the smallest batch capacity.</summary>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="a">The first corner.</param>
+    /// <param name="b">The second corner.</param>
+    /// <param name="c">The third corner.</param>
+    /// <param name="d">The fourth corner.</param>
+    /// <param name="planes">The inward clipping planes.</param>
+    /// <param name="bounds">The conservative clipped bounds.</param>
+    /// <param name="alphaMode">The source alpha representation.</param>
+    /// <returns>Whether any triangles were appended.</returns>
     private bool DrawPlaneClipped(Texture2D texture, VertexPositionColorTexture a, VertexPositionColorTexture b,
-        VertexPositionColorTexture c, VertexPositionColorTexture d, ReadOnlySpan<Vector3> planes, Bounds2 bounds)
+        VertexPositionColorTexture c, VertexPositionColorTexture d, ReadOnlySpan<Vector3> planes, Bounds2 bounds, TextureAlphaMode alphaMode)
     {
         Span<VertexPositionColorTexture> clipped = stackalloc VertexPositionColorTexture[planes.Length + 12];
         bool added = false;
@@ -261,7 +309,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 int vertex = _vertexCount, start = _indexCount;
                 _vertices[_vertexCount++] = clipped[0]; _vertices[_vertexCount++] = clipped[index]; _vertices[_vertexCount++] = clipped[index + 1];
                 Index(vertex); Index(vertex + 1); Index(vertex + 2);
-                int group = FindGroup(texture, bounds), item = _itemCount++;
+                int group = FindGroup(texture, bounds, alphaMode), item = _itemCount++;
                 _items[item] = new ControlBatchItem { Start = start, Count = 3, Next = -1 };
                 ref var g = ref _groups[group];
                 if (g.Last < 0) g.First = item; else _items[g.Last].Next = item;
@@ -349,14 +397,19 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             Flush();
     }
 
-    private int FindGroup(Texture2D texture, Bounds2 bounds)
+    /// <summary>Finds or creates a compatible group without crossing overlapping geometry.</summary>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="bounds">The conservative geometry bounds.</param>
+    /// <param name="alphaMode">The source alpha representation.</param>
+    /// <returns>The selected group index.</returns>
+    private int FindGroup(Texture2D texture, Bounds2 bounds, TextureAlphaMode alphaMode)
     {
         // Conservative union bounds can reject a safe merge, but cannot permit an unsafe one.
         int first = Math.Max(0, _groupCount - 32);
         for (int i = _groupCount - 1; i >= first; i--)
         {
             ref var g = ref _groups[i];
-            if (ReferenceEquals(g.Texture, texture))
+            if (ReferenceEquals(g.Texture, texture) && g.AlphaMode == alphaMode)
                 return i;
             if (ControlBatchGeometry.Overlaps(g.Bounds, bounds))
                 break;
@@ -366,6 +419,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
         _groups[index] = new ControlBatchGroup
         {
             Texture = texture,
+            AlphaMode = alphaMode,
             Bounds = bounds,
             First = -1,
             Last = -1
@@ -417,6 +471,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 ref var g = ref _groups[i];
                 _effect!.Texture = g.Texture;
                 _effect.CurrentTechnique.Passes[0].Apply();
+                GraphicsDevice.BlendState = g.AlphaMode == TextureAlphaMode.Straight ? _straightAlphaBlend : BlendState.AlphaBlend;
                 if (TextureSamplerSelector is { } selector && g.Texture is { } texture)
                     GraphicsDevice.SamplerStates[0] = selector(texture) ?? SamplerState.PointClamp;
                 GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, g.StartIndex, g.IndexCount / 3);
@@ -424,11 +479,15 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             }
         }
 
+        // Retain the original post-flush blend contract for callers drawing external geometry.
+        GraphicsDevice.BlendState = BlendState.AlphaBlend;
         FlushCount++;
         Array.Clear(_groups, 0, _groupCount);
         _vertexCount = _indexCount = _itemCount = _groupCount = 0;
     }
 
+    /// <summary>Combines contiguous groups into texture-slot runs with a uniform blend state.</summary>
+    /// <param name="indexCount">The number of ordered indices.</param>
     private void BuildTextureRuns(int indexCount)
     {
         _runs.Clear();
@@ -440,14 +499,26 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 Color = source.Color, TextureCoordinate = source.TextureCoordinate };
         }
         int used = 0, startIndex = 0;
+        TextureAlphaMode alphaMode = _groups[0].AlphaMode;
         for (int i = 0; i < _groupCount; i++)
         {
             ref var group = ref _groups[i];
+            if (group.AlphaMode != alphaMode)
+            {
+                AddTextureRun(startIndex, group.StartIndex - startIndex, alphaMode);
+                Array.Clear(_slots);
+                used = 0;
+                startIndex = group.StartIndex;
+                alphaMode = group.AlphaMode;
+            }
+
             int slot = 0;
-            while (slot < used && !ReferenceEquals(_slots[slot], group.Texture)) slot++;
+
+            while (slot < used && !ReferenceEquals(_slots[slot], group.Texture))
+                slot++;
             if (slot == 8)
             {
-                AddTextureRun(startIndex, group.StartIndex - startIndex);
+                AddTextureRun(startIndex, group.StartIndex - startIndex, alphaMode);
                 Array.Clear(_slots);
                 used = slot = 0;
                 startIndex = group.StartIndex;
@@ -457,12 +528,16 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             for (int n = group.StartIndex; n < endIndex; n++)
                 _textureVertices![(ushort)_orderedIndices[n]].TextureSlot = slot;
         }
-        AddTextureRun(startIndex, indexCount - startIndex);
+        AddTextureRun(startIndex, indexCount - startIndex, alphaMode);
         Array.Clear(_slots);
     }
 
-    private void AddTextureRun(int start, int count) => _runs.Add(new ControlTextureRun(start, count,
-        _slots[0], _slots[1], _slots[2], _slots[3], _slots[4], _slots[5], _slots[6], _slots[7]));
+    /// <summary>Records a nonempty run of texture slots with the specified alpha representation.</summary>
+    /// <param name="start">The first index.</param>
+    /// <param name="count">The number of indices.</param>
+    /// <param name="alphaMode">The shared source alpha representation.</param>
+    private void AddTextureRun(int start, int count, TextureAlphaMode alphaMode) => _runs.Add(new ControlTextureRun(start, count,
+        _slots[0], _slots[1], _slots[2], _slots[3], _slots[4], _slots[5], _slots[6], _slots[7], alphaMode));
 
     private void DrawTextureRuns()
     {
@@ -476,6 +551,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             foreach (var run in _runs)
             {
                 _textureEffect!.Apply(run);
+                GraphicsDevice.BlendState = run.AlphaMode == TextureAlphaMode.Straight ? _straightAlphaBlend : BlendState.AlphaBlend;
                 if (TextureSamplerSelector is { } selector)
                 {
                     for (int slot = 0; slot < 8; slot++)
@@ -538,6 +614,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
         _effect?.Dispose();
         _textureEffect?.Dispose();
         _rasterizer.Dispose();
+        _straightAlphaBlend.Dispose();
         _disposed = true;
     }
 }

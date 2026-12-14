@@ -9,6 +9,7 @@ using Sachssoft.Engine.Controls.Input;
 using Sachssoft.Engine.Controls.Layouts;
 using Sachssoft.Engine.Controls.Styling;
 using Sachssoft.Engine.Input;
+using Sachssoft.Engine.Graphics;
 using System;
 using System.ComponentModel;
 using System.Linq;
@@ -51,6 +52,24 @@ internal static class Program
                 return 0;
             }
 
+            Run("Image alpha style and tint compatibility", () =>
+            {
+                var image = new Image { StyleId = "StraightImage" };
+                using var root = new Workspace(image);
+                var style = new Style("StraightImage", "Image") { AlphaMode = TextureAlphaMode.Straight };
+                root.Styles.Register(style);
+                Frame(root);
+                Check(image.AlphaMode == TextureAlphaMode.Straight, "Styled alpha mode must apply.");
+                image.AlphaMode = TextureAlphaMode.Premultiplied;
+                Frame(root);
+                Check(image.AlphaMode == TextureAlphaMode.Premultiplied, "Local alpha mode must override style.");
+                image.ResetStyleProperty(nameof(Image.AlphaMode));
+                Frame(root);
+                Check(image.AlphaMode == TextureAlphaMode.Straight, "Reset must restore styled alpha mode.");
+                Check(new Image().AlphaMode == TextureAlphaMode.Premultiplied, "Default mode must remain compatible.");
+                Check(ControlAlpha.StraightTint(new Color(128, 64, 0, 128), 64) == new Color(255, 128, 0, 64));
+                Check(ControlAlpha.StraightTint(Color.Transparent, 0) == Color.Transparent);
+            });
             Run("Joystick pointer capture and neutral output", () => JoystickCaptureChecks.Run(Check, Layout));
             Run("Exact rotated and nested clip geometry", () => ClipPlanesChecks.Run(Check));
             Run("Items, panel templates and editable canvas transforms", CanvasItemsChecks.Run);

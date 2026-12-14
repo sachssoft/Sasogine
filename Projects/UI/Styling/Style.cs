@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Gameplay.Curves;
+using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Text;
 using System;
@@ -937,6 +938,15 @@ public sealed class Style
         get => _values.TryGetValue("Stretch", out string? text) ? ShorthandConverters.Convert<StretchMode>("StretchMode", text) : StretchMode.Uniform;
         set => this["Stretch"] = ShorthandConverters.Format("StretchMode", value);
     }
+    /// <summary>
+    /// Gets or sets the alpha representation applied to image sources.
+    /// </summary>
+    public TextureAlphaMode AlphaMode
+    {
+        get => _values.TryGetValue(nameof(AlphaMode), out string? text) ? ShorthandConverters.Convert<TextureAlphaMode>(nameof(TextureAlphaMode), text) : TextureAlphaMode.Premultiplied;
+        set => this[nameof(AlphaMode)] = ShorthandConverters.Format(nameof(TextureAlphaMode), value);
+    }
+
     /// <summary>
     /// Typed shorthand for image Tint.
     /// </summary>

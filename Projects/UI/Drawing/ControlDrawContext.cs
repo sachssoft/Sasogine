@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Graphics;
 using System;
 
 namespace Sachssoft.Engine.Controls.Drawing;
@@ -14,6 +15,9 @@ namespace Sachssoft.Engine.Controls.Drawing;
 /// </remarks>
 public sealed class ControlDrawContext : GameContext, IDisposable
 {
+    /// <summary>Composites straight-alpha legacy sprites into the premultiplied UI target.</summary>
+    private readonly BlendState _straightAlphaBlend = ControlAlpha.CreateStraightBlend();
+
     private readonly SamplerState[] _sceneSamplers = new SamplerState[8];
     private readonly Texture?[] _sceneTextures = new Texture?[8];
     private RenderTargetBinding[] _sceneTargets = Array.Empty<RenderTargetBinding>();
@@ -34,6 +38,9 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     private readonly Texture2D _white;
     private readonly RasterizerState _rasterizer;
     private bool _active, _batchActive, _disposed, _legacyControl;
+
+    /// <summary>Identifies the representation used by the currently active compatibility batch.</summary>
+    private TextureAlphaMode _legacyAlphaMode;
     private Rectangle _viewport;
     private float _scale;
     private float _opacity = 1;
@@ -411,20 +418,44 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     }
 
     /// <summary>
-    /// Draws a borrowed texture crop in local coordinates using the current clip and opacity.
+    /// Draws a borrowed premultiplied texture crop in local coordinates.
     /// </summary>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="source">The rectangle in source pixels.</param>
+    /// <param name="destination">The local destination bounds.</param>
+    /// <param name="tint">The premultiplied UI tint.</param>
     public void DrawTexture(Texture2D texture, Rectangle source, Bounds2 destination, Color tint)
+        => DrawTexture(texture, source, destination, tint, TextureAlphaMode.Premultiplied);
+
+    /// <summary>
+    /// Draws a borrowed texture crop with an explicit source alpha representation.
+    /// </summary>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="source">The rectangle in source pixels.</param>
+    /// <param name="destination">The local destination bounds.</param>
+    /// <param name="tint">The premultiplied UI tint, independent of the source representation.</param>
+    /// <param name="alphaMode">The source texture's alpha representation.</param>
+    /// <remarks>Both modes composite into the same premultiplied UI target without copying textures.</remarks>
+    public void DrawTexture(Texture2D texture, Rectangle source, Bounds2 destination, Color tint, TextureAlphaMode alphaMode)
     {
         EnsureDrawing();
         ArgumentNullException.ThrowIfNull(texture);
+        ControlAlpha.Validate(alphaMode);
+
         if (source.Width <= 0 || source.Height <= 0 || destination.Width <= 0 || destination.Height <= 0)
             return;
+
         Vector2 start = SnapDrawPosition(new Vector2(destination.Left, destination.Top));
         Vector2 end = SnapDrawPosition(new Vector2(destination.Right, destination.Bottom));
         Vector2 size = end - start;
+        Color color = tint * _opacity;
+
+        if (alphaMode == TextureAlphaMode.Straight)
+            color = ControlAlpha.StraightTint(tint, color.A);
+
         if (size.X > 0 && size.Y > 0)
-            DrawSprite(texture, start, source, tint * _opacity, 0, Vector2.Zero,
-                new Vector2(size.X / source.Width, size.Y / source.Height), SpriteEffects.None, 0);
+            DrawSprite(texture, start, source, color, 0, Vector2.Zero,
+                new Vector2(size.X / source.Width, size.Y / source.Height), SpriteEffects.None, 0, alphaMode);
     }
 
     /// <summary>
@@ -520,15 +551,21 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         return new Vector2(MathF.Floor(pixels.X + 0.5f), MathF.Floor(pixels.Y + 0.5f)) / _scale - origin;
     }
 
-    private void EnsureLegacy()
+    /// <summary>Starts or switches the compatibility batch without reordering earlier draws.</summary>
+    /// <param name="alphaMode">The representation required by the next sprite.</param>
+    private void EnsureLegacy(TextureAlphaMode alphaMode = TextureAlphaMode.Premultiplied)
     {
-        if (_batchActive)
+        if (_batchActive && _legacyAlphaMode == alphaMode)
             return;
+
+        EndLegacy();
         _frameBatch?.Flush();
         _batch ??= new SpriteBatch(GraphicsDevice);
         GraphicsDevice.ScissorRectangle = ToPixelClip(_currentClip, _viewport, _scale);
         Matrix transform = Matrix.CreateTranslation(_currentBounds.X, _currentBounds.Y, 0) * _visualTransform * Matrix.CreateScale(_scale, _scale, 1);
-        _batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, _rasterizer, null, transform);
+        BlendState blend = alphaMode == TextureAlphaMode.Straight ? _straightAlphaBlend : BlendState.AlphaBlend;
+        _batch.Begin(SpriteSortMode.Deferred, blend, SamplerState.LinearClamp, DepthStencilState.None, _rasterizer, null, transform);
+        _legacyAlphaMode = alphaMode;
         _batchActive = true;
     }
 
@@ -540,16 +577,28 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         _batch!.End();
     }
 
-    private void DrawSprite(Texture2D texture, Vector2 position, Rectangle? source, Color color, float rotation, Vector2 origin, Vector2 scale, SpriteEffects effects, float depth)
+    /// <summary>Routes a textured quad to the active renderer using the requested alpha representation.</summary>
+    /// <param name="texture">The borrowed texture.</param>
+    /// <param name="position">The local sprite position.</param>
+    /// <param name="source">The optional texture crop.</param>
+    /// <param name="color">The tint in the requested representation.</param>
+    /// <param name="rotation">The rotation in radians.</param>
+    /// <param name="origin">The rotation and scale origin.</param>
+    /// <param name="scale">The sprite scale.</param>
+    /// <param name="effects">The sprite flip flags.</param>
+    /// <param name="depth">The sprite depth.</param>
+    /// <param name="alphaMode">The source texture representation.</param>
+    private void DrawSprite(Texture2D texture, Vector2 position, Rectangle? source, Color color, float rotation, Vector2 origin, Vector2 scale, SpriteEffects effects, float depth,
+        TextureAlphaMode alphaMode = TextureAlphaMode.Premultiplied)
     {
         if (_frameBatch is not null && !_legacyControl)
         {
             EndLegacy();
-            _frameBatch.Draw(texture, position, source, color, rotation, origin, scale, effects, depth);
+            _frameBatch.Draw(texture, position, source, color, rotation, origin, scale, effects, depth, alphaMode);
         }
         else
         {
-            EnsureLegacy();
+            EnsureLegacy(alphaMode);
             _batch!.Draw(texture, position, source, color, rotation, origin, scale, effects, depth);
         }
     }
@@ -783,6 +832,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         _sceneRasterizer.Dispose();
         _sceneCompositeBatch?.Dispose();
         _sceneCompositeBlend.Dispose();
+        _straightAlphaBlend.Dispose();
         _transformedSceneTarget?.Dispose();
         _disposed = true;
     }
