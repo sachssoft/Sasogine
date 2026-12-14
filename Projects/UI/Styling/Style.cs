@@ -490,6 +490,111 @@ public sealed class Style
         get => _values.TryGetValue("TextColor", out string? text) ? ShorthandConverters.Convert<Color>("Color", text) : Color.White;
         set => this["TextColor"] = ShorthandConverters.Format("Color", value);
     }
+    /// <summary>Gets or sets the ShowTitlebar value applied to windows using this style.</summary>
+    public bool ShowTitlebar
+    {
+        get => _values.TryGetValue(nameof(ShowTitlebar), out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
+        set => this[nameof(ShowTitlebar)] = ShorthandConverters.Format("Boolean", value);
+    }
+
+    /// <summary>Gets or sets the TitleHorizontalAlignment value applied to windows using this style.</summary>
+    public LayoutAlignment TitleHorizontalAlignment
+    {
+        get => _values.TryGetValue(nameof(TitleHorizontalAlignment), out string? text) ? ShorthandConverters.Convert<LayoutAlignment>("LayoutAlignment", text) : LayoutAlignment.Start;
+        set => this[nameof(TitleHorizontalAlignment)] = ShorthandConverters.Format("LayoutAlignment", value);
+    }
+
+    /// <summary>Gets or sets the TitleVerticalAlignment value applied to windows using this style.</summary>
+    public LayoutAlignment TitleVerticalAlignment
+    {
+        get => _values.TryGetValue(nameof(TitleVerticalAlignment), out string? text) ? ShorthandConverters.Convert<LayoutAlignment>("LayoutAlignment", text) : LayoutAlignment.Center;
+        set => this[nameof(TitleVerticalAlignment)] = ShorthandConverters.Format("LayoutAlignment", value);
+    }
+
+    /// <summary>Gets or sets the TitlePadding value applied to windows using this style.</summary>
+    public Insets2 TitlePadding
+    {
+        get => _values.TryGetValue(nameof(TitlePadding), out string? text) ? ShorthandConverters.Convert<Insets2>("Insets2", text) : new Insets2(12, 0);
+        set => this[nameof(TitlePadding)] = ShorthandConverters.Format("Insets2", value);
+    }
+
+    /// <summary>Gets or sets the TitlebarBackground value applied to windows using this style.</summary>
+    public Color TitlebarBackground
+    {
+        get => _values.TryGetValue(nameof(TitlebarBackground), out string? text) ? ShorthandConverters.Convert<Color>("Color", text) : new Color(36, 46, 62);
+        set => this[nameof(TitlebarBackground)] = ShorthandConverters.Format("Color", value);
+    }
+
+    /// <summary>Gets or sets the TitlebarTextColor value applied to windows using this style.</summary>
+    public Color TitlebarTextColor
+    {
+        get => _values.TryGetValue(nameof(TitlebarTextColor), out string? text) ? ShorthandConverters.Convert<Color>("Color", text) : Color.White;
+        set => this[nameof(TitlebarTextColor)] = ShorthandConverters.Format("Color", value);
+    }
+
+    /// <summary>Gets or sets the CloseButtonWidth value applied to windows using this style.</summary>
+    public float CloseButtonWidth
+    {
+        get => _values.TryGetValue(nameof(CloseButtonWidth), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 32f;
+        set => this[nameof(CloseButtonWidth)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>Gets or sets the CloseButtonHeight value applied to windows using this style.</summary>
+    public float CloseButtonHeight
+    {
+        get => _values.TryGetValue(nameof(CloseButtonHeight), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 32f;
+        set => this[nameof(CloseButtonHeight)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>Gets or sets the CloseButtonMargin value applied to windows using this style.</summary>
+    public Insets2 CloseButtonMargin
+    {
+        get => _values.TryGetValue(nameof(CloseButtonMargin), out string? text) ? ShorthandConverters.Convert<Insets2>("Insets2", text) : new Insets2(4);
+        set => this[nameof(CloseButtonMargin)] = ShorthandConverters.Format("Insets2", value);
+    }
+
+    /// <summary>Gets or sets the CloseButtonIconSize value applied to windows using this style.</summary>
+    public float CloseButtonIconSize
+    {
+        get => _values.TryGetValue(nameof(CloseButtonIconSize), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 16f;
+        set => this[nameof(CloseButtonIconSize)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>Gets or sets the ShowShadow value applied to windows using this style.</summary>
+    public bool ShowShadow
+    {
+        get => _values.TryGetValue(nameof(ShowShadow), out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
+        set => this[nameof(ShowShadow)] = ShorthandConverters.Format("Boolean", value);
+    }
+
+    /// <summary>Gets or sets the ShadowColor value applied to windows using this style.</summary>
+    public Color ShadowColor
+    {
+        get => _values.TryGetValue(nameof(ShadowColor), out string? text) ? ShorthandConverters.Convert<Color>("Color", text) : Color.White;
+        set => this[nameof(ShadowColor)] = ShorthandConverters.Format("Color", value);
+    }
+
+    /// <summary>Gets or sets the ShadowOpacity value applied to windows using this style.</summary>
+    public float ShadowOpacity
+    {
+        get => _values.TryGetValue(nameof(ShadowOpacity), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 1f;
+        set => this[nameof(ShadowOpacity)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>Gets or sets the ShadowSize value applied to windows using this style.</summary>
+    public float ShadowSize
+    {
+        get => _values.TryGetValue(nameof(ShadowSize), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 8f;
+        set => this[nameof(ShadowSize)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>Gets or sets the ShadowOffset value applied to windows using this style.</summary>
+    public Vector2 ShadowOffset
+    {
+        get => _values.TryGetValue(nameof(ShadowOffset), out string? text) ? ShorthandConverters.Convert<Vector2>("Vector2", text) : Vector2.Zero;
+        set => this[nameof(ShadowOffset)] = ShorthandConverters.Format("Vector2", value);
+    }
+
     /// <summary>
     /// Typed shorthand for the string value TextHorizontalAlignment.
     /// </summary>
