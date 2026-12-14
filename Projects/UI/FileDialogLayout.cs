@@ -31,14 +31,19 @@ internal sealed class FileDialogLayout : ContainerControl
         Place(1, 38, 0, 32, 32);
         Place(2, 76, 0, 32, 32);
         Place(3, 114, 0, b.Width - 114, 32);
+        float actionsHeight = float.Max(32, float.Max(_controls[8].DesiredSize.Height, _controls[9].DesiredSize.Height));
+        float extraHeight = actionsHeight - 32;
         float sidebar = MathF.Min(180, b.Width * .32f);
-        Place(10, 0, 40, sidebar, MathF.Max(0, b.Height - 122));
-        Place(4, sidebar + 8, 40, MathF.Max(0, b.Width - sidebar - 8), MathF.Max(0, b.Height - 122));
-        Place(5, 0, b.Height - 74, b.Width * .62f, 32);
-        Place(6, b.Width * .62f + 8, b.Height - 74, b.Width * .38f - 8, 32);
-        Place(7, 0, b.Height - 34, MathF.Max(0, b.Width - 196), 32);
-        Place(8, b.Width - 188, b.Height - 34, 90, 32);
-        Place(9, b.Width - 90, b.Height - 34, 90, 32);
+        Place(10, 0, 40, sidebar, MathF.Max(0, b.Height - 122 - extraHeight));
+        Place(4, sidebar + 8, 40, MathF.Max(0, b.Width - sidebar - 8), MathF.Max(0, b.Height - 122 - extraHeight));
+        Place(5, 0, b.Height - 74 - extraHeight, b.Width * .62f, 32);
+        Place(6, b.Width * .62f + 8, b.Height - 74 - extraHeight, b.Width * .38f - 8, 32);
+        float confirmWidth = float.Min(b.Width, _controls[8].DesiredSize.Width);
+        float cancelWidth = float.Min(float.Max(0, b.Width - confirmWidth - 8), _controls[9].DesiredSize.Width);
+        float actionsY = b.Height - actionsHeight - 2;
+        Place(7, 0, actionsY, float.Max(0, b.Width - confirmWidth - cancelWidth - 16), actionsHeight);
+        Place(8, b.Width - cancelWidth - confirmWidth - 8, actionsY + (actionsHeight - _controls[8].DesiredSize.Height) * .5f, confirmWidth, _controls[8].DesiredSize.Height);
+        Place(9, b.Width - cancelWidth, actionsY + (actionsHeight - _controls[9].DesiredSize.Height) * .5f, cancelWidth, _controls[9].DesiredSize.Height);
     }
 
     internal override bool IsStyleLocal(string property)
