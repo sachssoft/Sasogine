@@ -1740,7 +1740,20 @@ public sealed class Workspace : Element, IDisposable
                     float size = window.ShadowSize;
                     Vector2 offset = window.ShadowOffset;
                     var shadowBounds = new Bounds2(b.X + offset.X - size, b.Y + offset.Y - size, b.Width + size * 2, b.Height + size * 2);
-                    context.DrawSkinPart(window, "Shadow", shadowBounds, tint: window.ShadowColor * window.ShadowOpacity);
+                    Color tint = window.ShadowColor * window.ShadowOpacity;
+
+                    if (!context.DrawSkinPart(window, "Shadow", shadowBounds, tint: tint) &&
+                        !context.DrawSkinRegion("shadow", shadowBounds, tint))
+                    {
+                        // A skinless shadow uses the existing rectangle renderer only.
+                        const int layers = 8;
+                        for (int i = layers; i > 0; i--)
+                        {
+                            float extent = size * i / layers;
+                            context.FillRectangle(new Bounds2(b.X + offset.X - extent, b.Y + offset.Y - extent,
+                                b.Width + extent * 2, b.Height + extent * 2), tint * .045f);
+                        }
+                    }
                 }
             }
             else if (entry.Control is not MenuBar { UseSkin: false })
