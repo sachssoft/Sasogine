@@ -16,6 +16,12 @@ namespace Sachssoft.Engine.Controls;
 /// </remarks>
 public sealed class MessageBox : Dialog
 {
+    /// <summary>Caches the action-button factory change notification.</summary>
+    private static readonly PropertyChangedEventArgs ActionButtonFactoryChangedArgs = new(nameof(ActionButtonFactory));
+
+    /// <summary>Stores the optional typed factory for generating response buttons.</summary>
+    private Func<DialogResult, string, Button>? _actionButtonFactory;
+
     private readonly Label _message;
     private readonly WrapPanel _buttons;
 
@@ -48,6 +54,18 @@ public sealed class MessageBox : Dialog
 
     /// <inheritdoc/>
     protected override string DefaultStyleName => "MessageBox";
+
+    /// <summary>
+    /// Gets or sets the factory invoked on opening for each configured response. The factory must return a new unparented button; the message box attaches its result action.
+    /// </summary>
+    public Func<DialogResult, string, Button>? ActionButtonFactory
+    {
+        get => _actionButtonFactory;
+        set => SetNotify(ref _actionButtonFactory, value, ActionButtonFactoryChangedArgs);
+    }
+
+    /// <summary>Gets the response-button panel for individual layout and spacing customization.</summary>
+    public WrapPanel ActionButtons => _buttons;
 
     /// <summary>
     /// Gets or sets the message displayed in the dialog.
@@ -175,7 +193,7 @@ public sealed class MessageBox : Dialog
 
         void Add(string text, DialogResult result)
         {
-            var button = new Button
+            var button = ActionButtonFactory?.Invoke(result, text) ?? new Button
             {
                 Content = new TextBlock
                 {
@@ -221,9 +239,7 @@ public sealed class MessageBox : Dialog
     /// <inheritdoc/>
     protected override void OnAccept()
     {
-        Complete(ConfigButtons is MessageBoxButtons.YesNo or MessageBoxButtons.YesNoCancel
-            ? DialogResult.Yes
-            : DialogResult.OK);
+        base.OnAccept();
     }
 
     /// <inheritdoc/>
