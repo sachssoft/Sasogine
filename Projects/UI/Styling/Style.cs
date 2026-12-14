@@ -532,6 +532,20 @@ public sealed class Style
         set => this[nameof(TitlebarTextColor)] = ShorthandConverters.Format("Color", value);
     }
 
+    /// <summary>Gets or sets the optional skin style supplying CloseButton and CloseGlyph parts. Empty uses the window's normal skin parts.</summary>
+    public string CloseButtonStyle
+    {
+        get => _values.TryGetValue(nameof(CloseButtonStyle), out string? text) ? ShorthandConverters.Convert<string>("String", text) : string.Empty;
+        set => this[nameof(CloseButtonStyle)] = ShorthandConverters.Format("String", value);
+    }
+
+    /// <summary>Gets or sets an optional title-only font size. Null uses the inherited window font.</summary>
+    public int? TitlebarFontSize
+    {
+        get => _values.TryGetValue(nameof(TitlebarFontSize), out string? text) ? ShorthandConverters.Convert<int?>("NullableFontSize", text) : null;
+        set => this[nameof(TitlebarFontSize)] = ShorthandConverters.Format("NullableFontSize", value);
+    }
+
     /// <summary>Gets or sets the CloseButtonWidth value applied to windows using this style.</summary>
     public float CloseButtonWidth
     {
@@ -540,16 +554,16 @@ public sealed class Style
     }
 
     /// <summary>Gets or sets the CloseButtonHeight value applied to windows using this style.</summary>
-    public float CloseButtonHeight
+    public float? CloseButtonHeight
     {
-        get => _values.TryGetValue(nameof(CloseButtonHeight), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 32f;
-        set => this[nameof(CloseButtonHeight)] = ShorthandConverters.Format("Single", value);
+        get => _values.TryGetValue(nameof(CloseButtonHeight), out string? text) ? ShorthandConverters.Convert<float?>("NullableSingle", text) : null;
+        set => this[nameof(CloseButtonHeight)] = ShorthandConverters.Format("NullableSingle", value);
     }
 
     /// <summary>Gets or sets the CloseButtonMargin value applied to windows using this style.</summary>
     public Insets2 CloseButtonMargin
     {
-        get => _values.TryGetValue(nameof(CloseButtonMargin), out string? text) ? ShorthandConverters.Convert<Insets2>("Insets2", text) : new Insets2(4);
+        get => _values.TryGetValue(nameof(CloseButtonMargin), out string? text) ? ShorthandConverters.Convert<Insets2>("Insets2", text) : Insets2.Zero;
         set => this[nameof(CloseButtonMargin)] = ShorthandConverters.Format("Insets2", value);
     }
 
@@ -570,7 +584,7 @@ public sealed class Style
     /// <summary>Gets or sets the ShadowColor value applied to windows using this style.</summary>
     public Color ShadowColor
     {
-        get => _values.TryGetValue(nameof(ShadowColor), out string? text) ? ShorthandConverters.Convert<Color>("Color", text) : Color.White;
+        get => _values.TryGetValue(nameof(ShadowColor), out string? text) ? ShorthandConverters.Convert<Color>("Color", text) : Color.Black;
         set => this[nameof(ShadowColor)] = ShorthandConverters.Format("Color", value);
     }
 
