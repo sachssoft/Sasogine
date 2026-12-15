@@ -29,7 +29,7 @@ Verwende gemäß den Entwicklungsregeln des Spiels entweder direkte Projektverwe
 
 ## 3. Aufgaben der Quellcodeordner
 
-Verwende aussagekräftige englische Namen. Ordner, Namespaces und Typnamen sollen zur bestehenden Projektstruktur passen. Kategorien werden bevorzugt im Plural benannt, etwa `Definitions` und `Objects`. Soweit anwendbar, erhält jeder benannte Typ eine passend benannte Datei.
+Verwende aussagekräftige englische Namen. Ordner, Namespaces und Typnamen sollen zur bestehenden Projektstruktur passen. Kategorien werden bevorzugt im Plural benannt, etwa `Definitions` und `Objects`. Jede handgeschriebene C#-Datei darf höchstens einen eigenständigen benannten Typ auf Namespace-Ebene enthalten. Jede eigenständige Klasse, Struktur, jedes Record, Interface, Enum und jeder Delegat erhält eine passend benannte eigene Datei. Verschachtelte Typen innerhalb ihres umschließenden Typs sind erlaubt; künstliche Verschachtelung zur Umgehung der Regel ist verboten. Compiler- und Source-Generator-bedingte Deklarationen sowie generierte Dateien und Drittanbietercode bleiben unverändert. Diese Regel gilt verbindlich für alle C#-Projekte von Sachssoft, unabhängig von der Verwendung Sasogines.
 
 | Ordner unter `src/` | Aufgabe |
 | --- | --- |

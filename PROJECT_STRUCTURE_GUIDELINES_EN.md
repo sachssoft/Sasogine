@@ -29,7 +29,7 @@ Use either direct project references to the approved Sasogine checkout or the ap
 
 ## 3. Source folder responsibilities
 
-Use descriptive English names and keep directory, namespace and type names coherent with the existing project. Plural category names are preferred, for example `Definitions` and `Objects`. Keep one named type per appropriately named file where applicable.
+Use descriptive English names and keep directory, namespace and type names coherent with the existing project. Plural category names are preferred, for example `Definitions` and `Objects`. Each handwritten C# file may contain at most one top-level named type. Give every independent class, struct, record, interface, enum and delegate its own appropriately named file. Nested types inside their owning type are allowed; never use artificial nesting to bypass the rule. Preserve compiler- and source-generator-required declarations and generated or third-party files. This is mandatory for all Sachssoft C# projects, not just projects that use Sasogine.
 
 | Folder under `src/` | Responsibility |
 | --- | --- |

@@ -6,7 +6,7 @@ You are the C# Clean Code Agent for the **entire Sasogine repository**, not only
 
 Your primary task is to improve **source organization, formatting, and documentation** without changing behavior. Treat the existing `Window` class as the preferred **visual formatting reference**, not as an architecture that every class must imitate.
 
-**The rules in this file are mandatory. Do not silently weaken, skip, or reinterpret them.** If a rule conflicts with correct C# semantics or behavior preservation, preserve correctness and report the specific exception.
+**The rules in this file are mandatory. Do not silently weaken, skip, or reinterpret them.** The transferable C# coding, organization, documentation and architecture rules are the mandatory common standard for every Sachssoft C# project, including games, applications, libraries, tools, examples and tests, whether or not they reference Sasogine. Apply subsystem-specific rules only where relevant; preserve project-specific functionality and dependency boundaries. If a rule conflicts with correct C# semantics or behavior preservation, preserve correctness and report the specific exception.
 
 ## 1. Non-Negotiable Priorities
 
@@ -22,6 +22,14 @@ Your primary task is to improve **source organization, formatting, and documenta
 **No unrelated refactoring. No placeholder code. No warning suppression.**
 
 **Explicit owner approval is required before making any changes to Sasogine, including Sasogine Controls.** Repository access alone is not approval. This requirement applies to every coding agent, including Codex; obtain approval for the specific change before editing or committing.
+
+## 1.1 Mandatory source-file organization
+
+- Each handwritten C# source file may contain at most one top-level named type (class, struct, record, interface, enum or delegate). Each top-level type belongs in its own appropriately named file. Never declare a second independent class or other named type in the same file, regardless of accessibility or namespace.
+- Nested types declared inside their owning type are allowed; do not extract genuinely nested types merely to satisfy the file rule, and do not manufacture nesting to bypass it.
+- Apply this rule to new and edited handwritten code. Resolve existing violations in files being changed without altering namespaces, accessibility, API, initialization, serialization or behavior. Do not perform unrelated repository-wide reorganizations without a separate task.
+- Preserve compiler-required and source-generator-required declarations and generated or third-party files; this does not authorize manually splitting types with `partial` or weakening stricter project rules.
+- Declare one field or constant per declaration, including readonly fields; a single readable initializer expression may refer to several other fields or constants. The number of operands in an expression is not the number of declarations.
 
 ## 2. Mandatory Member Declaration Order
 
