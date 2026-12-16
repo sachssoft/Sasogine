@@ -173,16 +173,20 @@ internal static class TabPlacementChecks
             using var manifest = System.IO.File.OpenRead(System.IO.Path.Combine(folder, stem + ".skin.xml"));
             using var atlas = System.IO.File.OpenRead(System.IO.Path.Combine(folder, stem + ".atlas.xml"));
             using var skin = ControlSkin.Read(manifest, atlas);
-            workspace.SetSkin(skin);
-            workspace.Update(frame, layout);
-            check(skin.Find(page, "Content", "Normal", workspace.Registry.Styles, out SkinRegion? region) && region == skin["panel"],
+            var themedTabs = new TabControl();
+            var themedPage = new TabItem { Header = "Page", Content = new TextBlock { Text = "Content" } };
+            themedTabs.Items.Add(themedPage);
+            themedTabs.SelectedIndex = 0;
+            using var themedWorkspace = new Workspace(themedTabs);
+            themedWorkspace.SetSkin(skin);
+            themedWorkspace.Update(frame, layout);
+            check(skin.Find(themedPage, "Content", "Normal", themedWorkspace.Registry.Styles, out SkinRegion? region) && region == skin["panel"],
                 "The page resolves an independent content skin part: " + skinName);
-            check(!skin.Find(tabs, "Background", "Normal", workspace.Registry.Styles, out _),
+            check(!skin.Find(themedTabs, "Background", "Normal", themedWorkspace.Registry.Styles, out _),
                 "The tab host has no enclosing background skin part: " + skinName);
-            check(page.BorderThickness == 0 && page.Background == skin.GetColor("surface") &&
-                tabs.HeaderScrollViewer.Background == Color.Transparent && tabs.HeaderScrollViewer.BorderThickness == 0,
+            check(themedPage.BorderThickness == 0 && themedPage.Background == skin.GetColor("surface") &&
+                themedTabs.HeaderScrollViewer.Background == Color.Transparent && themedTabs.HeaderScrollViewer.BorderThickness == 0,
                 "The skinned page uses one outline while the header host stays transparent: " + skinName);
-            workspace.SetSkin(null);
         }
     }
 
