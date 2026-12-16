@@ -21,7 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
-* [Feature] **Fonts/Controls**: Added inheritable Default, Pixel, Smooth and Precise font rendering modes, per-application, workspace, control and style; Precise uses separately cached dynamic 2x glyph rasterization and matching measurement, independently of skin-texture filtering.
+* [Feature] **Controls**: Added inheritable Default, Pixel, Smooth and Precise font rendering modes, per-application, workspace, control and style; Precise uses separately cached dynamic 2x glyph rasterization and matching measurement, independently of skin-texture filtering.
 * [Feature] **Controls**: Added a native Border content host with independent skin frame, background, solid outline, padding, stretch alignment and typed factory registration.
 * [Feature] Add opt-in NineSliceRepeat skin region mode with unscaled, clipped repeat tiles; existing modes unchanged.
 * [Feature] **Controls**: Added explicit straight and premultiplied texture alpha modes to images and texture drawing, retaining the premultiplied default.
@@ -31,6 +31,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
 * [Bug] **Controls**: Preserve selected TextBox text on Cut when no clipboard service is registered.
 * [Bug] Read current Windows clipboard text instead of cached data and use the active window as the write owner.
+* [Bug] **Controls**: Position hyperlink underlines below glyph descenders and reserve enough layout space to prevent clipping.
 
 ## [0.15.0-alpha] - 2026-12-07
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.

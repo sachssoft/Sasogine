@@ -19,7 +19,7 @@ Activation order is `Clicked`, command execution, `IsVisited = true`, then `Navi
 
 Central styles and local overrides support `TextColor`, `HoverTextColor`, `PressedTextColor`, `VisitedTextColor`, `DisabledTextColor` and `Underline`. Held state takes priority over hover/focus, followed by visited and normal colors. Disabled links use the disabled color. All five bundled skins provide link colors without requiring a new atlas texture.
 
-Text content reuses one presenter across assignments. Underline widths are measured only with changed text, wrapping or font resources; state color changes retain geometry. To wrap generated text, configure its existing TextBlock presenter:
+Text content reuses one presenter across assignments. Underline geometry is measured only with changed text, wrapping or font resources; state color changes retain geometry. Fonts with ink metrics place one-unit underlines at least one logical unit below visible glyphs and typical descenders, reserving extra layout height when necessary. Fonts without ink metrics retain their logical-height-based underline placement. To wrap generated text, configure its existing TextBlock presenter:
 
 ```csharp
 link.Width = 240;

@@ -19,6 +19,9 @@ internal sealed class HyperlinkTextPresenter : TextBlock
     /// <summary>Whether all cached underline measurements completed successfully.</summary>
     private bool _underlinesValid;
 
+    /// <summary>Stores the extra space required below the measured text for its underline.</summary>
+    private float _underlineExtraHeight;
+
     /// <summary>Stores the display text used for cached underline geometry.</summary>
     private string? _underlineText;
 
@@ -41,17 +44,30 @@ internal sealed class HyperlinkTextPresenter : TextBlock
         {
             _underlinesValid = false;
             _underlines.Clear();
+            _underlineExtraHeight = 0;
+
             if (DisplayText.Length > 0)
             {
                 float firstHeight = font.Measure("M").Height;
-                float advance = MathF.Max(firstHeight, font.Measure("M\nM").Height - firstHeight);
+                float advance = MathF.Max(1, font.Measure("M\nM").Height - firstHeight);
+                float descenderBottom = font.HasInkBounds ? font.MeasureInkBounds("Agjpqy").Bottom : 0;
                 string[] lines = DisplayText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+
                 for (int i = 0; i < lines.Length; i++)
                 {
                     Size2 size = font.Measure(lines[i]);
                     ValidateSize(size, false);
-                    if (size.Width > 0)
-                        _underlines.Add(new Bounds2(0, MathF.Max(0, i * advance + firstHeight - 1), size.Width, 1));
+
+                    if (size.Width <= 0)
+                        continue;
+
+                    // Keep the underline below descenders, even when the current line has none.
+                    float offset = font.HasInkBounds
+                        ? MathF.Ceiling(MathF.Max(descenderBottom, font.MeasureInkBounds(lines[i]).Bottom)) + 1
+                        : firstHeight - 1;
+                    float y = MathF.Max(0, i * advance + offset);
+                    _underlines.Add(new Bounds2(0, y, size.Width, 1));
+                    _underlineExtraHeight = MathF.Max(_underlineExtraHeight, y + 1 - desired.Height);
                 }
             }
 
@@ -60,7 +76,14 @@ internal sealed class HyperlinkTextPresenter : TextBlock
             _underlinesValid = true;
         }
 
-        return desired;
+        return new Size2(desired.Width, desired.Height + _underlineExtraHeight);
+    }
+
+    /// <inheritdoc/>
+    protected override void ArrangeOverride(Bounds2 contentBounds)
+    {
+        base.ArrangeOverride(new Bounds2(contentBounds.X, contentBounds.Y, contentBounds.Width,
+            MathF.Max(0, contentBounds.Height - _underlineExtraHeight)));
     }
 
     /// <inheritdoc/>
