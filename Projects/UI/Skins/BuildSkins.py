@@ -18,7 +18,7 @@ defaultStyles=re.findall(r'styles\.Register\(\s*"([^"]+)"\s*,\s*new Style\s*\{(.
 def setval(style,key,value):
     node=next((n for n in style.findall('Value') if n.get('property')==key),None)
     if node is None:node=ET.SubElement(style,'Value',property=key)
-    node.set('value',value)
+    node.set('value','{Color '+value+'}' if value in KEYS else value)
 def colorRole(prop,rgb):
     if prop=='DisabledTextColor':return 'disabled'
     if prop=='FocusColor':return 'accent'

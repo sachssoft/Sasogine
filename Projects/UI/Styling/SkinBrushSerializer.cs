@@ -62,6 +62,8 @@ internal static class SkinBrushSerializer
 
         if (key is not null)
         {
+            key = ResourceReference.Name(key, "TextureRegion");
+
             if (sources.Length != 0 || !regions.ContainsKey(key))
                 throw new InvalidDataException($"Invalid or unknown brush region '{key}'.");
 
@@ -100,7 +102,7 @@ internal static class SkinBrushSerializer
                 string? region = findRegion(texture.Region);
 
                 if (region is not null)
-                    result.SetAttributeValue("region", region);
+                    result.SetAttributeValue("region", ResourceReference.Format("TextureRegion", region));
                 else
                 {
                     XElement source = SkinRegionSerializer.Write("source", texture.Region, resolveSource);
@@ -124,6 +126,14 @@ internal static class SkinBrushSerializer
     /// <returns>The premultiplied color.</returns>
     private static Color ReadColor(string text, IReadOnlyDictionary<string, Color> palette)
     {
+        if (ResourceReference.TryParse(text, out string kind, out string name))
+        {
+            if (kind != "Color" || !palette.TryGetValue(name, out Color referenced))
+                throw new InvalidDataException($"Invalid or unknown brush color reference '{text}'.");
+
+            return referenced;
+        }
+
         if (palette.TryGetValue(text, out Color color))
             return color;
 

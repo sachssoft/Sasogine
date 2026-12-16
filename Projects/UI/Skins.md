@@ -63,7 +63,7 @@ Existing `Region` entries remain valid. New manifests can declare all seven core
     <Styles>
         <Style key="Button">
             <Part name="Background">
-                <State name="Normal" region="button" />
+                <State name="Normal" region="{TextureRegion button}" />
             </Part>
         </Style>
     </Styles>
@@ -87,6 +87,24 @@ All single region types accept either source syntax. MultiPatch regions allow na
 
 `ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles and atlases. With attached textures, the writer also serializes current built-in regions from the skin's own registry, including changes to their modes and newly registered entries using declared atlas textures. Unchanged definitions retain their original syntax. Unknown region types, undeclared textures, invalid source bounds and missing style references are rejected. Application overrides in UIRegistry remain separate. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
 
+## Typed resource references
+
+Use `{Kind Name}` to distinguish registered resources from literal values. The supported skin contexts are:
+
+- `{Color name}` in palette-valued style properties and brush color/tint attributes.
+- `{TextureRegion name}` in state region attributes, TextureBrush region attributes, and Image Region style values.
+- `{Brush name}` in state brush attributes.
+- `{Font name}` in FontName style values; the existing font lookup resolves the family.
+- `{Style name}` in basedOn and CloseButtonStyle.
+
+A state may alternatively use `value="{TextureRegion name}"` or `value="{Brush name}"`. Specify only one resource attribute. Existing unbraced resource names remain accepted. Direct brush-valued Control properties and general control-document markup are separate API work; the current Color-valued background properties are not changed by this syntax migration.
+
+```xml
+<Value property="TextColor" value="{Color text}" />
+<State name="Normal" region="{TextureRegion button_normal}" />
+<State name="Hover" brush="{Brush Button.Fill}" />
+```
+
 ## Named brushes
 
 `UIRegistry.Brushes` resolves explicitly registered brushes before the active skin's named brushes. Use `Register`, `Set`, `TryGet`, `Remove` and `Clear` as with texture regions. Registries borrow brushes and their graphics resources.
@@ -94,7 +112,7 @@ All single region types accept either source syntax. MultiPatch regions allow na
 ```xml
 <Brushes>
     <SolidColorBrush key="Panel.Fill" color="#273044" opacity="0.9" />
-    <TextureBrush key="Button.Fill" region="button" opacity="1" />
+    <TextureBrush key="Button.Fill" region="{TextureRegion button}" opacity="1" />
     <TextureBrush key="Decor.Fill" tint="#FFFFFF" alphaMode="Premultiplied">
         <TileTextureRegion texture="decor" sourceBounds="32,64,16,32" />
     </TextureBrush>
@@ -110,8 +128,8 @@ A texture brush references a named region or includes one inline region of any s
 ```xml
 <Style key="Button">
     <Part name="Background">
-        <State name="Normal" brush="Button.Fill" />
-        <State name="Hover" region="button_hover" />
+        <State name="Normal" brush="{Brush Button.Fill}" />
+        <State name="Hover" region="{TextureRegion button_hover}" />
     </Part>
 </Style>
 ```

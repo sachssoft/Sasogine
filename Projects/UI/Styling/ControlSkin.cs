@@ -487,6 +487,29 @@ public sealed class ControlSkin : IDisposable
                 {
                     string? region = (string?)state.Attribute("region");
                     string? brush = (string?)state.Attribute("brush");
+                    string? value = (string?)state.Attribute("value");
+
+                    if (value is not null)
+                    {
+                        if (region is not null || brush is not null ||
+                            !ResourceReference.TryParse(value, out string kind, out string name))
+                            throw new InvalidDataException("A state value must contain one typed resource reference.");
+
+                        if (kind == "TextureRegion")
+                            region = name;
+                        else if (kind == "Brush")
+                            brush = name;
+                        else
+                            throw new InvalidDataException($"Unsupported skin state reference '{kind}'.");
+                    }
+                    else
+                    {
+                        if (region is not null)
+                            region = ResourceReference.Name(region, "TextureRegion");
+
+                        if (brush is not null)
+                            brush = ResourceReference.Name(brush, "Brush");
+                    }
 
                     if ((region is null) == (brush is null))
                         throw new InvalidDataException("A skin state must reference exactly one region or brush.");
@@ -502,7 +525,8 @@ public sealed class ControlSkin : IDisposable
             }
 
             skin._parts.Add(key, parts);
-            skin._styles.Add((key, (string? )style.Attribute("basedOn"), values));
+            string? parent = (string?)style.Attribute("basedOn");
+            skin._styles.Add((key, parent is null ? null : ResourceReference.Name(parent, "Style"), values));
         }
 
         var graph = new StyleRegistry();
@@ -793,7 +817,7 @@ public sealed class ControlSkin : IDisposable
             "Background" or "BorderColor" or "BorderThickness" or "HoverBackground" or "PressedBackground" or "DisabledBackground" => key,
             "RepeatDelay" or "RepeatInterval" or nameof(Control.Width) => key,
             nameof(TextBox.TextHorizontalAlignment) or nameof(TextBox.TextVerticalAlignment) => key,
-            nameof(Control.FontRenderingMode) => key,
+            nameof(Control.FontRenderingMode) or nameof(Control.FontName) => key,
             nameof(Image.Region) or nameof(Image.Stretch) or nameof(Image.Tint) or nameof(Image.AlphaMode) => key,
             nameof(ContentControl.ContentHorizontalAlignment) or nameof(ContentControl.ContentVerticalAlignment) => key,
             nameof(Window.ShowTitlebar) or nameof(Window.TitleHorizontalAlignment) or nameof(Window.TitleVerticalAlignment) or nameof(Window.TitlePadding) or
@@ -807,7 +831,37 @@ public sealed class ControlSkin : IDisposable
         };
         if (mapped is null)
             return;
-        style[mapped] = _palette.TryGetValue(text, out Color c) ? $"{c.R},{c.G},{c.B},{c.A}" : text;
+        if (ResourceReference.TryParse(text, out string kind, out string name))
+        {
+            switch (kind)
+            {
+                case "Color":
+                    if (!_palette.TryGetValue(name, out Color color))
+                        throw new InvalidDataException($"Unknown palette color '{name}'.");
+
+                    text = $"{color.R},{color.G},{color.B},{color.A}";
+                    break;
+
+                case "TextureRegion" when mapped == nameof(Image.Region):
+                    if (!_regions.ContainsKey(name))
+                        throw new InvalidDataException($"Unknown skin region '{name}'.");
+
+                    text = name;
+                    break;
+
+                case "Font" when mapped == nameof(Control.FontName):
+                case "Style" when mapped == nameof(Window.CloseButtonStyle):
+                    text = name;
+                    break;
+
+                default:
+                    throw new InvalidDataException($"Resource reference '{kind}' is not supported for style property '{mapped}'. Use a brush reference in a part state until the property supports brushes.");
+            }
+        }
+        else if (_palette.TryGetValue(text, out Color color))
+            text = $"{color.R},{color.G},{color.B},{color.A}";
+
+        style[mapped] = text;
     }
 
     internal bool FindStyle(string initial, string part, string state, StyleRegistry styles, out SkinRegion? region)
