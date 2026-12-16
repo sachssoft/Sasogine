@@ -548,9 +548,9 @@ public class TextBox : Control
                         clipboard?.SetData("text/plain", SelectedText);
                     break;
                 case Keys.X:
-                    if (!IsPassword && !IsReadOnly && SelectionLength > 0)
+                    if (clipboard is not null && !IsPassword && !IsReadOnly && SelectionLength > 0)
                     {
-                        clipboard?.SetData("text/plain", SelectedText);
+                        clipboard.SetData("text/plain", SelectedText);
                         InsertText(string.Empty);
                     }
 

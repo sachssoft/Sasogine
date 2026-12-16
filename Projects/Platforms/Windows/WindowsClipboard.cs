@@ -10,10 +10,11 @@ namespace Sachssoft.Engine.Platform.Windows;
 /// </summary>
 public sealed class WindowsClipboard : IClipboardService
 {
+    /// <summary>Identifies the Win32 Unicode text format.</summary>
     private const uint CfUnicodeText = 13;
-    private const uint GmemMoveable = 0x0002;
 
-    private string? _lastStoredText;
+    /// <summary>Allocates movable global memory for clipboard ownership transfer.</summary>
+    private const uint GmemMoveable = 0x0002;
 
     /// <inheritdoc />
     public void Clear()
@@ -24,7 +25,6 @@ public sealed class WindowsClipboard : IClipboardService
         try
         {
             EmptyClipboard();
-            _lastStoredText = null;
         }
         finally
         {
@@ -36,16 +36,13 @@ public sealed class WindowsClipboard : IClipboardService
     public bool ContainsData(string format)
     {
         ArgumentNullException.ThrowIfNull(format);
-        return _lastStoredText is not null || IsClipboardFormatAvailable(CfUnicodeText);
+        return IsClipboardFormatAvailable(CfUnicodeText);
     }
 
     /// <inheritdoc />
     public object? GetData(string format)
     {
         ArgumentNullException.ThrowIfNull(format);
-
-        if (_lastStoredText is not null)
-            return _lastStoredText;
 
         if (!OpenClipboard(IntPtr.Zero))
             return null;
@@ -115,7 +112,10 @@ public sealed class WindowsClipboard : IClipboardService
             GlobalUnlock(memory);
         }
 
-        if (!OpenClipboard(IntPtr.Zero))
+        // A non-null owner is required when EmptyClipboard precedes SetClipboardData.
+        IntPtr owner = GetActiveWindow();
+
+        if (owner == IntPtr.Zero || !OpenClipboard(owner))
         {
             GlobalFree(memory);
             return;
@@ -136,13 +136,17 @@ public sealed class WindowsClipboard : IClipboardService
             }
 
             // Ownership of the HGLOBAL is transferred to the system after SetClipboardData succeeds.
-            _lastStoredText = text;
         }
         finally
         {
             CloseClipboard();
         }
     }
+
+    /// <summary>Gets the active window on the calling UI thread.</summary>
+    /// <returns>The native window handle, or zero when no window is active.</returns>
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetActiveWindow();
 
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

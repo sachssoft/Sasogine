@@ -28,6 +28,8 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.
 * [Bug] **Controls**: Centered single-line text, selection, placeholder and caret together by default.
 * [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
+* [Bug] **Controls**: Preserve selected TextBox text on Cut when no clipboard service is registered.
+* [Bug] Read current Windows clipboard text instead of cached data and use the active window as the write owner.
 
 ## [0.15.0-alpha] - 2026-12-07
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.
