@@ -1,0 +1,52 @@
+# Control metadata generator
+
+The generator lives in `Sachssoft.Sasogine.Analyzers` and runs at compile time. It
+recognizes public Control subclasses, public properties backed by a
+`StyleProperty<T>` (including same-class forwarding getters), and explicit
+`ApplyStyle` switch keys and converter names. It does not modify control behavior.
+
+Use the optional `StylePropertyAttribute` on public style properties; it is
+recommended even though recognition does not require the attribute. Only supply
+additional information that cannot be inferred. Labels, descriptions and
+categories use English. The XML summary is the default description. Numeric
+hints are not runtime validation. Unrepresentable class fallback expressions are
+reported as unavailable, not guessed.
+
+```csharp
+/// <summary>Gets or sets the logical text spacing.</summary>
+[StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
+public float TextSpacing
+{
+    get => _styleTextSpacing.Value;
+    set => _styleTextSpacing.SetLocal(value);
+}
+```
+
+Tools can request `registry.Metadata` from an existing `UIRegistry` to initialize
+the built-in metadata lazily, then call `GetProperties(typeof(Switch))` to
+enumerate declared and inherited entries. `HasDefaultValue` distinguishes a known
+null fallback from an unknown fallback. The effective skin value must still be
+resolved from the active style chain; metadata is not the skin itself.
+
+For a custom control project, reference the existing analyzer as an analyzer:
+
+```xml
+<ProjectReference Include="path/to/Sachssoft.Sasogine.Analyzers.csproj"
+                  OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+```
+
+The generated entry point is
+`Sachssoft.Generated.<assembly_name>.ControlMetadataRegistration.Register(registry.Metadata)`,
+where punctuation in the assembly name becomes underscores. Call it when loading
+the custom metadata in the editor, not during normal game initialization. This
+avoids module initializers and does not allocate metadata per control. Games that
+never request metadata need not retain the registration path in a trimmed publish.
+Concrete public non-generic controls with public parameterless constructors have
+optional editor factories; abstract types only contribute metadata. Native AOT
+and trimming still require testing with the actual publishing configuration.
+
+Run the regression checks:
+
+```sh
+dotnet run --project Tests/ControlMetadataGenerator/ControlMetadataGenerator.Tests.csproj
+```

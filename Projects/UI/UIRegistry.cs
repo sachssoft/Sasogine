@@ -12,6 +12,9 @@ namespace Sachssoft.Engine.Controls;
 public sealed class UIRegistry
 {
     private readonly Dictionary<string, Func<Control>> _factories = new(StringComparer.Ordinal);
+
+    /// <summary>Stores metadata only when requested by an editor.</summary>
+    private ControlMetadataRegistry? _metadata;
     /// <summary>
     /// Creates the standard styles and all built-in control factories.
     /// </summary>
@@ -69,6 +72,24 @@ public sealed class UIRegistry
     /// Gets the exact-type property clipboard shared by inspectors using this registry.
     /// </summary>
     public Inspection.InspectorClipboard InspectorClipboard { get; } = new();
+    /// <summary>
+    /// Gets the lazily registered control metadata for editor tooling.
+    /// </summary>
+    public ControlMetadataRegistry Metadata
+    {
+        get
+        {
+            if (_metadata is null)
+            {
+                var metadata = new ControlMetadataRegistry();
+                global::Sachssoft.Generated.Sachssoft_Sasogine_Controls.ControlMetadataRegistration.Register(metadata);
+                _metadata = metadata;
+            }
+
+            return _metadata;
+        }
+    }
+
     /// <summary>
     /// Gets the number of control factories.
     /// </summary>

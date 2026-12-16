@@ -52,6 +52,16 @@ internal static class Program
                 return 0;
             }
 
+            Run("Generated control style metadata", () =>
+            {
+                var metadata = new UIRegistry().Metadata;
+                var properties = metadata.GetProperties(typeof(Switch)).ToDictionary(p => p.Name);
+                Check(properties.ContainsKey(nameof(Control.Padding)), "Forwarded base property metadata is missing.");
+                Check(properties[nameof(Switch.ThumbSize)].DefaultValue is float fallback && fallback == 24f,
+                    "The generated fallback is incorrect.");
+                Check(properties[nameof(Switch.ThumbSize)].Category == "Appearance", "The optional attribute was ignored.");
+                Check(metadata.Find(typeof(Switch))?.Factory?.Invoke() is Switch, "The generated factory is missing.");
+            });
             Run("Image alpha style and tint compatibility", () =>
             {
                 var image = new Image { StyleId = "StraightImage" };

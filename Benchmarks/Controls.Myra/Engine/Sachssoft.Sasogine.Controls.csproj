@@ -11,7 +11,8 @@
     <SasogineBuildConfiguration Condition="'$(SasogineBuildConfiguration)' == ''">Release</SasogineBuildConfiguration>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../../Projects/UI/*.cs;../../../Projects/UI/Styling/*.cs;../../../Projects/UI/Layouts/*.cs;../../../Projects/UI/Input/*.cs;../../../Projects/UI/Drawing/*.cs;../../../Projects/UI/Binding/*.cs" />
+    <ProjectReference Include="../../../Build/Sachssoft.Sasogine.Analyzers/Sachssoft.Sasogine.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <Compile Include="../../../Projects/UI/*.cs;../../../Projects/UI/Styling/*.cs;../../../Projects/UI/Brushes/*.cs;../../../Projects/UI/Inspection/*.cs;../../../Projects/UI/Layouts/*.cs;../../../Projects/UI/Input/*.cs;../../../Projects/UI/Drawing/*.cs;../../../Projects/UI/Binding/*.cs" />
     <Reference Include="Sachssoft.Sasogine"><HintPath>../../../Projects/Basic/bin/$(SasogineBuildConfiguration)/net10.0/Sachssoft.Sasogine.dll</HintPath></Reference>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.6" />
   </ItemGroup>

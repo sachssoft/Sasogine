@@ -8,4 +8,4 @@ Reine Layout-Container (`Panel`, `StackPanel`, `WrapPanel`, `Grid`, `Canvas`, `E
 
 Die Workspace besitzt ihre eigene Stylesammlung und automatische Standard-Factories. Der Kunde muss keine Registry anlegen. Normales `new Button()` oder ein eigenes `new MyControl()` braucht keine Factory. Nur für das Erstellen über einen Stringnamen wird optional `root.Registry.Register("MyControl", static () => new MyControl())` verwendet.
 
-Converter bleiben ausdrücklich registrierte, generisch typisierte Delegates. Es gibt keine Reflection und keine Property-Metadatenbank. Der Skin verwendet weiterhin den vorhandenen PNG-Atlas und XML-Dateien.
+Converter bleiben ausdrücklich registrierte, generisch typisierte Delegates. Es gibt keine Runtime-Reflection und keine Property-Metadatenbank für die tatsächliche Style-Anwendung. Entwicklungswerkzeuge können optional die vom Source Generator erzeugten Property-Metadaten über `UIRegistry.Metadata` abrufen. Der Skin verwendet weiterhin den vorhandenen PNG-Atlas und XML-Dateien.

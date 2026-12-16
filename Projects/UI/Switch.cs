@@ -81,6 +81,7 @@ public class Switch : ToggleButton
     private StyleProperty<Size2> _styleTrackSize = new(new Size2(52, 28));
     private static readonly PropertyChangedEventArgs TrackSizeArgs = new(nameof(TrackSize));
     /// <summary>Gets or sets the logical track size. Width must be at least its height; both dimensions must be positive.</summary>
+    [StyleProperty(Category = "Appearance", Unit = "px")]
     public Size2 TrackSize
     {
         get => _styleTrackSize.Value;
@@ -95,6 +96,7 @@ public class Switch : ToggleButton
     private StyleProperty<float> _styleThumbSize = new(24f);
     private static readonly PropertyChangedEventArgs ThumbSizeArgs = new(nameof(ThumbSize));
     /// <summary>Gets or sets the logical thumb diameter. It must be positive and fit inside the track.</summary>
+    [StyleProperty(Category = "Appearance", Step = 1, Unit = "px")]
     public float ThumbSize
     {
         get => _styleThumbSize.Value;
@@ -109,6 +111,7 @@ public class Switch : ToggleButton
     private StyleProperty<float> _styleTextSpacing = new(10f);
     private static readonly PropertyChangedEventArgs TextSpacingArgs = new(nameof(TextSpacing));
     /// <summary>Gets or sets the nonnegative logical gap between the track and optional content.</summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float TextSpacing
     {
         get => _styleTextSpacing.Value;
@@ -123,6 +126,7 @@ public class Switch : ToggleButton
     private StyleProperty<Color> _styleThumbColor = new(Color.White);
     private static readonly PropertyChangedEventArgs ThumbColorArgs = new(nameof(ThumbColor));
     /// <summary>Gets or sets the enabled thumb tint. DisabledTextColor is used when the switch is unavailable.</summary>
+    [StyleProperty(Category = "Appearance")]
     public Color ThumbColor
     {
         get => _styleThumbColor.Value;

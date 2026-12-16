@@ -11,3 +11,5 @@ SASLOC005 | Sasogine.Localization | Error | LocalizationGenerator
 SASLOC006 | Sasogine.Localization | Error | LocalizationGenerator
 SASLOC007 | Sasogine.Localization | Error | LocalizationGenerator
 SASLOC008 | Sasogine.Localization | Error | LocalizationGenerator
+SASCTRL001 | Sasogine.Controls | Error | ControlMetadataGenerator
+SASCTRL002 | Sasogine.Controls | Error | ControlMetadataGenerator

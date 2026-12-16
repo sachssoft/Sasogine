@@ -189,6 +189,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets tooltip text on any control, including scroll viewers.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public string ToolTip
     {
         get => ConfigToolTip;
@@ -207,6 +208,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective IsVisible value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public bool IsVisible
     {
         get => ConfigIsVisible;
@@ -216,6 +218,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective IsEnabled value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Behavior")]
     public virtual bool IsEnabled
     {
         get => ConfigIsEnabled;
@@ -225,6 +228,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective IsHitTestVisible value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public bool IsHitTestVisible
     {
         get => ConfigIsHitTestVisible;
@@ -234,6 +238,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective IsFocusable value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public bool IsFocusable
     {
         get => ConfigIsFocusable;
@@ -243,6 +248,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective ZIndex value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout")]
     public int ZIndex
     {
         get => ConfigZIndex;
@@ -252,6 +258,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective TabIndex value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public int TabIndex
     {
         get => ConfigTabIndex;
@@ -261,6 +268,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective Width value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float? Width
     {
         get => ConfigWidth;
@@ -270,6 +278,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective Height value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float? Height
     {
         get => ConfigHeight;
@@ -279,6 +288,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective Margin value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout", Unit = "px")]
     public Insets2 Margin
     {
         get => ConfigMargin;
@@ -288,6 +298,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective Padding value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout", Unit = "px")]
     public Insets2 Padding
     {
         get => ConfigPadding;
@@ -297,6 +308,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective HorizontalAlignment value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout")]
     public LayoutAlignment HorizontalAlignment
     {
         get => ConfigHorizontalAlignment;
@@ -306,6 +318,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective VerticalAlignment value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Layout")]
     public LayoutAlignment VerticalAlignment
     {
         get => ConfigVerticalAlignment;
@@ -315,6 +328,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective Opacity value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Appearance", Min = 0, Max = 1, Step = 0.01, Format = "P0")]
     public float Opacity
     {
         get => ConfigOpacity;
@@ -324,6 +338,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective Background value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public Color Background
     {
         get => ConfigBackground;
@@ -333,6 +348,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective BorderColor value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public Color BorderColor
     {
         get => ConfigBorderColor;
@@ -342,6 +358,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the effective BorderThickness value or sets a local override.
     /// </summary>
+    [StyleProperty(Category = "Appearance", Min = 0, Step = 1, Unit = "px")]
     public float BorderThickness
     {
         get => ConfigBorderThickness;
@@ -479,6 +496,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the minimum logical width.
     /// </summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float MinWidth
     {
         get => ConfigMinWidth;
@@ -488,6 +506,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the minimum logical height.
     /// </summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float MinHeight
     {
         get => ConfigMinHeight;
@@ -718,6 +737,7 @@ public abstract class Control : Element
     public IFont? EffectiveFont => _resolvedFont;
 
     /// <summary>Gets or sets the text rendering mode. Null inherits from the logical parent, overlay owner or workspace.</summary>
+    [StyleProperty(Category = "Typography")]
     public FontRenderingMode? FontRenderingMode
     {
         get => _styleFontRenderingMode.Value;
@@ -739,6 +759,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the requested family name; null inherits from the parent.
     /// </summary>
+    [StyleProperty(Category = "Typography")]
     public string? FontName
     {
         get => _styleFontName.Value;
@@ -755,6 +776,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the logical font size; null inherits from the parent or default font.
     /// </summary>
+    [StyleProperty(Category = "Typography", Min = 1, Step = 1, Unit = "px")]
     public int? FontSize
     {
         get => _styleFontSize.Value;
@@ -771,6 +793,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the requested engine weight; null inherits from the parent.
     /// </summary>
+    [StyleProperty(Category = "Typography")]
     public FontWeight? FontWeight
     {
         get => _styleFontWeight.Value;
@@ -787,6 +810,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the requested engine style; null inherits from the parent.
     /// </summary>
+    [StyleProperty(Category = "Typography")]
     public FontStyle? FontStyle
     {
         get => _styleFontStyle.Value;
@@ -839,6 +863,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets TextColor; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Typography")]
     public Color TextColor
     {
         get => ConfigTextColor;
@@ -861,6 +886,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets HoverBackground; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public Color HoverBackground
     {
         get => ConfigHoverBackground;
@@ -883,6 +909,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets PressedBackground; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public Color PressedBackground
     {
         get => ConfigPressedBackground;
@@ -905,6 +932,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets DisabledBackground; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public Color DisabledBackground
     {
         get => ConfigDisabledBackground;
@@ -927,6 +955,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets FocusColor; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Appearance")]
     public Color FocusColor
     {
         get => ConfigFocusColor;
@@ -975,6 +1004,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets DisabledTextColor; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Typography")]
     public Color DisabledTextColor
     {
         get => ConfigDisabledTextColor;
@@ -1024,6 +1054,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the delay, in seconds, before a tooltip appears.
     /// </summary>
+    [StyleProperty(Category = "Interaction", Unit = "s")]
     public float ToolTipDelay
     {
         get => ConfigToolTipDelay;
@@ -1046,6 +1077,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the duration, in seconds, for which a tooltip remains visible.
     /// </summary>
+    [StyleProperty(Category = "Interaction", Unit = "s")]
     public float ToolTipDuration
     {
         get => ConfigToolTipDuration;
@@ -1068,6 +1100,7 @@ public abstract class Control : Element
     /// <summary>
     /// Gets or sets the maximum width of the tooltip.
     /// </summary>
+    [StyleProperty(Category = "Interaction", Unit = "px")]
     public float ToolTipMaxWidth
     {
         get => ConfigToolTipMaxWidth;

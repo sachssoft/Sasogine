@@ -1,0 +1,74 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Sachssoft.Engine.Controls;
+using Sachssoft.Engine.Controls.Styling;
+using Sachssoft.Sasogine.Analyzers;
+
+var registry = new UIRegistry().Metadata;
+var properties = registry.GetProperties(typeof(Switch)).ToDictionary(p => p.Name);
+Require(properties.ContainsKey(nameof(Control.Padding)), "Forwarded inherited property was not generated.");
+Require(properties.ContainsKey(nameof(Control.FontSize)), "Inherited font property was not generated.");
+Require(properties[nameof(Switch.ThumbSize)].DefaultValue is float size && size == 24f, "Wrong thumb fallback.");
+Require(properties[nameof(Switch.ThumbSize)].Converter == "Single", "Wrong persisted converter.");
+Require(properties[nameof(Switch.ThumbSize)].Category == "Appearance", "Explicit category was lost.");
+Require(properties[nameof(Switch.ThumbColor)].HasDefaultValue, "Known color fallback was not generated.");
+Require(properties[nameof(Control.Width)].IsNullable, "Nullable style value was not detected.");
+Require(registry.Find(typeof(Switch))?.Factory?.Invoke() is Switch, "Concrete factory was not generated.");
+Require(registry.Find(typeof(Control))?.Factory is null, "Root control should not have a factory.");
+
+var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+    .Concat(new[] { typeof(Control).Assembly.Location, typeof(Sachssoft.Engine.Size2).Assembly.Location,
+        typeof(Microsoft.Xna.Framework.Color).Assembly.Location })
+    .Distinct(StringComparer.OrdinalIgnoreCase).Select(path => MetadataReference.CreateFromFile(path));
+const string source = """
+using Sachssoft.Engine.Controls;
+using Sachssoft.Engine.Controls.Styling;
+public class CustomControl : Control
+{
+    private StyleProperty<float> _size = new(0f);
+    internal float ConfigSize => _size.Value;
+    /// <summary>Gets the custom size.</summary>
+    [StyleProperty(Min = 0, Max = 100, Step = 0.5, Category = "Layout", DefaultValue = 0f)]
+    public float CustomSize
+    {
+        get => ConfigSize;
+        set => _size.SetLocal(value);
+    }
+    public override void ApplyStyle(Style style)
+    {
+        base.ApplyStyle(style);
+        foreach (var entry in style.Values)
+        {
+            switch (entry.Key)
+            {
+                case nameof(CustomSize):
+                    _size.Apply(Converters.Convert<float>("Single", entry.Value));
+                    break;
+            }
+        }
+    }
+}
+""";
+var compilation = CSharpCompilation.Create("Custom.Metadata", new[] { CSharpSyntaxTree.ParseText(source) }, references,
+    new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+var driver = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourceGenerator()).RunGeneratorsAndUpdateCompilation(compilation,
+    out var output, out var diagnostics);
+Require(!diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error), string.Join(Environment.NewLine, diagnostics));
+Require(!output.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error), string.Join(Environment.NewLine, output.GetDiagnostics()));
+string generated = driver.GetRunResult().GeneratedTrees.Single().ToString();
+Require(generated.Contains("Custom.Metadata".Replace('.', '_')) && generated.Contains("Min = 0d") &&
+    generated.Contains("HasDefaultValue = true") && generated.Contains("Custom Size"), "Custom generated metadata is incomplete.");
+var invalid = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(CSharpSyntaxTree.ParseText(source.Replace("Max = 100", "Max = -1")));
+var invalidRun = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourceGenerator()).RunGenerators(invalid).GetRunResult();
+Require(invalidRun.Diagnostics.Any(d => d.Id == "SASCTRL002"), "Invalid bounds did not report a diagnostic.");
+var withoutAttribute = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(CSharpSyntaxTree.ParseText(
+    source.Replace("[StyleProperty(Min = 0, Max = 100, Step = 0.5, Category = \"Layout\", DefaultValue = 0f)]", "")));
+var optionalRun = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourceGenerator()).RunGenerators(withoutAttribute).GetRunResult();
+Require(optionalRun.GeneratedTrees.Single().ToString().Contains("CustomSize"), "Optional attribute was incorrectly required.");
+Console.WriteLine($"Control metadata checks passed: {registry.Entries.Count()} controls, {registry.Entries.Sum(c => c.Properties.Count)} declared properties.");
+
+static void Require(bool condition, string message)
+{
+    if (!condition)
+        throw new InvalidOperationException(message);
+}

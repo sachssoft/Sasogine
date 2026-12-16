@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Added optional StyleProperty metadata attributes and compile-time style metadata registration for editor tools, with lazy registry initialization.
 * [Feature] **Controls**: Added typed skin resource references and migrated the five built-in skins and their generator.
 * [Feature] **Controls**: Enabled named brushes as skin style part states alongside texture region references.
 * [Feature] **Controls**: Added named brush registries and skin XML definitions with named and inline texture regions.

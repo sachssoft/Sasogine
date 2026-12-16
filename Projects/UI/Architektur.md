@@ -6,7 +6,7 @@ Die Controls verwenden keine separaten Konfigurationsobjekte mehr. Ein Control w
 
 - `Element` implementiert `INotifyPropertyChanged` und `SetNotify` mit wiederverwendeten `PropertyChangedEventArgs`.
 - `Control` ergänzt Layout, Fokus, Eingabe, Zeichnen und zentrale Styles. Alle konkreten Controls erben davon.
-- `StyleProperty<T>` speichert den effektiven Wert und den zuletzt übernommenen Stylewert. Getter lesen nur ein Feld. Keine Property-Metadatenbank und keine Dictionaries pro Control.
+- `StyleProperty<T>` speichert den effektiven Wert und den zuletzt übernommenen Stylewert. Getter lesen nur ein Feld. Keine Property-Metadatenbank im Render-/Style-Laufzeitpfad und keine Dictionaries pro Control. Die optionale, generierte Typmetadatenregistrierung für Entwicklungswerkzeuge wird erst auf Anfrage initialisiert.
 - `ButtonBase` enthält Aktivierung und Commands; Button, ToggleButton und RepeatButton bauen darauf auf.
 - `TextBlock` ist die Textdarstellung mit Umbruch/Ausrichtung. `Label` ist eine einfache Spezialisierung.
 - `Workspace` besitzt Eingaberouting, Fokus, Bindings und eine automatisch initialisierte Factory-/Style-Sammlung.
