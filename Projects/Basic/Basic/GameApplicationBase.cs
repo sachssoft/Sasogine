@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Assets;
+using Sachssoft.Engine.Graphics.Text;
 using Sachssoft.Engine.Diagnostics;
 using Sachssoft.Engine.Diagnostics.Internal;
 using Sachssoft.Engine.Resources;
@@ -85,6 +86,13 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// </summary>
     protected GameConfiguration Configuration { get; }
 
+    /// <summary>Gets the text rendering mode selected during application configuration.</summary>
+    public FontRenderingMode FontRenderingMode
+    {
+        get;
+        private set;
+    }
+
     /// <summary>
     /// Gets the application context.
     /// </summary>
@@ -162,6 +170,13 @@ public abstract class GameApplicationBase : Game, IServiceProvider
             IsMouseVisible = true;
 
             ConfigureApplication(configuration);
+
+            if (configuration.FontRenderingMode is not (Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Pixel or
+                Sachssoft.Engine.Graphics.Text.FontRenderingMode.Smooth or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Precise))
+                throw new ArgumentOutOfRangeException(nameof(configuration.FontRenderingMode));
+
+            FontRenderingMode = configuration.FontRenderingMode;
+
             if (configuration.Scenes is not null && configuration.StartScene is not null)
                 throw new GameException("Configure either Scenes or StartScene, not both.");
             if (configuration.Activator is not null && configuration.Registry is not null)

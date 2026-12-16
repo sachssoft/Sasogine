@@ -15,9 +15,10 @@ namespace Sachssoft.Engine.Controls.Drawing;
 /// <param name="Texture6">The optional seventh texture.</param>
 /// <param name="Texture7">The optional eighth texture.</param>
 /// <param name="AlphaMode">The source alpha representation shared by the run.</param>
+/// <param name="SamplerOverride">The optional glyph-specific sampler shared by all textures in the run.</param>
 internal readonly record struct ControlTextureRun(int StartIndex, int IndexCount,
     Texture2D? Texture0, Texture2D? Texture1, Texture2D? Texture2, Texture2D? Texture3,
-    Texture2D? Texture4, Texture2D? Texture5, Texture2D? Texture6, Texture2D? Texture7, TextureAlphaMode AlphaMode)
+    Texture2D? Texture4, Texture2D? Texture5, Texture2D? Texture6, Texture2D? Texture7, TextureAlphaMode AlphaMode, SamplerState? SamplerOverride = null)
 {
     /// <summary>Returns the caller-owned texture assigned to a texture slot.</summary>
     /// <param name="slot">The texture slot index from zero to seven.</param>

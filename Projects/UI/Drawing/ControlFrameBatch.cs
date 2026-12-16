@@ -98,6 +98,13 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     /// <summary>Resolves optional sampler overrides for individual textures in the native batch.</summary>
     internal Func<Texture2D, SamplerState?>? TextureSamplerSelector { get; set; }
 
+    /// <summary>Gets or sets a sampler override scoped to the current glyph submission only.</summary>
+    internal SamplerState? GlyphSamplerOverride
+    {
+        get;
+        set;
+    }
+
     /// <summary>
     /// Gets draw calls issued by this batch during the current or most recently completed frame.
     /// </summary>
@@ -199,7 +206,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
 
     /// <inheritdoc/>
     public void DrawQuad(Texture2D texture, ref VertexPositionColorTexture topLeft, ref VertexPositionColorTexture topRight, ref VertexPositionColorTexture bottomLeft, ref VertexPositionColorTexture bottomRight)
-        => DrawQuad(texture, ref topLeft, ref topRight, ref bottomLeft, ref bottomRight, TextureAlphaMode.Premultiplied);
+        => DrawQuad(texture, ref topLeft, ref topRight, ref bottomLeft, ref bottomRight, TextureAlphaMode.Premultiplied, GlyphSamplerOverride);
 
     /// <summary>Buffers clipped geometry without merging incompatible alpha representations.</summary>
     /// <param name="texture">The borrowed texture.</param>
@@ -208,8 +215,9 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     /// <param name="bottomLeft">The bottom-left vertex.</param>
     /// <param name="bottomRight">The bottom-right vertex.</param>
     /// <param name="alphaMode">The source alpha representation.</param>
+    /// <param name="samplerOverride">The glyph-specific sampler, or null for ordinary texture sampling.</param>
     private void DrawQuad(Texture2D texture, ref VertexPositionColorTexture topLeft, ref VertexPositionColorTexture topRight, ref VertexPositionColorTexture bottomLeft, ref VertexPositionColorTexture bottomRight,
-        TextureAlphaMode alphaMode)
+        TextureAlphaMode alphaMode, SamplerState? samplerOverride = null)
     {
         EnsureActive();
         ArgumentNullException.ThrowIfNull(texture);
@@ -236,7 +244,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             && ControlBatchGeometry.Contains(c.Position, planes) && ControlBatchGeometry.Contains(d.Position, planes);
         if (_clipPlaneCount > 0 && (!insidePlanes || x < _clip.Left || right > _clip.Right || y < _clip.Top || bottom > _clip.Bottom))
         {
-            if (DrawPlaneClipped(texture, a, b, c, d, planes, Control.Intersect(bounds, _clip), alphaMode)) QuadCount++;
+            if (DrawPlaneClipped(texture, a, b, c, d, planes, Control.Intersect(bounds, _clip), alphaMode, samplerOverride)) QuadCount++;
             return;
         }
         Reserve(14, 30, 2);
@@ -266,7 +274,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             bounds = Control.Intersect(bounds, _clip);
         }
 
-        int group = FindGroup(texture, bounds, alphaMode);
+        int group = FindGroup(texture, bounds, alphaMode, samplerOverride);
         int item = _itemCount++;
         _items[item] = new ControlBatchItem
         {
@@ -293,9 +301,10 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     /// <param name="planes">The inward clipping planes.</param>
     /// <param name="bounds">The conservative clipped bounds.</param>
     /// <param name="alphaMode">The source alpha representation.</param>
+    /// <param name="samplerOverride">The optional glyph-specific sampler.</param>
     /// <returns>Whether any triangles were appended.</returns>
     private bool DrawPlaneClipped(Texture2D texture, VertexPositionColorTexture a, VertexPositionColorTexture b,
-        VertexPositionColorTexture c, VertexPositionColorTexture d, ReadOnlySpan<Vector3> planes, Bounds2 bounds, TextureAlphaMode alphaMode)
+        VertexPositionColorTexture c, VertexPositionColorTexture d, ReadOnlySpan<Vector3> planes, Bounds2 bounds, TextureAlphaMode alphaMode, SamplerState? samplerOverride)
     {
         Span<VertexPositionColorTexture> clipped = stackalloc VertexPositionColorTexture[planes.Length + 12];
         bool added = false;
@@ -309,7 +318,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 int vertex = _vertexCount, start = _indexCount;
                 _vertices[_vertexCount++] = clipped[0]; _vertices[_vertexCount++] = clipped[index]; _vertices[_vertexCount++] = clipped[index + 1];
                 Index(vertex); Index(vertex + 1); Index(vertex + 2);
-                int group = FindGroup(texture, bounds, alphaMode), item = _itemCount++;
+                int group = FindGroup(texture, bounds, alphaMode, samplerOverride), item = _itemCount++;
                 _items[item] = new ControlBatchItem { Start = start, Count = 3, Next = -1 };
                 ref var g = ref _groups[group];
                 if (g.Last < 0) g.First = item; else _items[g.Last].Next = item;
@@ -401,15 +410,16 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     /// <param name="texture">The borrowed source texture.</param>
     /// <param name="bounds">The conservative geometry bounds.</param>
     /// <param name="alphaMode">The source alpha representation.</param>
+    /// <param name="samplerOverride">The optional glyph-specific sampler.</param>
     /// <returns>The selected group index.</returns>
-    private int FindGroup(Texture2D texture, Bounds2 bounds, TextureAlphaMode alphaMode)
+    private int FindGroup(Texture2D texture, Bounds2 bounds, TextureAlphaMode alphaMode, SamplerState? samplerOverride)
     {
         // Conservative union bounds can reject a safe merge, but cannot permit an unsafe one.
         int first = Math.Max(0, _groupCount - 32);
         for (int i = _groupCount - 1; i >= first; i--)
         {
             ref var g = ref _groups[i];
-            if (ReferenceEquals(g.Texture, texture) && g.AlphaMode == alphaMode)
+            if (ReferenceEquals(g.Texture, texture) && g.AlphaMode == alphaMode && ReferenceEquals(g.SamplerOverride, samplerOverride))
                 return i;
             if (ControlBatchGeometry.Overlaps(g.Bounds, bounds))
                 break;
@@ -420,6 +430,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
         {
             Texture = texture,
             AlphaMode = alphaMode,
+            SamplerOverride = samplerOverride,
             Bounds = bounds,
             First = -1,
             Last = -1
@@ -472,8 +483,8 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 _effect!.Texture = g.Texture;
                 _effect.CurrentTechnique.Passes[0].Apply();
                 GraphicsDevice.BlendState = g.AlphaMode == TextureAlphaMode.Straight ? _straightAlphaBlend : BlendState.AlphaBlend;
-                if (TextureSamplerSelector is { } selector && g.Texture is { } texture)
-                    GraphicsDevice.SamplerStates[0] = selector(texture) ?? SamplerState.PointClamp;
+                GraphicsDevice.SamplerStates[0] = g.SamplerOverride ??
+                    (g.Texture is { } texture ? TextureSamplerSelector?.Invoke(texture) : null) ?? SamplerState.PointClamp;
                 GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, g.StartIndex, g.IndexCount / 3);
                 DrawCalls++;
             }
@@ -500,16 +511,18 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
         }
         int used = 0, startIndex = 0;
         TextureAlphaMode alphaMode = _groups[0].AlphaMode;
+        SamplerState? samplerOverride = _groups[0].SamplerOverride;
         for (int i = 0; i < _groupCount; i++)
         {
             ref var group = ref _groups[i];
-            if (group.AlphaMode != alphaMode)
+            if (group.AlphaMode != alphaMode || !ReferenceEquals(group.SamplerOverride, samplerOverride))
             {
-                AddTextureRun(startIndex, group.StartIndex - startIndex, alphaMode);
+                AddTextureRun(startIndex, group.StartIndex - startIndex, alphaMode, samplerOverride);
                 Array.Clear(_slots);
                 used = 0;
                 startIndex = group.StartIndex;
                 alphaMode = group.AlphaMode;
+                samplerOverride = group.SamplerOverride;
             }
 
             int slot = 0;
@@ -518,7 +531,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
                 slot++;
             if (slot == 8)
             {
-                AddTextureRun(startIndex, group.StartIndex - startIndex, alphaMode);
+                AddTextureRun(startIndex, group.StartIndex - startIndex, alphaMode, samplerOverride);
                 Array.Clear(_slots);
                 used = slot = 0;
                 startIndex = group.StartIndex;
@@ -528,7 +541,7 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             for (int n = group.StartIndex; n < endIndex; n++)
                 _textureVertices![(ushort)_orderedIndices[n]].TextureSlot = slot;
         }
-        AddTextureRun(startIndex, indexCount - startIndex, alphaMode);
+        AddTextureRun(startIndex, indexCount - startIndex, alphaMode, samplerOverride);
         Array.Clear(_slots);
     }
 
@@ -536,8 +549,9 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
     /// <param name="start">The first index.</param>
     /// <param name="count">The number of indices.</param>
     /// <param name="alphaMode">The shared source alpha representation.</param>
-    private void AddTextureRun(int start, int count, TextureAlphaMode alphaMode) => _runs.Add(new ControlTextureRun(start, count,
-        _slots[0], _slots[1], _slots[2], _slots[3], _slots[4], _slots[5], _slots[6], _slots[7], alphaMode));
+    /// <param name="samplerOverride">The optional glyph-specific sampler shared by the run.</param>
+    private void AddTextureRun(int start, int count, TextureAlphaMode alphaMode, SamplerState? samplerOverride) => _runs.Add(new ControlTextureRun(start, count,
+        _slots[0], _slots[1], _slots[2], _slots[3], _slots[4], _slots[5], _slots[6], _slots[7], alphaMode, samplerOverride));
 
     private void DrawTextureRuns()
     {
@@ -552,14 +566,11 @@ public sealed class ControlFrameBatch : IFontGlyphSink, IDisposable
             {
                 _textureEffect!.Apply(run);
                 GraphicsDevice.BlendState = run.AlphaMode == TextureAlphaMode.Straight ? _straightAlphaBlend : BlendState.AlphaBlend;
-                if (TextureSamplerSelector is { } selector)
+                for (int slot = 0; slot < 8; slot++)
                 {
-                    for (int slot = 0; slot < 8; slot++)
-                    {
-                        // The effect binds Texture0 to unused slots. Keep every binding of the same texture consistent.
-                        if ((run.GetTexture(slot) ?? run.Texture0) is { } texture)
-                            GraphicsDevice.SamplerStates[slot] = selector(texture) ?? SamplerState.LinearClamp;
-                    }
+                    // The effect binds Texture0 to unused slots. Keep every binding of the same texture consistent.
+                    if ((run.GetTexture(slot) ?? run.Texture0) is { } texture)
+                        GraphicsDevice.SamplerStates[slot] = run.SamplerOverride ?? TextureSamplerSelector?.Invoke(texture) ?? SamplerState.LinearClamp;
                 }
                 GraphicsDevice.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, run.StartIndex, run.IndexCount / 3);
                 DrawCalls++;

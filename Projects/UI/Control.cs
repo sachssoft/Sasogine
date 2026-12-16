@@ -25,6 +25,9 @@ public abstract class Control : Element
     private static readonly System.ComponentModel.PropertyChangedEventArgs FocusedArgs = new(nameof(IsFocused));
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontChangedArgs = new(nameof(Font));
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontNameChangedArgs = new(nameof(FontName));
+    /// <summary>Identifies changes to the local or styled font rendering mode.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs FontRenderingModeChangedArgs = new(nameof(FontRenderingMode));
+
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontSizeChangedArgs = new(nameof(FontSize));
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontStyleChangedArgs = new(nameof(FontStyle));
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontWeightChangedArgs = new(nameof(FontWeight));
@@ -126,6 +129,9 @@ public abstract class Control : Element
 
     private StyleProperty<float?> _styleHeight = new(null);
     private StyleProperty<float?> _styleWidth = new(null);
+
+    /// <summary>Stores the styled and optional local rendering mode.</summary>
+    private StyleProperty<FontRenderingMode?> _styleFontRenderingMode = new(null);
 
     private StyleProperty<FontStyle?> _styleFontStyle = new(null);
 
@@ -711,6 +717,25 @@ public abstract class Control : Element
     /// </summary>
     public IFont? EffectiveFont => _resolvedFont;
 
+    /// <summary>Gets or sets the text rendering mode. Null inherits from the logical parent, overlay owner or workspace.</summary>
+    public FontRenderingMode? FontRenderingMode
+    {
+        get => _styleFontRenderingMode.Value;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (value is not (null or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Pixel or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Smooth or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Precise))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (_styleFontRenderingMode.SetLocal(value))
+                NotifyPropertyChanged(FontRenderingModeChangedArgs);
+        }
+    }
+
+    /// <summary>Gets the rendering mode resolved during the last font preparation.</summary>
+    public FontRenderingMode EffectiveFontRenderingMode => _fontRequest.RenderingMode ?? Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default;
+
     /// <summary>
     /// Gets or sets the requested family name; null inherits from the parent.
     /// </summary>
@@ -1086,7 +1111,7 @@ public abstract class Control : Element
     {
         if (notification.PropertyName == nameof(DataContext))
             return;
-        if (notification.PropertyName is nameof(Font) or nameof(FontName) or nameof(FontSize) or nameof(FontWeight) or nameof(FontStyle))
+        if (notification.PropertyName is nameof(Font) or nameof(FontName) or nameof(FontSize) or nameof(FontWeight) or nameof(FontStyle) or nameof(FontRenderingMode))
         {
             Workspace?.InvalidateFontInheritance();
             InvalidateLayoutCore(measure: true, prepareAll: true);
@@ -1722,16 +1747,22 @@ public abstract class Control : Element
 
         IFont? configuredFont = Font;
         ControlFontRequest inherited = default;
-        if (configuredFont is null && (Parent ?? workspace?.FontParent(this)) is { } parent)
+        Control? parent = Parent ?? workspace?.FontParent(this);
+
+        if (parent is not null)
         {
             parent.EnsureFont(fallback);
-            inherited = parent._fontRequest;
+
+            if (configuredFont is null)
+                inherited = parent._fontRequest;
         }
 
+        FontRenderingMode mode = _styleFontRenderingMode.Value ?? parent?._fontRequest.RenderingMode ??
+            workspace?.EffectiveFontRenderingMode ?? fallback.RenderingMode;
         var request = configuredFont is not null && _styleFont.HasLocalValue
-            ? new ControlFontRequest(null, null, null, null, configuredFont)
+            ? new ControlFontRequest(null, null, null, null, configuredFont, mode)
             : new ControlFontRequest(_styleFontName.Value ?? inherited.Name, _styleFontSize.Value ?? inherited.Size,
-                _styleFontWeight.Value ?? inherited.Weight, _styleFontStyle.Value ?? inherited.Style, configuredFont ?? inherited.Source);
+                _styleFontWeight.Value ?? inherited.Weight, _styleFontStyle.Value ?? inherited.Style, configuredFont ?? inherited.Source, mode);
         if (current && _fontRequest == request)
         {
             _resolvedFontInheritanceRevision = inheritanceRevision;
@@ -1739,7 +1770,7 @@ public abstract class Control : Element
         }
         IFont font;
         if (!request.HasDescriptor)
-            font = request.Source ?? fallback;
+            font = (request.Source ?? fallback).WithRenderingMode(mode);
         else if (workspace is not null)
             font = workspace.ResolveFont(request, fallback);
         else
@@ -1866,6 +1897,10 @@ public abstract class Control : Element
                     if (_styleFontName.Apply(Converters.Convert<string?>("NullableFontName", entry.Value)))
                         NotifyPropertyChanged(FontNameChangedArgs);
                     break;
+                case nameof(FontRenderingMode):
+                    if (_styleFontRenderingMode.Apply(Converters.Convert<FontRenderingMode?>("NullableFontRenderingMode", entry.Value)))
+                        NotifyPropertyChanged(FontRenderingModeChangedArgs);
+                    break;
                 case nameof(FontSize):
                     if (_styleFontSize.Apply(Converters.Convert<int?>("NullableFontSize", entry.Value)))
                         NotifyPropertyChanged(FontSizeChangedArgs);
@@ -1985,6 +2020,8 @@ public abstract class Control : Element
                 return _styleBorderThickness.HasLocalValue;
             case nameof(FontName):
                 return _styleFontName.HasLocalValue;
+            case nameof(FontRenderingMode):
+                return _styleFontRenderingMode.HasLocalValue;
             case nameof(FontSize):
                 return _styleFontSize.HasLocalValue;
             case nameof(FontWeight):
@@ -2098,6 +2135,10 @@ public abstract class Control : Element
             case nameof(FontName):
                 if (_styleFontName.ClearLocal())
                     NotifyPropertyChanged(FontNameChangedArgs);
+                return;
+            case nameof(FontRenderingMode):
+                if (_styleFontRenderingMode.ClearLocal())
+                    NotifyPropertyChanged(FontRenderingModeChangedArgs);
                 return;
             case nameof(FontSize):
                 if (_styleFontSize.ClearLocal())
@@ -2216,6 +2257,8 @@ public abstract class Control : Element
             NotifyPropertyChanged(BorderThicknessChangedArgs);
         if (_styleFontName.BeginStyle(null))
             NotifyPropertyChanged(FontNameChangedArgs);
+        if (_styleFontRenderingMode.BeginStyle(null))
+            NotifyPropertyChanged(FontRenderingModeChangedArgs);
         if (_styleFontSize.BeginStyle(null))
             NotifyPropertyChanged(FontSizeChangedArgs);
         if (_styleFontWeight.BeginStyle(null))
@@ -2298,6 +2341,8 @@ public abstract class Control : Element
             NotifyPropertyChanged(BorderThicknessChangedArgs);
         if (_styleFontName.CommitStyle())
             NotifyPropertyChanged(FontNameChangedArgs);
+        if (_styleFontRenderingMode.CommitStyle())
+            NotifyPropertyChanged(FontRenderingModeChangedArgs);
         if (_styleFontSize.CommitStyle())
             NotifyPropertyChanged(FontSizeChangedArgs);
         if (_styleFontWeight.CommitStyle())

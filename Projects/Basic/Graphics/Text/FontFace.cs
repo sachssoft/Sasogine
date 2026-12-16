@@ -13,7 +13,7 @@ namespace Sachssoft.Engine.Graphics.Text
     public sealed class FontFace
     {
         private readonly byte[] _data;
-        private System.Collections.Concurrent.ConcurrentDictionary<float, IFont>? _fonts;
+        private System.Collections.Concurrent.ConcurrentDictionary<(float Size, FontRenderingMode Mode), IFont>? _fonts;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="FontFace"/> class.
@@ -75,12 +75,23 @@ namespace Sachssoft.Engine.Graphics.Text
         /// <param name="size">The positive logical font size.</param>
         /// <returns>A font whose glyph textures are owned by the drawing device.</returns>
         /// <exception cref="ArgumentOutOfRangeException"><paramref name="size"/> is nonpositive or nonfinite.</exception>
-        public IFont GetFont(float size)
+        public IFont GetFont(float size) => GetFont(size, FontRenderingMode.Default);
+
+        /// <summary>Gets a cached dynamic font with the requested logical size and rendering mode.</summary>
+        /// <param name="size">The positive logical font size.</param>
+        /// <param name="mode">The requested rendering mode.</param>
+        /// <returns>The borrowed font variant with matching measurement and drawing metrics.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">The size or mode is invalid.</exception>
+        public IFont GetFont(float size, FontRenderingMode mode)
         {
             if (!float.IsFinite(size) || size <= 0)
                 throw new ArgumentOutOfRangeException(nameof(size));
+
+            if (mode is not (FontRenderingMode.Default or FontRenderingMode.Pixel or FontRenderingMode.Smooth or FontRenderingMode.Precise))
+                throw new ArgumentOutOfRangeException(nameof(mode));
+
             var fonts = System.Threading.LazyInitializer.EnsureInitialized(ref _fonts);
-            return fonts.GetOrAdd(size, static (value, face) => new FontStashFont(face, value), this);
+            return fonts.GetOrAdd((size, mode), static (key, face) => new FontStashFont(face, key.Size, key.Mode), this);
         }
     }
 }

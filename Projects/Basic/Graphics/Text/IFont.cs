@@ -13,6 +13,14 @@ public interface IFont
     /// <summary>Gets the logical size, or zero when the source has no scalable size.</summary>
     float Size => 0;
 
+    /// <summary>Gets the rendering mode of this font instance.</summary>
+    FontRenderingMode RenderingMode => FontRenderingMode.Default;
+
+    /// <summary>Returns a font variant for the requested rendering mode when supported by the font backend.</summary>
+    /// <param name="mode">The requested font rendering mode.</param>
+    /// <returns>A borrowed font variant, or this instance when the backend cannot change rasterization.</returns>
+    IFont WithRenderingMode(FontRenderingMode mode) => this;
+
     /// <summary>Measures unwrapped text in logical units.</summary>
     /// <param name="text">The text to measure.</param>
     /// <returns>The logical size of the text.</returns>

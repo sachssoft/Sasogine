@@ -256,6 +256,13 @@ public sealed class Style
         set => this["FontStyle"] = ShorthandConverters.Format("NullableFontStyle", value);
     }
 
+    /// <summary>Gets or sets the text rendering mode; null inherits from the logical parent or workspace.</summary>
+    public FontRenderingMode? FontRenderingMode
+    {
+        get => _values.TryGetValue(nameof(FontRenderingMode), out string? text) ? ShorthandConverters.Convert<FontRenderingMode?>("NullableFontRenderingMode", text) : null;
+        set => this[nameof(FontRenderingMode)] = ShorthandConverters.Format("NullableFontRenderingMode", value);
+    }
+
     private readonly Dictionary<string, string> _values = new(StringComparer.Ordinal);
     private readonly ReadOnlyDictionary<string, string> _view;
     private string? _basedOn;

@@ -1,4 +1,5 @@
 using Sachssoft.Engine.Assets;
+using Sachssoft.Engine.Graphics.Text;
 using Sachssoft.Engine.Resources;
 using Sachssoft.Engine.Resources.Localization;
 using Sachssoft.Engine.Scenes;
@@ -14,6 +15,13 @@ public sealed class ApplicationConfiguration
 
     /// <summary>Gets the service manager used to register services before runtime initialization.</summary>
     public GameServiceManager Services { get; }
+    /// <summary>Gets or sets the default text rendering mode for workspaces initialized by the application.</summary>
+    public FontRenderingMode FontRenderingMode
+    {
+        get;
+        set;
+    }
+
     /// <summary>Gets or sets a factory for a custom application context.</summary>
     public Func<GameApplicationBase, IApplicationContext>? Context { get; set; }
     /// <summary>Gets or sets a factory for a custom localization manager.</summary>

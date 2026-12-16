@@ -382,6 +382,7 @@ public sealed class ControlSkin : IDisposable
             "Background" or "BorderColor" or "BorderThickness" or "HoverBackground" or "PressedBackground" or "DisabledBackground" => key,
             "RepeatDelay" or "RepeatInterval" or nameof(Control.Width) => key,
             nameof(TextBox.TextHorizontalAlignment) or nameof(TextBox.TextVerticalAlignment) => key,
+            nameof(Control.FontRenderingMode) => key,
             nameof(ContentControl.ContentHorizontalAlignment) or nameof(ContentControl.ContentVerticalAlignment) => key,
             nameof(Window.ShowTitlebar) or nameof(Window.TitleHorizontalAlignment) or nameof(Window.TitleVerticalAlignment) or nameof(Window.TitlePadding) or
                 nameof(Window.TitlebarBackground) or nameof(Window.TitlebarTextColor) or nameof(Window.TitlebarFontSize) or nameof(Window.CloseButtonWidth) or

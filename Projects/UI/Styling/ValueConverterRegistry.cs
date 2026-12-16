@@ -119,6 +119,22 @@ public sealed class ValueConverterRegistry
         });
 
         Register<string?>("NullableFontName", static s => InheritFont(s) ? null : string.IsNullOrWhiteSpace(s) ? throw new FormatException("FontName must not be blank.") : s.Trim(), static s => s ?? "null");
+        Register<FontRenderingMode?>("NullableFontRenderingMode", static s => InheritFont(s) ? null : s switch
+        {
+            "Default" => FontRenderingMode.Default,
+            "Pixel" => FontRenderingMode.Pixel,
+            "Smooth" => FontRenderingMode.Smooth,
+            "Precise" => FontRenderingMode.Precise,
+            _ => throw new FormatException("Unknown font rendering mode.")
+        }, static mode => mode switch
+        {
+            null => "null",
+            FontRenderingMode.Default => "Default",
+            FontRenderingMode.Pixel => "Pixel",
+            FontRenderingMode.Smooth => "Smooth",
+            FontRenderingMode.Precise => "Precise",
+            _ => throw new FormatException("Unknown font rendering mode.")
+        });
         Register<int?>("NullableFontSize", static s => InheritFont(s) ? null : ReadFontSize(s), static v => v?.ToString(CultureInfo.InvariantCulture) ?? "null");
         Register<FontWeight>("FontWeight", ReadFontWeight, static v => v switch
         {

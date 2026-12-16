@@ -28,4 +28,7 @@ internal struct ControlBatchGroup
 
     /// <summary>The source alpha representation shared by the linked items.</summary>
     internal TextureAlphaMode AlphaMode;
+
+    /// <summary>The optional glyph-specific sampler shared by the linked items.</summary>
+    internal SamplerState? SamplerOverride;
 }

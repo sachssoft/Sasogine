@@ -41,6 +41,9 @@ public sealed class ControlDrawContext : GameContext, IDisposable
 
     /// <summary>Identifies the representation used by the currently active compatibility batch.</summary>
     private TextureAlphaMode _legacyAlphaMode;
+
+    /// <summary>Identifies the sampler used by the currently active compatibility batch.</summary>
+    private SamplerState? _legacySampler;
     private Rectangle _viewport;
     private float _scale;
     private float _opacity = 1;
@@ -517,6 +520,13 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         FillRectangle(new Bounds2(bounds.Right - t, bounds.Y + t, t, bounds.Height - 2 * t), color);
     }
 
+    /// <summary>Gets or sets the effective mode of the control currently being drawn.</summary>
+    internal FontRenderingMode TextRenderingMode
+    {
+        get;
+        set;
+    }
+
     /// <summary>
     /// Draws text using the current local origin and composed opacity.
     /// </summary>
@@ -526,15 +536,33 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(text);
         position = SnapDrawPosition(position);
+        FontRenderingMode mode = TextRenderingMode == FontRenderingMode.Default ? font.RenderingMode : TextRenderingMode;
+        font = font.WithRenderingMode(mode);
+        SamplerState? sampler = mode switch
+        {
+            FontRenderingMode.Pixel => SamplerState.PointClamp,
+            FontRenderingMode.Smooth or FontRenderingMode.Precise => SamplerState.LinearClamp,
+            _ => null
+        };
+
         if (_frameBatch is not null && !_legacyControl && font.CanDrawGlyphs)
         {
             EndLegacy();
-            font.DrawGlyphs(_frameBatch, text, new TextTransform(new Point2(position.X, position.Y)), color * _opacity);
+            SamplerState? previousSampler = _frameBatch.GlyphSamplerOverride;
+            _frameBatch.GlyphSamplerOverride = sampler;
+            try
+            {
+                font.DrawGlyphs(_frameBatch, text, new TextTransform(new Point2(position.X, position.Y)), color * _opacity);
+            }
+            finally
+            {
+                _frameBatch.GlyphSamplerOverride = previousSampler;
+            }
         }
         else
         {
             _legacyControl = true;
-            EnsureLegacy();
+            EnsureLegacy(sampler: sampler);
             font.Draw(_batch!, text, position, color * _opacity);
         }
     }
@@ -597,9 +625,12 @@ public sealed class ControlDrawContext : GameContext, IDisposable
 
     /// <summary>Starts or switches the compatibility batch without reordering earlier draws.</summary>
     /// <param name="alphaMode">The representation required by the next sprite.</param>
-    private void EnsureLegacy(TextureAlphaMode alphaMode = TextureAlphaMode.Premultiplied)
+    /// <param name="sampler">The optional glyph-specific filter; ordinary drawing keeps the original linear filter.</param>
+    private void EnsureLegacy(TextureAlphaMode alphaMode = TextureAlphaMode.Premultiplied, SamplerState? sampler = null)
     {
-        if (_batchActive && _legacyAlphaMode == alphaMode)
+        sampler ??= SamplerState.LinearClamp;
+
+        if (_batchActive && _legacyAlphaMode == alphaMode && ReferenceEquals(_legacySampler, sampler))
             return;
 
         EndLegacy();
@@ -608,8 +639,9 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         GraphicsDevice.ScissorRectangle = ToPixelClip(_currentClip, _viewport, _scale);
         Matrix transform = Matrix.CreateTranslation(_currentBounds.X, _currentBounds.Y, 0) * _visualTransform * Matrix.CreateScale(_scale, _scale, 1);
         BlendState blend = alphaMode == TextureAlphaMode.Straight ? _straightAlphaBlend : BlendState.AlphaBlend;
-        _batch.Begin(SpriteSortMode.Deferred, blend, SamplerState.LinearClamp, DepthStencilState.None, _rasterizer, null, transform);
+        _batch.Begin(SpriteSortMode.Deferred, blend, sampler, DepthStencilState.None, _rasterizer, null, transform);
         _legacyAlphaMode = alphaMode;
+        _legacySampler = sampler;
         _batchActive = true;
     }
 

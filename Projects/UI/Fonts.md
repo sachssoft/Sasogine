@@ -37,3 +37,30 @@ Eigene Hosts können einen `IFontBackend` an `UIRegistry` übergeben. Anwendunge
 Font-Anfragen mit gleicher Größe und gleichem Schnitt verwenden dieselbe Instanz. Der Standard-Backend verwaltet Glyphenatlanten je Grafikgerät und gibt sie beim Reset oder Dispose des Geräts frei. Der Workspace leiht Fonts und Backends. Änderungen an registrierten Familien werden beim nächsten Layout erkannt.
 
 Die eingebetteten Noto-Schriften stehen unter der SIL Open Font License 1.1. [Lizenz](../../Assets/Fonts/OFL-Noto.txt)
+
+
+## Dynamische Schriftglättung
+
+`FontRenderingMode` steuert die Textdarstellung unabhängig von den gewöhnlichen Texturen. Der Standard bleibt kompatibel.
+
+| Modus | Rasterisierung | Sampling in Controls |
+| --- | --- | --- |
+| Default | bisherige Auflösung | bisheriger Renderer-Standard |
+| Pixel | bisherige Auflösung | PointClamp |
+| Smooth | bisherige Auflösung | LinearClamp |
+| Precise | doppelte Glyphenauflösung | LinearClamp |
+
+```csharp
+// ConfigureApplication:
+configuration.FontRenderingMode = FontRenderingMode.Smooth;
+
+// Workspace:
+workspace.FontRenderingMode = FontRenderingMode.Precise;
+
+// Control oder Style:
+button.FontRenderingMode = FontRenderingMode.Pixel;
+```
+
+Ein nullable Workspace- oder Control-Wert von `null` erbt den übergeordneten Modus; `Default` wählt ausdrücklich das ursprüngliche Verhalten. Styles und Skin-XML unterstützen `FontRenderingMode`. Popups und Tooltips erben über ihre logischen Besitzer.
+
+Precise verwendet separate dynamische FontStashSharp-Systeme mit FontResolutionFactor 2 und konsistenter Messung; die logische Schriftgröße bleibt gleich. Je nach Rasterisierung können Textmaße geringfügig abweichen. Glyphen werden weiterhin nur bei Bedarf erzeugt. Fremde oder Bitmap-Fonts ohne Unterstützung für höhere Rasterauflösung behalten ihre ursprüngliche Rasterisierung; die Controls-Filterung bleibt verfügbar. Das Verfahren ist Graustufenglättung, kein ClearType-Subpixel-Rendering. Außerhalb von Controls kann `FontFace.GetFont(size, mode)` die passende Font-Variante liefern; der aufrufende Renderer bestimmt den Sampler.

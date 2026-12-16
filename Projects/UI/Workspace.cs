@@ -17,6 +17,15 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public sealed class Workspace : Element, IDisposable
 {
+    /// <summary>Identifies changes to the workspace's local font rendering mode.</summary>
+    private static readonly PropertyChangedEventArgs FontRenderingModeArgs = new(nameof(FontRenderingMode));
+
+    /// <summary>Stores the application's default mode for managed and context-based updates.</summary>
+    private FontRenderingMode _applicationFontRenderingMode;
+
+    /// <summary>Stores a nullable workspace override; null follows the application.</summary>
+    private FontRenderingMode? _fontRenderingMode;
+
     private float _dpi = 96f;
     private float _frameDpi = 96f;
     private Rectangle? _frameViewport;
@@ -54,6 +63,28 @@ public sealed class Workspace : Element, IDisposable
     /// and must not mutate the control tree or device state. Legacy SpriteBatch drawing is unchanged.
     /// </remarks>
     public Func<Texture2D, SamplerState?>? TextureSamplerSelector { get; set; }
+
+    /// <summary>Gets or sets a workspace-specific text rendering mode. Null follows the application default.</summary>
+    public FontRenderingMode? FontRenderingMode
+    {
+        get => _fontRenderingMode;
+        set
+        {
+            VerifyTreeMutation();
+
+            if (value is not (null or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Pixel or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Smooth or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Precise))
+                throw new ArgumentOutOfRangeException(nameof(value));
+
+            if (SetNotify(ref _fontRenderingMode, value, FontRenderingModeArgs))
+            {
+                InvalidateFontInheritance();
+                InvalidateLayout();
+            }
+        }
+    }
+
+    /// <summary>Gets the resolved workspace-wide rendering mode before control overrides.</summary>
+    public FontRenderingMode EffectiveFontRenderingMode => _fontRenderingMode ?? _applicationFontRenderingMode;
 
     internal float FrameScale => _frameDpi / 96f;
     internal Point FrameOrigin => _frameViewport?.Location ?? Point.Zero;
@@ -452,6 +483,7 @@ public sealed class Workspace : Element, IDisposable
             throw new InvalidOperationException("Initialize the workspace once, outside frame processing.");
 
         SetApplicationFontBackend(applicationBackend);
+        SetApplicationFontRenderingMode(application.FontRenderingMode);
         InitializeGraphics(application.GraphicsDevice);
         _hostLayout = defaultFont is null ? ControlLayoutContext.Default : new ControlLayoutContext(defaultFont);
         _hostApplication = application;
@@ -501,9 +533,25 @@ public sealed class Workspace : Element, IDisposable
         InvalidateFonts();
     }
 
+    /// <summary>Resolves a font descriptor and retains the chosen rendering mode across size and face changes.</summary>
+    /// <param name="request">The inherited font descriptor.</param>
+    /// <param name="fallback">The default font used for unresolved fields.</param>
+    /// <returns>The resolved borrowed font variant.</returns>
     internal IFont ResolveFont(ControlFontRequest request, IFont fallback) =>
         Fonts.ResolveFont(request.Source ?? fallback, request.Name, request.Size, request.Weight, request.Style,
-            Registry.FontBackend ?? _applicationFontBackend);
+            Registry.FontBackend ?? _applicationFontBackend).WithRenderingMode(request.RenderingMode ?? fallback.RenderingMode);
+
+    /// <summary>Refreshes inherited application rendering settings before layout, without changing a local override.</summary>
+    /// <param name="mode">The configured application rendering mode.</param>
+    private void SetApplicationFontRenderingMode(FontRenderingMode mode)
+    {
+        if (_applicationFontRenderingMode == mode)
+            return;
+
+        _applicationFontRenderingMode = mode;
+        InvalidateFontInheritance();
+        InvalidateLayout();
+    }
 
     private ControlLayoutContext ResolveDefaultLayout(ControlLayoutContext layout)
     {
@@ -563,6 +611,7 @@ public sealed class Workspace : Element, IDisposable
     {
         ArgumentNullException.ThrowIfNull(context);
         SetApplicationFontBackend(context.FontBackend);
+        SetApplicationFontRenderingMode(context.FontRenderingMode);
         InitializeGraphics(context.GraphicsDevice);
         ProcessFrame(context.Input, context.Layout);
     }
@@ -823,6 +872,7 @@ public sealed class Workspace : Element, IDisposable
         {
             context.Bind(Registry);
             context.SetTextureSamplerSelector(TextureSamplerSelector);
+            context.TextRenderingMode = EffectiveFontRenderingMode;
             context.Begin();
             try
             {
@@ -842,6 +892,7 @@ public sealed class Workspace : Element, IDisposable
         finally
         {
             context.SetTextureSamplerSelector(null);
+            context.TextRenderingMode = Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default;
             _drawing = false;
             VisualInvalidationEpoch = unchecked(VisualInvalidationEpoch + 1);
             _busy = false;
@@ -1451,8 +1502,10 @@ public sealed class Workspace : Element, IDisposable
         if (clip.Width <= 0 || clip.Height <= 0 || opacity <= 0)
             return;
         int previousPlanes = context.PushVisualClip(control.Bounds, transform);
+        FontRenderingMode previousMode = context.TextRenderingMode;
         try
         {
+            context.TextRenderingMode = control.EffectiveFontRenderingMode;
             context.SetControl(control.Bounds, clip, opacity, visualTransform: transform);
             control.Paint(context);
             if (control is ContainerControl container)
@@ -1467,7 +1520,11 @@ public sealed class Workspace : Element, IDisposable
             control.PaintOverlay(context);
             if (control is IControlAdornment adorned) adorned.DrawAdornment(context);
         }
-        finally { context.RestoreVisualClip(previousPlanes); }
+        finally
+        {
+            context.TextRenderingMode = previousMode;
+            context.RestoreVisualClip(previousPlanes);
+        }
     }
 
     private readonly List<ControlOverlay> _overlays = new();

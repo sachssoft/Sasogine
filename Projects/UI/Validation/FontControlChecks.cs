@@ -67,6 +67,20 @@ internal static class FontControlChecks
         void Frame() => workspace.Update(frame, layout);
         Frame();
         Check(ReferenceEquals(root.EffectiveFont, inherited.EffectiveFont), "Child inherits the shared adapter");
+        workspace.FontRenderingMode = FontRenderingMode.Precise;
+        Frame();
+        Check(inherited.EffectiveFontRenderingMode == FontRenderingMode.Precise, "Workspace rendering mode is inherited");
+        root.FontRenderingMode = FontRenderingMode.Smooth;
+        local.FontRenderingMode = FontRenderingMode.Pixel;
+        Frame();
+        Check(inherited.EffectiveFontRenderingMode == FontRenderingMode.Smooth && local.EffectiveFontRenderingMode == FontRenderingMode.Pixel,
+            "Root and local overrides are independent");
+        local.FontRenderingMode = null;
+        root.FontRenderingMode = null;
+        workspace.FontRenderingMode = null;
+        Frame();
+        Check(inherited.EffectiveFontRenderingMode == FontRenderingMode.Default && local.EffectiveFontRenderingMode == FontRenderingMode.Default,
+            "Clearing overrides restores the default");
         Check(ReferenceEquals(editor.EffectiveFont, inherited.EffectiveFont), "TextBox shares the family adapter");
         Check(ReferenceEquals(button.EffectiveFont, buttonText.EffectiveFont), "Content inherits Button font");
         Check(((FontProbe)buttonText.EffectiveFont!).Face == bold, "Bold face selected");
@@ -162,6 +176,12 @@ internal static class FontControlChecks
         Check(converters.Convert<FontWeight>("FontWeight", "700") == FontWeight.Bold, "Numeric weight converter");
         Check(converters.Convert<FontStyle?>("NullableFontStyle", "inherit")is null, "Inheritance converter");
         IFont sans = BuiltInFonts.GetFont(BuiltInFont.Sans, BuiltInFonts.DefaultSize);
+        IFont precise = sans.WithRenderingMode(FontRenderingMode.Precise);
+        Check(precise.RenderingMode == FontRenderingMode.Precise && precise.Size == sans.Size &&
+            ReferenceEquals(precise, sans.WithRenderingMode(FontRenderingMode.Precise)) &&
+            ReferenceEquals(sans, precise.WithRenderingMode(FontRenderingMode.Default)),
+            "Precise fonts retain logical size and cache separate variants");
+        Check(precise.Measure("Dynamic text").Width > 0, "Precise measurement uses a valid scaled font");
         Check(ReferenceEquals(sans, BuiltInFonts.GetFont(BuiltInFont.Sans, BuiltInFonts.DefaultSize)),
             "Equivalent built-in font requests reuse the font instance");
         Check(BuiltInFonts.GetFont(BuiltInFont.Serif, 18.5f, FontStyle.Italic, FontWeight.Bold).Face?.StyleDefinition == FontStyle.Italic,

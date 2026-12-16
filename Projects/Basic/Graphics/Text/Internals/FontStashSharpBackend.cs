@@ -10,7 +10,11 @@ namespace Sachssoft.Engine.Graphics.Text;
 /// <summary>Connects registered faces to the default FontStashSharp implementation.</summary>
 internal sealed class FontStashSharpBackend : IFontBackend
 {
+    /// <summary>Shares the original measurement systems across sized font instances.</summary>
     private static readonly ConditionalWeakTable<FontFace, FontSystem> MeasurementSystems = new();
+
+    /// <summary>Shares measurement systems using doubled glyph resolution.</summary>
+    private static readonly ConditionalWeakTable<FontFace, FontSystem> PreciseMeasurementSystems = new();
     private static readonly ConditionalWeakTable<GraphicsDevice, FontStashDeviceFonts> DeviceFonts = new();
     private readonly FontRegistry _registry;
 
@@ -50,17 +54,34 @@ internal sealed class FontStashSharpBackend : IFontBackend
         return face.GetFont(size);
     }
 
-    internal static FontSystem GetMeasurementSystem(FontFace face) => MeasurementSystems.GetValue(face, CreateSystem);
+    /// <summary>Gets the shared measurement system for the requested rasterization resolution.</summary>
+    /// <param name="face">The source face.</param>
+    /// <param name="mode">The requested rendering mode.</param>
+    /// <returns>The shared measurement system.</returns>
+    internal static FontSystem GetMeasurementSystem(FontFace face, FontRenderingMode mode) =>
+        mode == FontRenderingMode.Precise
+            ? PreciseMeasurementSystems.GetValue(face, static key => CreateSystem(key, true))
+            : MeasurementSystems.GetValue(face, static key => CreateSystem(key, false));
 
-    internal static SpriteFontBase GetRenderFont(GraphicsDevice device, FontFace face, float size)
+    /// <summary>Gets a device-owned dynamic font at the matching measurement and rasterization resolution.</summary>
+    /// <param name="device">The device owning the atlas.</param>
+    /// <param name="face">The source face.</param>
+    /// <param name="size">The logical size.</param>
+    /// <param name="mode">The rendering mode.</param>
+    /// <returns>The cached dynamic or resolution-scaled font.</returns>
+    internal static SpriteFontBase GetRenderFont(GraphicsDevice device, FontFace face, float size, FontRenderingMode mode)
     {
         ObjectDisposedException.ThrowIf(device.IsDisposed, device);
-        return DeviceFonts.GetValue(device, static key => new FontStashDeviceFonts(key)).GetFont(face, size);
+        return DeviceFonts.GetValue(device, static key => new FontStashDeviceFonts(key)).GetFont(face, size, mode);
     }
 
-    internal static FontSystem CreateSystem(FontFace face)
+    /// <summary>Creates a font system with optional supersampling, without changing global FontStashSharp defaults.</summary>
+    /// <param name="face">The source face.</param>
+    /// <param name="precise">Whether to rasterize at twice the normal resolution.</param>
+    /// <returns>The newly owned font system.</returns>
+    internal static FontSystem CreateSystem(FontFace face, bool precise)
     {
-        var system = new FontSystem();
+        var system = precise ? new FontSystem(new FontSystemSettings { FontResolutionFactor = 2f }) : new FontSystem();
         try
         {
             system.AddFont(face.FontBytes);

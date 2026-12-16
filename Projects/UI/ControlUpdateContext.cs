@@ -17,9 +17,13 @@ public sealed class ControlUpdateContext : GameContext
         Input = input ?? throw new ArgumentNullException(nameof(input));
         Layout = layout ?? ControlLayoutContext.Default;
         FontBackend = application.GetService<IFontBackend>();
+        FontRenderingMode = application.FontRenderingMode;
     }
 
     internal IFontBackend? FontBackend { get; }
+
+    /// <summary>Gets the application-level rendering mode for the workspace update.</summary>
+    internal FontRenderingMode FontRenderingMode { get; }
 
     /// <summary>
     /// Gets the immutable input and elapsed-time snapshot.
