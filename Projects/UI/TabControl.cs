@@ -137,7 +137,9 @@ public class TabControl : ContainerControl
     /// <summary>Clips and scrolls the retained header buttons independently of page content.</summary>
     private readonly ScrollViewer _headerView = new()
     {
-        VerticalScrollBarVisibility = ScrollBarVisibility.Hidden
+        VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+        Background = Color.Transparent,
+        BorderThickness = 0
     };
 
     /// <summary>Retains the natural or equally sized header stack.</summary>

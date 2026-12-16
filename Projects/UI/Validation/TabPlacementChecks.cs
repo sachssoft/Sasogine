@@ -34,6 +34,8 @@ internal static class TabPlacementChecks
             firstHeader.Bounds.Y >= tabs.HeaderScrollViewer.Bounds.Y + 1 &&
             firstHeader.Bounds.Bottom <= tabs.HeaderScrollViewer.Bounds.Bottom - 1,
             "Horizontal tab frames stay inside the header strip outline");
+        check(tabs.HeaderScrollViewer.Background == Color.Transparent && tabs.HeaderScrollViewer.BorderThickness == 0,
+            "The tab header scroll host does not draw an enclosing frame");
         CheckCaptionAlignment(check);
         int selections = 0;
         tabs.SelectionChanged += (_, _) => selections++;

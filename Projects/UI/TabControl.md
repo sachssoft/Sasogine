@@ -18,6 +18,6 @@ Oben und unten liegen die Tabs nebeneinander, links und rechts untereinander. Di
 - Platzierung und Breite sind Stylewerte mit lokalen Overrides und `INotifyPropertyChanged`. Auch `style["TabStripPlacement"] = "Right"` ist möglich; die Konvertierung benötigt keine Reflection.
 - Ein Wechsel zur Laufzeit behält die Auswahl und vorhandenen Headerinstanzen bei. Der Layoutcache wird nur bei Änderungen erneuert.
 
-Automatisch erzeugte einzeilige Tab-Beschriftungen werden anhand einer gemeinsamen Schriftzeilenhöhe zentriert. Ein logischer Pixel Innenabstand trennt die Tab-Rahmen vom Rahmen der Leiste. Benutzerdefinierte Header behalten ihr eigenes Textlayout.
+Automatisch erzeugte einzeilige Tab-Beschriftungen werden anhand einer gemeinsamen Schriftzeilenhöhe zentriert. Die Tab-Leiste besitzt einen logischen Pixel Innenabstand. Standardmäßig sind der äußere TabControl-Rahmen und der Hintergrundrahmen des internen ScrollViewers deaktiviert; die einzelnen Tab-Buttons behalten ihre Skin-Rahmen. Benutzerdefinierte Header behalten ihr eigenes Textlayout.
 
 Bestehende Tab-Skins werden weiterverwendet; andere Controls werden nicht umgebaut.

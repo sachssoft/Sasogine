@@ -806,7 +806,7 @@
     <Style key="Grid" basedOn="Control">
       <Value property="Background" value="canvas" />
     </Style>
-    <Style key="TabControl" basedOn="Panel" />
+    <Style key="TabControl" basedOn="Control" />
     <Style key="TabItem" basedOn="ContentControl">
       <Value property="Background" value="canvas" />
     </Style>

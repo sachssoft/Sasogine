@@ -235,7 +235,7 @@ public sealed class UIRegistry
         styles.Register("ToolTip", new Style { BasedOn = "ContentControl", Background = new Color(36, 46, 62), BorderColor = new Color(65, 199, 223), BorderThickness = 1, Padding = new Insets2(10), IsHitTestVisible = false });
         styles.Register("VirtualJoystick", new Style { BasedOn = "Control", Padding = new Insets2(8), Radius = 64, ThumbSize = new Size2(40), DeadZone = .12f, Background = Color.Transparent, BorderColor = new Color(56, 71, 92), PressedBackground = new Color(65, 199, 223), TextColor = new Color(157, 179, 201), DisabledBackground = new Color(50, 58, 70) });
         styles.Register("Grid", new Style { BasedOn = "Control", Padding = Insets2.Zero });
-        styles.Register("TabControl", new Style { BasedOn = "Panel", Padding = Insets2.Zero });
+        styles.Register("TabControl", new Style { BasedOn = "Control", Padding = Insets2.Zero });
         styles.Register("TabItem", new Style { BasedOn = "ContentControl", Padding = new Insets2(12), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("TabControl.Header", new Style { BasedOn = "ToggleButton", Height = 38, Padding = new Insets2(14, 6) });
         styles.Register("DataTable", new Style { BasedOn = "ListBox", HeaderHeight = 34, BorderColor = new Color(43, 57, 76), MinHeight = 80 });
