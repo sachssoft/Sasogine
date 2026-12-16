@@ -58,12 +58,14 @@ internal static class HyperlinkChecks
         check(link.EffectiveTextColor == link.TextColor && !link.IsVisited, "An idle unvisited link uses its normal text color");
         Frame(new ControlInputEvent(ControlInputEventType.PointerMove, new Vector2(10, 8)));
         check(link.EffectiveTextColor == link.HoverTextColor && executions == 0, "Hover changes appearance without activation");
+        check(workspace.HasHoveredHyperlink, "Mouse hover over hyperlink content requests a hand cursor");
         Frame(new ControlInputEvent(ControlInputEventType.PointerDown, new Vector2(10, 8)));
         check(link.IsHeld && link.EffectiveTextColor == link.PressedTextColor && executions == 0, "Pointer down shows the held state without requesting navigation");
         Frame(new ControlInputEvent(ControlInputEventType.PointerUp, new Vector2(10, 8)));
         check(link.IsPressed && link.IsVisited && executions == 1 && requests == 1, "Pointer release activates the command and navigation request once");
         check(string.Join(",", order) == "Clicked,Command,Visited,Navigate", "Activation preserves button event ordering before navigation");
         Frame(new ControlInputEvent(ControlInputEventType.PointerMove, new Vector2(250, 100)));
+        check(!workspace.HasHoveredHyperlink, "Leaving the hyperlink clears the hand cursor request");
         workspace.Focus(null);
         workspace.Update(idle, layout);
         check(!link.IsPressed && link.EffectiveTextColor == link.VisitedTextColor, "Polling resets next frame and visited links use their state color");
@@ -82,6 +84,7 @@ internal static class HyperlinkChecks
         workspace.Update(idle, layout);
         link.PerformClick();
         check(!link.IsEnabled && executions == 3 && requests == 3 && link.EffectiveTextColor == link.DisabledTextColor, "CanExecute blocks commands and navigation while showing the disabled color");
+        check(!workspace.HasHoveredHyperlink, "Disabled hyperlinks do not request the hand cursor");
         allowed = true;
         link.IsEnabled = false;
         workspace.Update(idle, layout);

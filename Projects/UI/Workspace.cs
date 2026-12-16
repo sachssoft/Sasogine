@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
 using System.ComponentModel;
 using Sachssoft.Engine.Input;
+using Sachssoft.Engine.Services.Platform;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -136,6 +137,9 @@ public sealed class Workspace : Element, IDisposable
     private bool _controlsDirty = true;
     private ControlPointer _hoverPointer;
 
+    /// <summary>Tracks whether this managed workspace has selected the native hand cursor.</summary>
+    private bool _handCursorActive;
+
     /// <summary>Gets or sets whether pressing and dragging the mouse can pan scroll viewers and lists.</summary>
     public bool IsMouseDragScrollingEnabled { get; set; }
 
@@ -168,6 +172,22 @@ public sealed class Workspace : Element, IDisposable
 
     /// <summary>Gets whether the current hover path belongs to the mouse.</summary>
     internal bool HasMouseHover => _hasPointer && _hoverPointer.Kind == ControlPointerKind.Mouse;
+
+    /// <summary>Gets whether the mouse hit path contains an available hyperlink.</summary>
+    internal bool HasHoveredHyperlink
+    {
+        get
+        {
+            if (!HasMouseHover)
+                return false;
+
+            foreach (Control control in _hoverPath)
+                if (control is Hyperlink link && ReferenceEquals(link.Workspace, this) && link.IsAvailable())
+                    return true;
+
+            return false;
+        }
+    }
 
     private bool _layoutDirty = true;
 
@@ -670,6 +690,30 @@ public sealed class Workspace : Element, IDisposable
             input.Mouse, input.Keyboard, input.Touches, bounds, dpi / 96f, gameTime.ElapsedGameTime,
             active ?? application.IsActive, PreferTouchInput, _hostPrimaryMouseEvents);
         ProcessFrameCore(frame, _hostLayout!, bounds, dpi);
+        UpdateHostCursor(application, (active ?? application.IsActive) && bounds.Contains(input.Mouse.X, input.Mouse.Y) && HasHoveredHyperlink);
+    }
+
+    /// <summary>Changes the native cursor only when the managed hyperlink hover state changes.</summary>
+    /// <param name="application">The host supplying optional platform cursor support.</param>
+    /// <param name="hand">Whether the native cursor should indicate a clickable hyperlink.</param>
+    private void UpdateHostCursor(GameApplicationBase application, bool hand)
+    {
+        if (_handCursorActive == hand)
+            return;
+
+        if (application.GetService<IPlatformCursorService>() is { } cursor)
+        {
+            if (hand)
+                cursor.SetCursor(1); // The platform-independent hand cursor identifier.
+            else
+                cursor.ResetCursor();
+        }
+        else if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+            Mouse.SetCursor(hand ? MouseCursor.Hand : MouseCursor.Arrow);
+        else
+            return;
+
+        _handCursorActive = hand;
     }
 
     private GameApplicationBase GetHost(GameContext context, out GraphicsDevice device)
@@ -1944,6 +1988,9 @@ public sealed class Workspace : Element, IDisposable
         _hostDrawDevice = null;
         _hostInput = null;
         _hostLayout = null;
+        if (_hostApplication is { } application && _handCursorActive)
+            UpdateHostCursor(application, false);
+
         _hostApplication = null;
         _hostPrimaryMouseEvents = null;
         ReleaseOwnedSkins();
