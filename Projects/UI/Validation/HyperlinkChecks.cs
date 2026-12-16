@@ -162,9 +162,12 @@ internal static class HyperlinkChecks
             var segments = dynamicPresenter.UnderlineSegments;
             float advance = dynamicFont.Measure("M\nM").Height - dynamicFont.Measure("M").Height;
             check(segments.Count == 2, "Dynamic hyperlinks retain one underline per line: " + mode);
-            check(segments[0].Y >= dynamicFont.MeasureInkBounds("www.sachssoft.com").Bottom + 1 &&
-                segments[1].Y >= advance + dynamicFont.MeasureInkBounds("gypqj").Bottom + 1,
-                "Dynamic underlines clear visible glyphs and descenders: " + mode);
+            float baseline = dynamicFont.MeasureInkBounds("a").Bottom;
+            float offset = MathF.Ceiling(baseline) + 1;
+            check(segments[0].Y >= baseline + 1 && segments[0].Y <= baseline + 2 &&
+                segments[0].Height == 1, "Dynamic underlines stay close to ordinary letters: " + mode);
+            check(MathF.Abs(segments[1].Y - advance - offset) < 0.001f,
+                "Descenders do not change underline placement on subsequent lines: " + mode);
             check(segments[1].Y + segments[1].Height <= dynamicPresenter.DesiredSize.Height,
                 "Dynamic hyperlinks reserve space for the final underline: " + mode);
         }

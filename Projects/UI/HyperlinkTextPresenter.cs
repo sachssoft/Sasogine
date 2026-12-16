@@ -50,7 +50,8 @@ internal sealed class HyperlinkTextPresenter : TextBlock
             {
                 float firstHeight = font.Measure("M").Height;
                 float advance = MathF.Max(1, font.Measure("M\nM").Height - firstHeight);
-                float descenderBottom = font.HasInkBounds ? font.MeasureInkBounds("Agjpqy").Bottom : 0;
+                // Anchor the underline to ordinary letters, allowing it to cross descenders.
+                float offset = font.HasInkBounds ? MathF.Ceiling(font.MeasureInkBounds("a").Bottom) + 1 : firstHeight - 1;
                 string[] lines = DisplayText.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
 
                 for (int i = 0; i < lines.Length; i++)
@@ -61,10 +62,6 @@ internal sealed class HyperlinkTextPresenter : TextBlock
                     if (size.Width <= 0)
                         continue;
 
-                    // Keep the underline below descenders, even when the current line has none.
-                    float offset = font.HasInkBounds
-                        ? MathF.Ceiling(MathF.Max(descenderBottom, font.MeasureInkBounds(lines[i]).Bottom)) + 1
-                        : firstHeight - 1;
                     float y = MathF.Max(0, i * advance + offset);
                     _underlines.Add(new Bounds2(0, y, size.Width, 1));
                     _underlineExtraHeight = MathF.Max(_underlineExtraHeight, y + 1 - desired.Height);
