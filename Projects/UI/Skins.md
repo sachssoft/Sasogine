@@ -70,9 +70,22 @@ Existing `Region` entries remain valid. New manifests can declare all seven core
 </UiSkin>
 ```
 
-Omit an optional MultiPatch attribute for an empty patch. Nonempty fixed borders must have matching widths or heights. Unqualified frame references resolve in the primary atlas; qualified references use `atlasKey:frame`. Stretch defaults to Fill, Tile repeats both axes by default, and patch regions default to no repetition. ThreePatch requires an orientation.
+Omit a MultiPatch attribute or child element for an empty patch. Nonempty fixed borders must have matching widths or heights. Unqualified frame references resolve in the primary atlas; qualified references use `atlasKey:frame`. Stretch defaults to Fill, Tile repeats both axes by default, and patch regions default to no repetition. ThreePatch requires an orientation.
 
-`ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles and atlases. With attached textures, the writer also serializes current built-in regions from the skin's own registry, including changes to their modes and newly registered entries with declared atlas frames. Unchanged definitions retain their original syntax. Unknown region types, unmatched source rectangles and missing style references are rejected. Application overrides in UIRegistry remain separate. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
+Named frames are optional. A direct source uses a declared texture key and `sourceBounds` in x,y,width,height order:
+
+```xml
+<TextureRegion key="icon" texture="default" sourceBounds="32,64,128,128" />
+
+<MultiThreePatchTextureRegion key="rail" orientation="Vertical"
+    start="cap_top" end="cap_bottom" repeatMode="RepeatY">
+    <center texture="decor" sourceBounds="32,64,16,32" />
+</MultiThreePatchTextureRegion>
+```
+
+All single region types accept either source syntax. MultiPatch regions allow named frame attributes and direct child sources to be mixed. A patch child may also use a `frame` attribute. Duplicate patch definitions, mixed frame and direct source attributes, unknown texture keys, and out-of-bounds rectangles are rejected during headless loading. The writer prefers a matching named frame when available and otherwise writes direct source bounds.
+
+`ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles and atlases. With attached textures, the writer also serializes current built-in regions from the skin's own registry, including changes to their modes and newly registered entries using declared atlas textures. Unchanged definitions retain their original syntax. Unknown region types, undeclared textures, invalid source bounds and missing style references are rejected. Application overrides in UIRegistry remain separate. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
 
 ### Image controls
 

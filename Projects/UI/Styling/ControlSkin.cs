@@ -211,7 +211,7 @@ public sealed class ControlSkin : IDisposable
     /// <summary>Writes the validated skin manifest, including all atlas, region, palette and style definitions.</summary>
     /// <param name="stream">The caller-owned destination stream.</param>
     /// <remarks>When textures are attached, this includes the current skin registry's supported runtime
-    /// regions. Source rectangles must match declared atlas frames. Unchanged definitions retain their
+    /// regions. Source rectangles must lie within declared atlas textures. Unchanged definitions retain their
     /// original XML syntax. Application overrides in UIRegistry are not part of the skin.
     /// Referenced atlas XML and PNG files remain separate resources.</remarks>
     public void Write(Stream stream)
@@ -227,12 +227,12 @@ public sealed class ControlSkin : IDisposable
 
             foreach (string key in TextureRegions.Keys)
             {
-                XElement current = SkinRegionSerializer.Write(key, TextureRegions[key], ResolveFrameReference);
-                SkinRegionSerializer.Read(current, _frames);
+                XElement current = SkinRegionSerializer.Write(key, TextureRegions[key], ResolveSourceReference);
+                SkinRegionSerializer.Read(current, _frames, _atlases);
 
                 if (_regionFactories.TryGetValue(key, out var factory))
                 {
-                    XElement original = SkinRegionSerializer.Write(key, factory(_textures), ResolveFrameReference);
+                    XElement original = SkinRegionSerializer.Write(key, factory(_textures), ResolveSourceReference);
                     XElement? originalElement = previous?.Elements().FirstOrDefault(e => (string?)e.Attribute("key") == key);
 
                     if (originalElement is not null && XNode.DeepEquals(current, original))
@@ -263,27 +263,37 @@ public sealed class ControlSkin : IDisposable
         new XDocument(document).Save(stream);
     }
 
-    /// <summary>Resolves a runtime source rectangle to a declared atlas frame for serialization.</summary>
+    /// <summary>Resolves an attached texture and source bounds for manifest serialization.</summary>
     /// <param name="texture">The attached atlas texture.</param>
     /// <param name="bounds">The source rectangle in pixels.</param>
-    /// <returns>A frame reference valid in the skin manifest.</returns>
-    private string ResolveFrameReference(Texture2D texture, PixelBounds2 bounds)
+    /// <returns>The atlas key and a named frame if a matching unambiguous frame exists.</returns>
+    private (string Texture, string? Frame) ResolveSourceReference(Texture2D texture, PixelBounds2 bounds)
     {
+        if (bounds.X < 0 || bounds.Y < 0 || bounds.Width <= 0 || bounds.Height <= 0 ||
+            (long)bounds.X + bounds.Width > texture.Width || (long)bounds.Y + bounds.Height > texture.Height)
+            throw new InvalidDataException("The source bounds lie outside the attached texture.");
+
         foreach (var entry in _frames)
         {
             if (!ReferenceEquals(_textures[entry.Key.Atlas], texture) || !entry.Value.Equals(bounds))
                 continue;
 
             if (entry.Key.Atlas == "default")
-                return entry.Key.Frame;
+                return (entry.Key.Atlas, entry.Key.Frame);
 
             string reference = $"{entry.Key.Atlas}:{entry.Key.Frame}";
 
             if (!_frames.ContainsKey(("default", reference)))
-                return reference;
+                return (entry.Key.Atlas, reference);
         }
 
-        throw new InvalidDataException("A texture region source does not match an unambiguous declared atlas frame.");
+        foreach (var entry in _textures)
+        {
+            if (ReferenceEquals(entry.Value, texture))
+                return (entry.Key, null);
+        }
+
+        throw new InvalidDataException("The region uses a texture not declared by this skin.");
     }
 
     /// <summary>Gets the validated metadata for a declared region, including unattached skins.</summary>
@@ -357,7 +367,7 @@ public sealed class ControlSkin : IDisposable
             if (string.IsNullOrWhiteSpace(key))
                 throw new InvalidDataException("A region key must not be empty.");
 
-            var definition = SkinRegionSerializer.Read(region, frames);
+            var definition = SkinRegionSerializer.Read(region, frames, skin._atlases);
             skin._regions.Add(key, definition.Metadata);
             skin._regionFactories.Add(key, definition.Create);
         }

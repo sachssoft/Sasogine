@@ -16,19 +16,24 @@ internal static class SkinRegionSerializer
     /// <summary>Reads a legacy or typed region and prepares its texture-dependent factory.</summary>
     /// <param name="element">The XML region definition.</param>
     /// <param name="frames">The validated atlas frames indexed by atlas key and name.</param>
+    /// <param name="atlases">The declared atlas metadata used to validate direct pixel bounds.</param>
     /// <returns>The headless metadata and the factory for the corresponding core region.</returns>
     internal static (SkinRegion Metadata, Func<IReadOnlyDictionary<string, Texture2D>, ITextureRegion> Create) Read(
-        XElement element, IReadOnlyDictionary<(string Atlas, string Frame), PixelBounds2> frames)
+        XElement element, IReadOnlyDictionary<(string Atlas, string Frame), PixelBounds2> frames,
+        IReadOnlyDictionary<string, (string FileName, string TextureFileName, int Width, int Height)> atlases)
     {
         string type = element.Name.LocalName;
 
-        if (element.Name.Namespace != XNamespace.None || element.HasElements)
-            throw new InvalidDataException("A skin region must be an unqualified element with attributes.");
+        if (element.Name.Namespace != XNamespace.None)
+            throw new InvalidDataException("A skin region must be an unqualified element.");
 
         if (type is nameof(MultiThreePatchTextureRegion) or nameof(MultiNinePatchTextureRegion))
-            return ReadMulti(element, frames, type);
+            return ReadMulti(element, frames, atlases, type);
 
-        var source = ResolveFrame(Required(element, "frame"), frames);
+        if (element.HasElements)
+            throw new InvalidDataException("A single texture region cannot contain patch elements.");
+
+        var source = ReadSource(element, frames, atlases);
         PixelInsets2 insets = PixelInsets2.Zero;
         StretchMode stretch = StretchMode.Fill;
         RepeatMode repeat = RepeatMode.None;
@@ -100,12 +105,13 @@ internal static class SkinRegionSerializer
         });
     }
 
-    /// <summary>Serializes one supported runtime region using declared atlas frame references.</summary>
+    /// <summary>Serializes a supported runtime region using named frames or direct source bounds.</summary>
     /// <param name="key">The region registration key.</param>
     /// <param name="region">The concrete core region.</param>
-    /// <param name="resolveFrame">Resolves a texture and source bounds to a declared atlas frame.</param>
+    /// <param name="resolveSource">Resolves the atlas key and an optional matching named frame.</param>
     /// <returns>The typed XML region definition.</returns>
-    internal static XElement Write(string key, ITextureRegion region, Func<Texture2D, PixelBounds2, string> resolveFrame)
+    internal static XElement Write(string key, ITextureRegion region,
+        Func<Texture2D, PixelBounds2, (string Texture, string? Frame)> resolveSource)
     {
         XElement result;
 
@@ -171,22 +177,41 @@ internal static class SkinRegionSerializer
         return result;
 
         XElement Single(string name, Texture2D texture, PixelBounds2 bounds)
-            => new(name, new XAttribute("frame", resolveFrame(texture, bounds)));
+        {
+            var element = new XElement(name);
+            var source = resolveSource(texture, bounds);
+            WriteSource(element, source, bounds);
+            return element;
+        }
 
         void AddPart(XElement target, string name, TextureRegion? part)
         {
-            if (part is not null)
-                target.SetAttributeValue(name, resolveFrame(part.Texture, part.SourceBounds));
+            if (part is null)
+                return;
+
+            var source = resolveSource(part.Texture, part.SourceBounds);
+
+            if (source.Frame is not null)
+            {
+                target.SetAttributeValue(name, source.Frame);
+                return;
+            }
+
+            var element = new XElement(name);
+            WriteSource(element, source, part.SourceBounds);
+            target.Add(element);
         }
     }
 
     /// <summary>Reads a composite region and validates all fixed border dimensions before texture loading.</summary>
     /// <param name="element">The composite definition.</param>
     /// <param name="frames">The validated frame lookup.</param>
+    /// <param name="atlases">The declared atlas metadata used to validate direct pixel bounds.</param>
     /// <param name="type">The concrete composite region type.</param>
     /// <returns>The headless metadata and texture-dependent composite factory.</returns>
     private static (SkinRegion Metadata, Func<IReadOnlyDictionary<string, Texture2D>, ITextureRegion> Create) ReadMulti(
-        XElement element, IReadOnlyDictionary<(string Atlas, string Frame), PixelBounds2> frames, string type)
+        XElement element, IReadOnlyDictionary<(string Atlas, string Frame), PixelBounds2> frames,
+        IReadOnlyDictionary<string, (string FileName, string TextureFileName, int Width, int Height)> atlases, string type)
     {
         bool three = type == nameof(MultiThreePatchTextureRegion);
         string[] names = three
@@ -194,10 +219,27 @@ internal static class SkinRegionSerializer
             : ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"];
         var parts = new (string Atlas, PixelBounds2 Bounds)?[names.Length];
 
+        if (element.Attribute("frame") is not null || element.Attribute("texture") is not null ||
+            element.Attribute("sourceBounds") is not null)
+            throw new InvalidDataException("A composite region defines sources on its individual patches.");
+
         for (int i = 0; i < names.Length; i++)
         {
             if ((string?)element.Attribute(names[i]) is string frame)
                 parts[i] = ResolveFrame(frame, frames);
+        }
+
+        foreach (XElement patch in element.Elements())
+        {
+            int index = Array.IndexOf(names, patch.Name.LocalName);
+
+            if (patch.Name.Namespace != XNamespace.None || index < 0 || patch.HasElements)
+                throw new InvalidDataException($"Invalid patch element '{patch.Name}'.");
+
+            if (parts[index].HasValue)
+                throw new InvalidDataException($"Duplicate patch source '{patch.Name}'.");
+
+            parts[index] = ReadSource(patch, frames, atlases);
         }
 
         Orientation orientation = three ? ReadOrientation(element) : Orientation.Horizontal;
@@ -240,6 +282,67 @@ internal static class SkinRegionSerializer
                 : new MultiNinePatchTextureRegion(regions[0], regions[1], regions[2], regions[3], regions[4],
                     regions[5], regions[6], regions[7], regions[8], repeat);
         });
+    }
+
+    /// <summary>Writes a named atlas frame or an explicit source rectangle.</summary>
+    /// <param name="element">The source definition element.</param>
+    /// <param name="source">The resolved atlas key and optional frame reference.</param>
+    /// <param name="bounds">The source bounds in pixels.</param>
+    private static void WriteSource(XElement element, (string Texture, string? Frame) source, PixelBounds2 bounds)
+    {
+        if (source.Frame is not null)
+        {
+            element.SetAttributeValue("frame", source.Frame);
+            return;
+        }
+
+        element.SetAttributeValue("texture", source.Texture);
+        element.SetAttributeValue("sourceBounds", FormattableString.Invariant(
+            $"{bounds.X},{bounds.Y},{bounds.Width},{bounds.Height}"));
+    }
+
+    /// <summary>Reads either a named frame or a direct pixel rectangle within a declared texture.</summary>
+    /// <param name="element">The source definition.</param>
+    /// <param name="frames">The validated frame lookup.</param>
+    /// <param name="atlases">The declared atlas metadata.</param>
+    /// <returns>The atlas key and validated source bounds.</returns>
+    private static (string Atlas, PixelBounds2 Bounds) ReadSource(XElement element,
+        IReadOnlyDictionary<(string Atlas, string Frame), PixelBounds2> frames,
+        IReadOnlyDictionary<string, (string FileName, string TextureFileName, int Width, int Height)> atlases)
+    {
+        string? frame = (string?)element.Attribute("frame");
+        string? texture = (string?)element.Attribute("texture");
+        string? sourceBounds = (string?)element.Attribute("sourceBounds");
+
+        if (frame is not null)
+        {
+            if (texture is not null || sourceBounds is not null)
+                throw new InvalidDataException("Specify either frame or texture and sourceBounds, not both.");
+
+            return ResolveFrame(frame, frames);
+        }
+
+        if (texture is null || sourceBounds is null)
+            throw new InvalidDataException("A direct source requires texture and sourceBounds.");
+
+        if (!atlases.TryGetValue(texture, out var atlas))
+            throw new InvalidDataException($"Unknown source texture '{texture}'.");
+
+        string[] pieces = sourceBounds.Split(',');
+
+        if (pieces.Length != 4)
+            throw new InvalidDataException("sourceBounds requires x,y,width,height.");
+
+        int x = ReadInt(pieces[0]);
+        int y = ReadInt(pieces[1]);
+        int width = ReadInt(pieces[2]);
+        int height = ReadInt(pieces[3]);
+
+        if (x < 0 || y < 0 || width <= 0 || height <= 0 ||
+            (long)x + width > atlas.Width || (long)y + height > atlas.Height)
+            throw new InvalidDataException("The source bounds lie outside the declared texture.");
+
+        return (texture, new PixelBounds2(x, y, width, height));
     }
 
     /// <summary>Resolves an unqualified primary-atlas frame or a qualified atlas-key:frame reference.</summary>
