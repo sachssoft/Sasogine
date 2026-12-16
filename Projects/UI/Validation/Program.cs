@@ -258,6 +258,7 @@ internal static class Program
             Run("Observable sources and templates across data-driven controls", () => DataDrivenControlChecks.Run(Check, Layout));
             Run("HUD icon/value placement, formatting, ownership and cached layout", () => IconValueDisplayChecks.Run(Check, Layout));
             Run("Object content, stable text presenters and atomic ownership", () => ContentControlChecks.Run(Check, Layout));
+            Run("Border layout, native content and skin frames", () => BorderChecks.Run(Check, Layout));
             Run("Mobile switch activation, skin states and cached layout", () => SwitchChecks.Run(Check, Layout));
             Run("Tab strips on all edges, scrolling and keyboard navigation", () => TabPlacementChecks.Run(Check, Layout));
             Run("Shared header groups and non-collapsible expander appearance", () => HeaderGroupChecks.Run(Check, Layout));

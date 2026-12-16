@@ -158,6 +158,7 @@ public sealed class UIRegistry
         Register("TabItem", static () => new TabItem());
         Register("DataTable", static () => new DataTable());
         Register("ContentControl", static () => new ContentControl());
+        Register(nameof(Border), static () => new Border());
         Register("Image", static () => new Image());
         Register("ToggleButton", static () => new ToggleButton());
         Register("Switch", static () => new Switch());
@@ -239,6 +240,7 @@ public sealed class UIRegistry
         styles.Register("TabControl.Header", new Style { BasedOn = "ToggleButton", Height = 38, Padding = new Insets2(14, 6) });
         styles.Register("DataTable", new Style { BasedOn = "ListBox", HeaderHeight = 34, BorderColor = new Color(43, 57, 76), MinHeight = 80 });
         styles.Register("ContentControl", new Style { BasedOn = "Control" });
+        styles.Register(nameof(Border), new Style { BasedOn = nameof(ContentControl), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register(nameof(Hyperlink), new Style { BasedOn = "ContentControl", IsFocusable = true, Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start, TextColor = new Color(80, 170, 255), ContentHorizontalAlignment = LayoutAlignment.Start, ContentVerticalAlignment = LayoutAlignment.Center });
         styles.Register("InspectorView", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Start });
         styles.Register("Image", new Style { BasedOn = "Control" });

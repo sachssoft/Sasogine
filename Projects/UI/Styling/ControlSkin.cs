@@ -189,7 +189,7 @@ public sealed class ControlSkin : IDisposable
                 throw new InvalidDataException("Invalid slice definition.");
             int l = int.Parse(slices[0], CultureInfo.InvariantCulture), t = int.Parse(slices[1], CultureInfo.InvariantCulture), r = int.Parse(slices[2], CultureInfo.InvariantCulture), b = int.Parse(slices[3], CultureInfo.InvariantCulture);
             string mode = Required(region, "mode");
-            if (l < 0 || t < 0 || r < 0 || b < 0 || (long)l + r >= bounds.Width || (long)t + b >= bounds.Height || mode is not ("Fixed" or "Stretch" or "Tile" or "NineSlice"))
+            if (l < 0 || t < 0 || r < 0 || b < 0 || (long)l + r >= bounds.Width || (long)t + b >= bounds.Height || mode is not ("Fixed" or "Stretch" or "Tile" or "NineSlice" or "NineSliceRepeat"))
                 throw new InvalidDataException("Invalid region scaling.");
             skin._regions.Add(Required(region, "key"), new SkinRegion(bounds, mode, new PixelInsets2(l, t, r, b)));
         }
@@ -382,6 +382,7 @@ public sealed class ControlSkin : IDisposable
             "Background" or "BorderColor" or "BorderThickness" or "HoverBackground" or "PressedBackground" or "DisabledBackground" => key,
             "RepeatDelay" or "RepeatInterval" or nameof(Control.Width) => key,
             nameof(TextBox.TextHorizontalAlignment) or nameof(TextBox.TextVerticalAlignment) => key,
+            nameof(ContentControl.ContentHorizontalAlignment) or nameof(ContentControl.ContentVerticalAlignment) => key,
             nameof(Window.ShowTitlebar) or nameof(Window.TitleHorizontalAlignment) or nameof(Window.TitleVerticalAlignment) or nameof(Window.TitlePadding) or
                 nameof(Window.TitlebarBackground) or nameof(Window.TitlebarTextColor) or nameof(Window.TitlebarFontSize) or nameof(Window.CloseButtonWidth) or
                 nameof(Window.CloseButtonHeight) or nameof(Window.CloseButtonMargin) or nameof(Window.CloseButtonIconSize) or nameof(Window.CloseButtonStyle) or

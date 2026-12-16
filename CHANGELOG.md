@@ -21,6 +21,8 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Added a native Border content host with independent skin frame, background, solid outline, padding, stretch alignment and typed factory registration.
+* [Feature] Add opt-in NineSliceRepeat skin region mode with unscaled, clipped repeat tiles; existing modes unchanged.
 * [Feature] **Controls**: Added explicit straight and premultiplied texture alpha modes to images and texture drawing, retaining the premultiplied default.
 * [Feature] **Controls**: Added text alignment options, configurable window title bars, close buttons and skin-based shadows.
 * [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.

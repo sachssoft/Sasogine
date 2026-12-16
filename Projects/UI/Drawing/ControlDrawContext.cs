@@ -327,7 +327,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable
             return;
         }
 
-        if (region.Mode != "NineSlice")
+        if (region.Mode is not ("NineSlice" or "NineSliceRepeat"))
         {
             Draw(source, destination);
             return;
@@ -364,9 +364,53 @@ public sealed class ControlDrawContext : GameContext, IDisposable
             destination.Bottom - p.Bottom * sy,
             destination.Bottom
         };
+        bool repeat = region.Mode == "NineSliceRepeat";
+
         for (int y = 0; y < 3; y++)
+        {
             for (int x = 0; x < 3; x++)
-                Draw(new Rectangle(source.X + xs[x], source.Y + ys[y], xs[x + 1] - xs[x], ys[y + 1] - ys[y]), new Bounds2(dx[x], dy[y], dx[x + 1] - dx[x], dy[y + 1] - dy[y]));
+            {
+                var part = new Rectangle(source.X + xs[x], source.Y + ys[y], xs[x + 1] - xs[x], ys[y + 1] - ys[y]);
+                var target = new Bounds2(dx[x], dy[y], dx[x + 1] - dx[x], dy[y + 1] - dy[y]);
+
+                if (!repeat)
+                {
+                    Draw(part, target);
+                    continue;
+                }
+
+                if (part.Width <= 0 || part.Height <= 0 || target.Width <= 0 || target.Height <= 0)
+                    continue;
+
+                // Repeat complete source pixels at their natural logical size. A narrow
+                // destination crops the outside-anchored end caps instead of shrinking them.
+                bool repeatX = x == 1;
+                bool repeatY = y == 1;
+                float startX = x == 2 ? target.Right - part.Width : target.X;
+                float startY = y == 2 ? target.Bottom - part.Height : target.Y;
+                int columns = repeatX ? (int)MathF.Ceiling(target.Width / part.Width) : 1;
+                int rows = repeatY ? (int)MathF.Ceiling(target.Height / part.Height) : 1;
+                bool needsClip = startX < target.X || startY < target.Y ||
+                    startX + columns * part.Width > target.Right || startY + rows * part.Height > target.Bottom;
+
+                if (needsClip)
+                {
+                    using var clip = PushClipScope(target);
+                    DrawTiles();
+                }
+                else
+                    DrawTiles();
+
+                void DrawTiles()
+                {
+                    for (int tileY = 0; tileY < rows; tileY++)
+                    {
+                        for (int tileX = 0; tileX < columns; tileX++)
+                            Draw(part, new Bounds2(startX + tileX * part.Width, startY + tileY * part.Height, part.Width, part.Height));
+                    }
+                }
+            }
+        }
     }
 
     /// <summary>
