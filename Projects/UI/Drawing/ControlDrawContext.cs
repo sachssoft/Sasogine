@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Rendering.Batches;
@@ -387,6 +388,8 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// <summary>
     /// Draws a filled rectangle in the current control's local coordinates.
     /// </summary>
+    /// <param name="bounds">The destination bounds in local coordinates.</param>
+    /// <param name="color">The premultiplied fill color.</param>
     public void FillRectangle(Bounds2 bounds, Color color)
     {
         EnsureDrawing();
@@ -397,6 +400,23 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
         Vector2 size = end - start;
         if (size.X > 0 && size.Y > 0)
             DrawSprite(_white, start, null, color * _opacity, 0, Vector2.Zero, size, SpriteEffects.None, 0);
+    }
+
+    /// <summary>
+    /// Fills a rectangular control area using the supplied brush.
+    /// </summary>
+    /// <param name="bounds">The destination bounds in local coordinates.</param>
+    /// <param name="brush">The brush that defines the fill.</param>
+    /// <exception cref="ArgumentNullException">The brush is null.</exception>
+    public void FillRectangle(Bounds2 bounds, Brush brush)
+    {
+        EnsureDrawing();
+        ArgumentNullException.ThrowIfNull(brush);
+
+        if (bounds.Width <= 0f || bounds.Height <= 0f || brush.Opacity == 0f)
+            return;
+
+        brush.Draw(this, bounds);
     }
 
     /// <summary>
