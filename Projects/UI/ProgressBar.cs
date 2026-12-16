@@ -70,6 +70,7 @@ public sealed class ProgressBar : RangeControl
     private StyleProperty<Insets2> _styleFillPadding = new(Insets2.Zero);
     private static readonly PropertyChangedEventArgs FillPaddingArgs = new(nameof(FillPadding));
     /// <summary>Gets or sets the insets between the track and the progress fill.</summary>
+    [StyleProperty(Category = "Layout")]
     public Insets2 FillPadding
     {
         get => _styleFillPadding.Value;

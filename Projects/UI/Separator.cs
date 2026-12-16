@@ -15,6 +15,7 @@ public sealed class Separator : Control
     public Separator() { IsHitTestVisible = false; IsFocusable = false; }
 
     /// <summary>Gets or sets the direction of the separator line.</summary>
+    [StyleProperty(Category = "Layout")]
     public Orientation Orientation
     {
         get => _styleOrientation.Value;
