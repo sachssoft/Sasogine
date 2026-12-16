@@ -51,9 +51,11 @@ public sealed class ProgressBar : RangeControl
         if (!context.DrawSkinPart(this, "Track", track, state)) context.FillRectangle(track, new Color(30, 38, 50));
         float length = Mode == ProgressBarMode.Indeterminate ? .3f : Fraction;
         float offset = Mode == ProgressBarMode.Indeterminate ? (1 - length) * (1 - MathF.Abs(2 * (float)_phase - 1)) : 0;
+        Insets2 padding = FillPadding;
+        var area = new Bounds2(track.X + padding.Left, track.Y + padding.Top, MathF.Max(0, track.Width - padding.Horizontal), MathF.Max(0, track.Height - padding.Vertical));
         var fill = Orientation == Orientation.Horizontal
-            ? new Bounds2(track.X + track.Width * offset, track.Y, track.Width * length, track.Height)
-            : new Bounds2(track.X, track.Bottom - track.Height * (offset + length), track.Width, track.Height * length);
+            ? new Bounds2(area.X + area.Width * offset, area.Y, area.Width * length, area.Height)
+            : new Bounds2(area.X, area.Bottom - area.Height * (offset + length), area.Width, area.Height * length);
         if (fill.Width > 0 && fill.Height > 0 && !context.DrawSkinPart(this, "Fill", fill, state))
             context.FillRectangle(fill, IsAvailable() ? new Color(65, 199, 223) : Color.Gray);
         if (ShowPercentage && Mode == ProgressBarMode.Determinate)
@@ -63,6 +65,15 @@ public sealed class ProgressBar : RangeControl
             Size2 size = font.Measure(text);
             context.DrawText(font, text, new Vector2(track.X + (track.Width - size.Width) / 2, track.Y + (track.Height - size.Height) / 2), IsAvailable() ? TextColor : DisabledTextColor);
         }
+    }
+
+    private StyleProperty<Insets2> _styleFillPadding = new(Insets2.Zero);
+    private static readonly PropertyChangedEventArgs FillPaddingArgs = new(nameof(FillPadding));
+    /// <summary>Gets or sets the insets between the track and the progress fill.</summary>
+    public Insets2 FillPadding
+    {
+        get => _styleFillPadding.Value;
+        set { if (_styleFillPadding.SetLocal(value)) NotifyPropertyChanged(FillPaddingArgs); }
     }
 
     private StyleProperty<ProgressBarMode> _styleMode = new(ProgressBarMode.Determinate);
@@ -99,6 +110,9 @@ public sealed class ProgressBar : RangeControl
         foreach (var entry in style.Values)
             switch (entry.Key)
             {
+                case "FillPadding":
+                    if (_styleFillPadding.Apply(Converters.Convert<Insets2>("Insets2", entry.Value))) NotifyPropertyChanged(FillPaddingArgs);
+                    break;
                 case "Mode":
                     if (_styleMode.Apply(Converters.Convert<ProgressBarMode>("ProgressBarMode", entry.Value))) NotifyPropertyChanged(ModeArgs);
                     break;
@@ -113,6 +127,7 @@ public sealed class ProgressBar : RangeControl
 
     internal override bool IsStyleLocal(string property) => property switch
     {
+        "FillPadding" => _styleFillPadding.HasLocalValue,
         "Mode" => _styleMode.HasLocalValue,
         "ShowPercentage" => _styleShowPercentage.HasLocalValue,
         "AnimationSpeed" => _styleAnimationSpeed.HasLocalValue,
@@ -124,6 +139,9 @@ public sealed class ProgressBar : RangeControl
     {
         switch (property)
         {
+            case "FillPadding":
+                if (_styleFillPadding.ClearLocal()) NotifyPropertyChanged(FillPaddingArgs);
+                return;
             case "Mode":
                 if (_styleMode.ClearLocal()) NotifyPropertyChanged(ModeArgs);
                 return;
@@ -141,6 +159,7 @@ public sealed class ProgressBar : RangeControl
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
+        _styleFillPadding.BeginStyle(Insets2.Zero);
         _styleMode.BeginStyle(ProgressBarMode.Determinate);
         _styleShowPercentage.BeginStyle(false);
         _styleAnimationSpeed.BeginStyle(1f);
@@ -150,6 +169,7 @@ public sealed class ProgressBar : RangeControl
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
+        if (_styleFillPadding.CommitStyle()) NotifyPropertyChanged(FillPaddingArgs);
         if (_styleMode.CommitStyle()) NotifyPropertyChanged(ModeArgs);
         if (_styleShowPercentage.CommitStyle()) NotifyPropertyChanged(ShowPercentageArgs);
         if (_styleAnimationSpeed.CommitStyle()) NotifyPropertyChanged(AnimationSpeedArgs);
