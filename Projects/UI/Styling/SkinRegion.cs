@@ -1,14 +1,17 @@
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Xml;
-using System.Xml.Linq;
 
 namespace Sachssoft.Engine.Controls.Styling;
-/// <summary>
-/// A validated atlas region and its explicit scaling mode.
-/// </summary>
-public sealed record SkinRegion(Rectangle Source, string Mode, PixelInsets2 Slice);
+
+/// <summary>Describes a validated skin region without requiring its graphics resources.</summary>
+/// <param name="Source">The source rectangle for a single region, or an empty rectangle for a composite.</param>
+/// <param name="Mode">The legacy scaling mode or the explicit core region type name.</param>
+/// <param name="Slice">The validated nine-patch border extents, when applicable.</param>
+public sealed record SkinRegion(Rectangle Source, string Mode, PixelInsets2 Slice)
+{
+    /// <summary>Gets the natural logical size derived from source pixel dimensions.</summary>
+    public Size2 NaturalSize
+    {
+        get;
+        init;
+    } = new(Source.Width, Source.Height);
+}

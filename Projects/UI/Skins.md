@@ -72,7 +72,11 @@ Existing `Region` entries remain valid. New manifests can declare all seven core
 
 Omit an optional MultiPatch attribute for an empty patch. Nonempty fixed borders must have matching widths or heights. Unqualified frame references resolve in the primary atlas; qualified references use `atlasKey:frame`. Stretch defaults to Fill, Tile repeats both axes by default, and patch regions default to no repetition. ThreePatch requires an orientation.
 
-`ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles, atlas and region definitions; runtime registry overrides and changes to instantiated regions are not written. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
+`ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles and atlases. With attached textures, the writer also serializes current built-in regions from the skin's own registry, including changes to their modes and newly registered entries with declared atlas frames. Unchanged definitions retain their original syntax. Unknown region types, unmatched source rectangles and missing style references are rejected. Application overrides in UIRegistry remain separate. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
+
+### Image controls
+
+`Image.Region` resolves named regions through the same UI registry, including local overrides and additional atlases. Explicit typed regions and programmatic regions use their own drawing behavior. Existing legacy skin definitions retain the Image control's original crop and Stretch behavior. A directly assigned Image.Source still takes precedence. Built-in composites derive a natural size from their patches; custom regions without source dimensions require explicit layout sizing.
 
 ## Example
 

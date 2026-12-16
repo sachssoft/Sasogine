@@ -213,6 +213,9 @@ public sealed class Workspace : Element, IDisposable
     }
 
     private int _styleRevision = -1;
+
+    /// <summary>Tracks the last observed texture region registry mutation.</summary>
+    private long _textureRegionRevision = -1;
     private Size2 _previousSize;
     /// <summary>
     /// Invalidates layout after explicit property or tree changes.
@@ -401,7 +404,7 @@ public sealed class Workspace : Element, IDisposable
 
     private void ApplyRegistration(ControlSkinRegistration registration)
     {
-        if (registration.Skin is { } skin && (registration.Factory is null || skin.Texture?.IsDisposed != true))
+        if (registration.Skin is { } skin && (registration.Factory is null || !skin.HasDisposedTexture()))
             ApplySkin(skin, _skinDevice);
         else if (_skinDevice is { } device && registration.Factory is { } factory)
         {
@@ -428,7 +431,7 @@ public sealed class Workspace : Element, IDisposable
 
     private void ApplySkin(ControlSkin skin, GraphicsDevice? device)
     {
-        if (skin.Texture is { } texture && (texture.IsDisposed || device is not null && !ReferenceEquals(texture.GraphicsDevice, device)))
+        if (skin.HasDisposedTexture() || skin.Texture is { } texture && device is not null && !ReferenceEquals(texture.GraphicsDevice, device))
             throw new InvalidOperationException("The skin texture must be usable on the workspace graphics device.");
         if (ReferenceEquals(Registry.Skin, skin))
             return;
@@ -1149,10 +1152,11 @@ public sealed class Workspace : Element, IDisposable
         }
 
         Registry.Styles.PollChanges();
-        if (_styleRevision != Registry.Styles.Revision)
+        if (_styleRevision != Registry.Styles.Revision || _textureRegionRevision != Registry.TextureRegions.Revision)
         {
             InvalidateLayout();
             _styleRevision = Registry.Styles.Revision;
+            _textureRegionRevision = Registry.TextureRegions.Revision;
         }
 
         bool geometryChanged = _layoutDirty;

@@ -45,6 +45,9 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// <summary>Identifies the representation used by the currently active compatibility batch.</summary>
     private TextureAlphaMode _legacyAlphaMode;
 
+    /// <summary>Stores the source alpha representation during texture region submission.</summary>
+    private TextureAlphaMode _regionAlphaMode = TextureAlphaMode.Premultiplied;
+
     /// <summary>Identifies the sampler used by the currently active compatibility batch.</summary>
     private SamplerState? _legacySampler;
     private Rectangle _viewport;
@@ -311,10 +314,29 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// <param name="destination">The destination in local coordinates.</param>
     /// <param name="tint">The premultiplied tint before control opacity is applied.</param>
     public void DrawTextureRegion(ITextureRegion region, Bounds2 destination, Color tint)
+        => DrawTextureRegion(region, destination, tint, TextureAlphaMode.Premultiplied);
+
+    /// <summary>Draws a borrowed texture region with an explicit source alpha representation.</summary>
+    /// <param name="region">The region to draw.</param>
+    /// <param name="destination">The destination in local coordinates.</param>
+    /// <param name="tint">The premultiplied tint before control opacity is applied.</param>
+    /// <param name="alphaMode">The representation shared by the region's source textures.</param>
+    public void DrawTextureRegion(ITextureRegion region, Bounds2 destination, Color tint, TextureAlphaMode alphaMode)
     {
         EnsureDrawing();
         ArgumentNullException.ThrowIfNull(region);
-        region.Draw(this, destination, tint);
+        ControlAlpha.Validate(alphaMode);
+        TextureAlphaMode previous = _regionAlphaMode;
+        _regionAlphaMode = alphaMode;
+
+        try
+        {
+            region.Draw(this, destination, tint);
+        }
+        finally
+        {
+            _regionAlphaMode = previous;
+        }
     }
 
     /// <inheritdoc/>
@@ -334,9 +356,14 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
             return;
 
         Vector2 sourceSize = new(sourceBounds.Width, sourceBounds.Height);
+        Color tint = color * _opacity;
+
+        if (_regionAlphaMode == TextureAlphaMode.Straight)
+            tint = ControlAlpha.StraightTint(color, tint.A);
+
         DrawSprite(texture, new Vector2(transform.Position.X, transform.Position.Y), (Rectangle)sourceBounds,
-            color * _opacity, transform.Rotation, transform.Origin * sourceSize, transform.Scale / sourceSize,
-            SpriteEffects.None, layerDepth);
+            tint, transform.Rotation, transform.Origin * sourceSize, transform.Scale / sourceSize,
+            SpriteEffects.None, layerDepth, _regionAlphaMode);
     }
 
     /// <summary>

@@ -20,6 +20,9 @@ public sealed class ControlSkin : IDisposable
     /// <summary>Stores declared atlas metadata by case-sensitive atlas key.</summary>
     private readonly Dictionary<string, (string FileName, string TextureFileName, int Width, int Height)> _atlases = new(StringComparer.Ordinal);
 
+    /// <summary>Stores validated frame references for runtime region serialization.</summary>
+    private readonly Dictionary<(string Atlas, string Frame), PixelBounds2> _frames = new();
+
     /// <summary>Stores graphics-independent factories for the validated region definitions.</summary>
     private readonly Dictionary<string, Func<IReadOnlyDictionary<string, Texture2D>, ITextureRegion>> _regionFactories = new(StringComparer.Ordinal);
 
@@ -204,14 +207,89 @@ public sealed class ControlSkin : IDisposable
 
     /// <summary>Writes the validated skin manifest, including all atlas, region, palette and style definitions.</summary>
     /// <param name="stream">The caller-owned destination stream.</param>
-    /// <remarks>Runtime overrides in a registry and mutations of instantiated regions are not manifest edits.
+    /// <remarks>When textures are attached, this includes the current skin registry's supported runtime
+    /// regions. Source rectangles must match declared atlas frames. Unchanged definitions retain their
+    /// original XML syntax. Application overrides in UIRegistry are not part of the skin.
     /// Referenced atlas XML and PNG files remain separate resources.</remarks>
     public void Write(Stream stream)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(stream);
-        new XDocument(new XElement(_manifest)).Save(stream);
+        var document = new XElement(_manifest);
+
+        if (_textures.Count > 0)
+        {
+            XElement? previous = document.Element("Regions");
+            var definitions = new XElement("Regions");
+
+            foreach (string key in TextureRegions.Keys)
+            {
+                XElement current = SkinRegionSerializer.Write(key, TextureRegions[key], ResolveFrameReference);
+                SkinRegionSerializer.Read(current, _frames);
+
+                if (_regionFactories.TryGetValue(key, out var factory))
+                {
+                    XElement original = SkinRegionSerializer.Write(key, factory(_textures), ResolveFrameReference);
+                    XElement? originalElement = previous?.Elements().FirstOrDefault(e => (string?)e.Attribute("key") == key);
+
+                    if (originalElement is not null && XNode.DeepEquals(current, original))
+                        current = new XElement(originalElement);
+                }
+
+                definitions.Add(current);
+            }
+
+            foreach (var style in _parts.Values)
+            {
+                foreach (var part in style.Values)
+                {
+                    foreach (string key in part.Values)
+                    {
+                        if (!TextureRegions.TryGet(key, out _))
+                            throw new InvalidDataException($"A style references the removed texture region '{key}'.");
+                    }
+                }
+            }
+
+            if (previous is null)
+                document.Add(definitions);
+            else
+                previous.ReplaceWith(definitions);
+        }
+
+        new XDocument(document).Save(stream);
     }
+
+    /// <summary>Resolves a runtime source rectangle to a declared atlas frame for serialization.</summary>
+    /// <param name="texture">The attached atlas texture.</param>
+    /// <param name="bounds">The source rectangle in pixels.</param>
+    /// <returns>A frame reference valid in the skin manifest.</returns>
+    private string ResolveFrameReference(Texture2D texture, PixelBounds2 bounds)
+    {
+        foreach (var entry in _frames)
+        {
+            if (!ReferenceEquals(_textures[entry.Key.Atlas], texture) || !entry.Value.Equals(bounds))
+                continue;
+
+            if (entry.Key.Atlas == "default")
+                return entry.Key.Frame;
+
+            string reference = $"{entry.Key.Atlas}:{entry.Key.Frame}";
+
+            if (!_frames.ContainsKey(("default", reference)))
+                return reference;
+        }
+
+        throw new InvalidDataException("A texture region source does not match an unambiguous declared atlas frame.");
+    }
+
+    /// <summary>Gets the validated metadata for a declared region, including unattached skins.</summary>
+    /// <param name="key">The region name.</param>
+    /// <returns>The region metadata, or null if not declared.</returns>
+    internal SkinRegion? FindMetadata(string key) => _regions.TryGetValue(key, out var region) ? region : null;
+
+    /// <summary>Gets whether any attached atlas texture has been disposed.</summary>
+    internal bool HasDisposedTexture() => _textures.Values.Any(texture => texture.IsDisposed);
 
     /// <summary>Reads the primary atlas before validating the skin and its additional atlases.</summary>
     /// <param name="document">The skin manifest.</param>
@@ -238,7 +316,7 @@ public sealed class ControlSkin : IDisposable
             Name = Required(document, "name"),
             AtlasFileName = SafeFileName(Required(document, "atlas"))
         };
-        var frames = new Dictionary<(string Atlas, string Frame), PixelBounds2>();
+        var frames = skin._frames;
         skin.ReadAtlas("default", skin.AtlasFileName, atlas, frames);
         skin.TextureFileName = skin._atlases["default"].TextureFileName;
 
@@ -378,6 +456,11 @@ public sealed class ControlSkin : IDisposable
 
             attached.Add(entry.Key, texture);
         }
+
+        GraphicsDevice device = attached["default"].GraphicsDevice;
+
+        if (attached.Values.Any(texture => !ReferenceEquals(texture.GraphicsDevice, device)))
+            throw new ArgumentException("All atlas textures must belong to the same graphics device.", nameof(textures));
 
         var regions = new TextureRegionRegistry();
 

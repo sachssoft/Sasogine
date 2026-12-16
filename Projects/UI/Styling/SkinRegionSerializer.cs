@@ -10,7 +10,7 @@ using Sachssoft.Engine.Graphics.Textures;
 
 namespace Sachssoft.Engine.Controls.Styling;
 
-/// <summary>Reads validated skin region definitions without creating graphics resources.</summary>
+/// <summary>Reads and writes explicit skin region definitions without reflection.</summary>
 internal static class SkinRegionSerializer
 {
     /// <summary>Reads a legacy or typed region and prepares its texture-dependent factory.</summary>
@@ -100,6 +100,86 @@ internal static class SkinRegionSerializer
         });
     }
 
+    /// <summary>Serializes one supported runtime region using declared atlas frame references.</summary>
+    /// <param name="key">The region registration key.</param>
+    /// <param name="region">The concrete core region.</param>
+    /// <param name="resolveFrame">Resolves a texture and source bounds to a declared atlas frame.</param>
+    /// <returns>The typed XML region definition.</returns>
+    internal static XElement Write(string key, ITextureRegion region, Func<Texture2D, PixelBounds2, string> resolveFrame)
+    {
+        XElement result;
+
+        switch (region)
+        {
+            case TextureRegion plain:
+                result = Single(nameof(TextureRegion), plain.Texture, plain.SourceBounds);
+                break;
+
+            case StretchTextureRegion stretch:
+                result = Single(nameof(StretchTextureRegion), stretch.Texture, stretch.SourceBounds);
+                result.SetAttributeValue("stretchMode", stretch.StretchMode.ToString());
+                break;
+
+            case TileTextureRegion tile:
+                result = Single(nameof(TileTextureRegion), tile.Texture, tile.SourceBounds);
+                result.SetAttributeValue("repeatMode", tile.RepeatMode.ToString());
+                break;
+
+            case SingleThreePatchTextureRegion three:
+                result = Single(nameof(SingleThreePatchTextureRegion), three.Texture, three.SourceBounds);
+                result.SetAttributeValue("orientation", three.Orientation.ToString());
+                result.SetAttributeValue("start", three.Start);
+                result.SetAttributeValue("end", three.End);
+                result.SetAttributeValue("repeatMode", three.RepeatMode.ToString());
+                break;
+
+            case SingleNinePatchTextureRegion nine:
+                result = Single(nameof(SingleNinePatchTextureRegion), nine.Texture, nine.SourceBounds);
+                PixelInsets2 p = nine.Insets;
+                result.SetAttributeValue("insets", FormattableString.Invariant($"{p.Left},{p.Top},{p.Right},{p.Bottom}"));
+                result.SetAttributeValue("repeatMode", nine.RepeatMode.ToString());
+                break;
+
+            case MultiThreePatchTextureRegion multiThree:
+                result = new XElement(nameof(MultiThreePatchTextureRegion));
+                result.SetAttributeValue("orientation", multiThree.Orientation.ToString());
+                AddPart(result, "start", multiThree.Start);
+                AddPart(result, "center", multiThree.Center);
+                AddPart(result, "end", multiThree.End);
+                result.SetAttributeValue("repeatMode", multiThree.RepeatMode.ToString());
+                break;
+
+            case MultiNinePatchTextureRegion multiNine:
+                result = new XElement(nameof(MultiNinePatchTextureRegion));
+                AddPart(result, "topLeft", multiNine.TopLeft);
+                AddPart(result, "top", multiNine.Top);
+                AddPart(result, "topRight", multiNine.TopRight);
+                AddPart(result, "left", multiNine.Left);
+                AddPart(result, "center", multiNine.Center);
+                AddPart(result, "right", multiNine.Right);
+                AddPart(result, "bottomLeft", multiNine.BottomLeft);
+                AddPart(result, "bottom", multiNine.Bottom);
+                AddPart(result, "bottomRight", multiNine.BottomRight);
+                result.SetAttributeValue("repeatMode", multiNine.RepeatMode.ToString());
+                break;
+
+            default:
+                throw new NotSupportedException($"The registered texture region '{key}' has no skin XML representation.");
+        }
+
+        result.SetAttributeValue("key", key);
+        return result;
+
+        XElement Single(string name, Texture2D texture, PixelBounds2 bounds)
+            => new(name, new XAttribute("frame", resolveFrame(texture, bounds)));
+
+        void AddPart(XElement target, string name, TextureRegion? part)
+        {
+            if (part is not null)
+                target.SetAttributeValue(name, resolveFrame(part.Texture, part.SourceBounds));
+        }
+    }
+
     /// <summary>Reads a composite region and validates all fixed border dimensions before texture loading.</summary>
     /// <param name="element">The composite definition.</param>
     /// <param name="frames">The validated frame lookup.</param>
@@ -126,7 +206,26 @@ internal static class SkinRegionSerializer
             FixedExtent(parts, 0, 3, 6, true), FixedExtent(parts, 0, 1, 2, false),
             FixedExtent(parts, 2, 5, 8, true), FixedExtent(parts, 6, 7, 8, false));
 
-        return (new SkinRegion(Rectangle.Empty, type, insets), textures =>
+        Size2 naturalSize;
+
+        if (three)
+        {
+            float width = orientation == Orientation.Horizontal
+                ? (float)Extent(parts[0], true) + Extent(parts[1], true) + Extent(parts[2], true)
+                : Math.Max(Extent(parts[0], true), Math.Max(Extent(parts[1], true), Extent(parts[2], true)));
+            float height = orientation == Orientation.Vertical
+                ? (float)Extent(parts[0], false) + Extent(parts[1], false) + Extent(parts[2], false)
+                : Math.Max(Extent(parts[0], false), Math.Max(Extent(parts[1], false), Extent(parts[2], false)));
+            naturalSize = new Size2(width, height);
+        }
+        else
+        {
+            naturalSize = new Size2(
+                (float)insets.Left + insets.Right + Math.Max(Extent(parts[1], true), Math.Max(Extent(parts[4], true), Extent(parts[7], true))),
+                (float)insets.Top + insets.Bottom + Math.Max(Extent(parts[3], false), Math.Max(Extent(parts[4], false), Extent(parts[5], false))));
+        }
+
+        return (new SkinRegion(Rectangle.Empty, type, insets) { NaturalSize = naturalSize }, textures =>
         {
             var regions = new TextureRegion?[parts.Length];
 

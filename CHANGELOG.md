@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Connected Image.Region to named texture regions, including multi-atlas patches, and enabled writing current skin registry definitions back to XML.
 * [Feature] **Controls**: Added typed XML skin definitions for all seven texture regions, additional atlases, and headless manifest read/write support.
 * [Feature] **Controls**: Added a named texture region registry with local overrides and active skin fallback; existing skin parts draw through core texture regions.
 * [Feature] Added rectangular, stretch, tiled, single-texture and multi-texture three- and nine-patch regions with clipped repetition and independent rendering.

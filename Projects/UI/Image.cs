@@ -2,6 +2,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
+using Sachssoft.Engine.Graphics.Textures;
+using Sachssoft.Engine.Resources;
 using System;
 
 namespace Sachssoft.Engine.Controls;
@@ -62,11 +64,11 @@ public class Image : Control
     /// </summary>
     public Texture2D? Source { get => ConfigSource; set => ConfigSource = value; }
     /// <summary>
-    /// Gets or sets a borrowed atlas region.
+    /// Gets or sets a named region resolved by the UI texture region registry.
     /// </summary>
     public string Region { get => ConfigRegion; set => ConfigRegion = value; }
     /// <summary>
-    /// Gets or sets image scaling.
+    /// Gets or sets image scaling for raw textures and legacy atlas image definitions.
     /// </summary>
     public StretchMode Stretch { get => ConfigStretch; set => ConfigStretch = value; }
     /// <summary>
@@ -90,12 +92,12 @@ public class Image : Control
         }
     }
 
+    /// <summary>Resolves the explicitly assigned raw texture and its validated crop.</summary>
+    /// <returns>The raw texture and source rectangle.</returns>
     private (Texture2D? Texture, Rectangle Source) Resolve()
     {
         _rectangle.EnsureChange(ConfigSourceRectangle);
         Texture2D? texture = Source;
-        if (texture is null && Region.Length > 0 && Workspace?.Registry.Skin is ControlSkin skin)
-            return (skin.Texture, skin[Region].Source);
         Rectangle rectangle = _rectangle.NewValue ?? (texture?.Bounds ?? Rectangle.Empty);
         if (texture is not null && (rectangle.X < 0 || rectangle.Y < 0 || rectangle.Width < 0 || rectangle.Height < 0 || (long)rectangle.Right > texture.Width || (long)rectangle.Bottom > texture.Height))
             throw new InvalidOperationException("Image crop lies outside its texture.");
@@ -105,7 +107,13 @@ public class Image : Control
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
     {
-        var source = Resolve().Source;
+        if (Source is null && Region.Length > 0)
+        {
+            ITextureRegion? region = ResolveNamedRegion(out SkinRegion? definition);
+            return region is not null ? GetNaturalSize(region) : definition?.NaturalSize ?? new Size2(0, 0);
+        }
+
+        Rectangle source = Resolve().Source;
         return new Size2(source.Width, source.Height);
     }
 
@@ -113,11 +121,56 @@ public class Image : Control
     protected override void OnDraw(ControlDrawContext context)
     {
         base.OnDraw(context);
-        var source = Resolve();
-        if (source.Texture is null || source.Source.Width <= 0 || source.Source.Height <= 0)
-            return;
         Bounds2 b = new(Padding.Left, Padding.Top, ContentBounds.Width, ContentBounds.Height);
-        float w = source.Source.Width, h = source.Source.Height;
+
+        if (Source is null && Region.Length > 0)
+        {
+            ITextureRegion? region = ResolveNamedRegion(out SkinRegion? definition);
+
+            if (region is null)
+                return;
+
+            if (definition?.Mode is "Fixed" or "Stretch" or "Tile" or "NineSlice" or "NineSliceRepeat")
+            {
+                Texture2D? texture = region switch
+                {
+                    TextureRegion plain => plain.Texture,
+                    StretchTextureRegion stretch => stretch.Texture,
+                    TileTextureRegion tile => tile.Texture,
+                    SingleNinePatchTextureRegion nine => nine.Texture,
+                    _ => null
+                };
+
+                if (texture is not null)
+                {
+                    DrawImage(context, texture, definition.Source, b);
+                    return;
+                }
+            }
+
+            using (context.PushClipScope(b))
+                context.DrawTextureRegion(region, b, Tint, AlphaMode);
+
+            return;
+        }
+
+        var source = Resolve();
+
+        if (source.Texture is not null)
+            DrawImage(context, source.Texture, source.Source, b);
+    }
+
+    /// <summary>Draws a raw texture crop with the Image control's scaling and clipping rules.</summary>
+    /// <param name="context">The active UI drawing context.</param>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="source">The source rectangle in pixels.</param>
+    /// <param name="b">The available content bounds.</param>
+    private void DrawImage(ControlDrawContext context, Texture2D texture, Rectangle source, Bounds2 b)
+    {
+        if (source.Width <= 0 || source.Height <= 0 || b.Width <= 0 || b.Height <= 0)
+            return;
+
+        float w = source.Width, h = source.Height;
         if (Stretch == StretchMode.Fill)
         {
             w = b.Width;
@@ -132,8 +185,68 @@ public class Image : Control
         else if (Stretch != StretchMode.None)
             throw new InvalidOperationException("Invalid image stretch mode.");
         using (context.PushClipScope(b))
-            context.DrawTexture(source.Texture, source.Source, new Bounds2(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h), Tint, AlphaMode);
+            context.DrawTexture(texture, source, new Bounds2(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h), Tint, AlphaMode);
     }
+
+    /// <summary>Resolves an image region while distinguishing legacy skin entries from runtime overrides.</summary>
+    /// <param name="definition">Metadata for the matched skin entry, or null for a programmatic override.</param>
+    /// <returns>The resolved runtime region, or null when no textures are attached or no entry exists.</returns>
+    private ITextureRegion? ResolveNamedRegion(out SkinRegion? definition)
+    {
+        definition = null;
+        UIRegistry? registry = Workspace?.Registry;
+
+        if (registry is null)
+            return null;
+
+        ControlSkin? skin = registry.Skin;
+
+        if (!registry.TextureRegions.TryGet(Region, out ITextureRegion? region))
+        {
+            definition = skin?.FindMetadata(Region);
+            return null;
+        }
+
+        if (skin is not null && skin.TextureRegions.TryGet(Region, out ITextureRegion? skinRegion) &&
+            ReferenceEquals(region, skinRegion))
+            definition = skin.FindMetadata(Region);
+
+        return region;
+    }
+
+    /// <summary>Determines the natural size of a built-in region without drawing it.</summary>
+    /// <param name="region">The resolved texture region.</param>
+    /// <returns>The source-derived size, or zero for a custom region without source dimensions.</returns>
+    private static Size2 GetNaturalSize(ITextureRegion region)
+    {
+        if (region is ISourceRegion source)
+            return new Size2(source.SourceBounds.Width, source.SourceBounds.Height);
+
+        if (region is MultiThreePatchTextureRegion three)
+        {
+            Size2 a = GetPartSize(three.Start);
+            Size2 b = GetPartSize(three.Center);
+            Size2 c = GetPartSize(three.End);
+            return three.Orientation == Orientation.Horizontal
+                ? new Size2(a.Width + b.Width + c.Width, Math.Max(a.Height, Math.Max(b.Height, c.Height)))
+                : new Size2(Math.Max(a.Width, Math.Max(b.Width, c.Width)), a.Height + b.Height + c.Height);
+        }
+
+        if (region is MultiNinePatchTextureRegion nine)
+        {
+            float width = Math.Max(GetPartSize(nine.Top).Width, Math.Max(GetPartSize(nine.Center).Width, GetPartSize(nine.Bottom).Width));
+            float height = Math.Max(GetPartSize(nine.Left).Height, Math.Max(GetPartSize(nine.Center).Height, GetPartSize(nine.Right).Height));
+            return new Size2((float)nine.Insets.Left + nine.Insets.Right + width, (float)nine.Insets.Top + nine.Insets.Bottom + height);
+        }
+
+        return new Size2(0, 0);
+    }
+
+    /// <summary>Gets the natural size of an optional rectangular patch.</summary>
+    /// <param name="part">The optional patch.</param>
+    /// <returns>The source dimensions, or zero for an omitted patch.</returns>
+    private static Size2 GetPartSize(TextureRegion? part)
+        => part is null ? new Size2(0, 0) : new Size2(part.SourceBounds.Width, part.SourceBounds.Height);
 
     internal string ConfigRegion
     {
