@@ -15,7 +15,7 @@ public class WrapPanel : ContainerControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "WrapPanel";
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;
@@ -82,7 +82,7 @@ public class WrapPanel : ContainerControl
 
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 contentBounds) => LayoutChildren(contentBounds.Size, contentBounds);
-    private StyleProperty<float> _styleSpacing = new(0f);
+    private StyleProperty<float> _styleSpacing = new(8f);
     private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
     internal float ConfigSpacing
     {
@@ -193,7 +193,7 @@ public class WrapPanel : ContainerControl
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        if (_styleSpacing.BeginStyle(0f))
+        if (_styleSpacing.BeginStyle(8f))
             NotifyPropertyChanged(SpacingChangedArgs);
         if (_styleAxis.BeginStyle(Orientation.Horizontal))
             NotifyPropertyChanged(AxisChangedArgs);

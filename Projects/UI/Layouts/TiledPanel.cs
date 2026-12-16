@@ -14,7 +14,7 @@ public sealed class TiledPanel : ContainerControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "TiledPanel";
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;
@@ -72,7 +72,7 @@ public sealed class TiledPanel : ContainerControl
         }
     }
 
-    private StyleProperty<float> _styleSpacing = new(0f);
+    private StyleProperty<float> _styleSpacing = new(8f);
     private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
     internal float ConfigSpacing
     {
@@ -178,7 +178,7 @@ public sealed class TiledPanel : ContainerControl
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        if (_styleSpacing.BeginStyle(0f))
+        if (_styleSpacing.BeginStyle(8f))
             NotifyPropertyChanged(SpacingChangedArgs);
         if (_styleTileSize.BeginStyle(new Size2(120, 80)))
             NotifyPropertyChanged(TileSizeChangedArgs);

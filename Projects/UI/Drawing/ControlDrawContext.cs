@@ -194,7 +194,8 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     {
         if (_registry?.Skin is not ControlSkin skin || skin.Texture is null || !skin.Find(control, part, state, _registry.Styles, out SkinRegion? region))
             return false;
-        if (part == "Background" && control.BorderThickness > 0 && (control.IsStyleLocal("BorderColor") || _registry.SkinColors.TryGetValue(control.StandardStyleName, out var borderColors) && borderColors.TryGetValue("BorderColor", out Color borderBaseline) && control.BorderColor != borderBaseline))
+        string? standardStyle = control.StandardStyleName;
+        if (part == "Background" && control.BorderThickness > 0 && (control.IsStyleLocal("BorderColor") || standardStyle is not null && _registry.SkinColors.TryGetValue(standardStyle, out var borderColors) && borderColors.TryGetValue("BorderColor", out Color borderBaseline) && control.BorderColor != borderBaseline))
             return false;
         if (part is "Background" or "Focus")
         {
@@ -207,7 +208,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable
                 "HoverBackground" => control.HoverBackground,
                 _ => control.Background
             };
-            if (control.IsStyleLocal(key) || _registry.SkinColors.TryGetValue(control.StandardStyleName, out var colors) && colors.TryGetValue(key, out Color baseline) && current != baseline)
+            if (control.IsStyleLocal(key) || standardStyle is not null && _registry.SkinColors.TryGetValue(standardStyle, out var colors) && colors.TryGetValue(key, out Color baseline) && current != baseline)
                 return false;
         }
 

@@ -307,7 +307,7 @@ public sealed class ControlSkin : IDisposable
         registry.Skin = this;
     }
 
-    private readonly Dictionary<(string Id, string Kind, string Part, string State), SkinRegion?> _resolution = new();
+    private readonly Dictionary<(string Id, string? Kind, string Part, string State), SkinRegion?> _resolution = new();
     private int _resolutionRevision = -1;
     private StyleRegistry? _resolutionStyles;
     internal bool Find(Control control, string part, string state, StyleRegistry styles, out SkinRegion? region)
@@ -344,7 +344,7 @@ public sealed class ControlSkin : IDisposable
         if (!candidates.Contains("Normal"))
             candidates.Add("Normal");
         foreach (string candidate in candidates)
-            foreach (string initial in new[]
+            foreach (string? initial in new[]
             {
                 control.StyleId,
                 control.StandardStyleName
@@ -352,7 +352,7 @@ public sealed class ControlSkin : IDisposable
 
             )
             {
-                string? key = initial.Length == 0 ? null : initial;
+                string? key = string.IsNullOrEmpty(initial) ? null : initial;
                 int depth = 0;
                 while (key is not null)
                 {

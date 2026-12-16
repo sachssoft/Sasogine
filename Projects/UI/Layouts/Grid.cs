@@ -44,7 +44,7 @@ public class Grid : ContainerControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "Grid";
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;

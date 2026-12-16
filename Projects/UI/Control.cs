@@ -466,9 +466,9 @@ public abstract class Control : Element
     public bool IsHovered => _isPointerOver;
 
     /// <summary>
-    /// Gets the central style name for renderer parts.
+    /// Gets the standard style name for renderer parts, or null for a control without an implicit style.
     /// </summary>
-    internal string StandardStyleName => DefaultStyleName;
+    internal string? StandardStyleName => DefaultStyleName;
 
     /// <summary>Gets whether the last successful measurement remains valid for its existing constraints and resolved font.</summary>
     internal bool HasValidMeasure => !_measureDirty && _measureFontRevision == _fontResolutionRevision;
@@ -1088,12 +1088,20 @@ public abstract class Control : Element
         _applyingStyle = true;
         try
         {
-            registry.Styles.Validate(DefaultStyleName);
+            string? defaultStyle = DefaultStyleName;
+
+            if (defaultStyle is not null)
+                registry.Styles.Validate(defaultStyle);
+
             if (StyleId.Length > 0)
                 registry.Styles.Validate(StyleId);
+
             ResetStyledValues();
-            registry.Styles.ApplyChain(this, DefaultStyleName);
-            if (StyleId.Length > 0 && StyleId != DefaultStyleName)
+
+            if (defaultStyle is not null)
+                registry.Styles.ApplyChain(this, defaultStyle);
+
+            if (StyleId.Length > 0 && StyleId != defaultStyle)
                 registry.Styles.ApplyChain(this, StyleId);
             CommitStyledValues();
             _appliedRegistry = registry.Styles;
@@ -1154,9 +1162,9 @@ public abstract class Control : Element
     }
 
     /// <summary>
-    /// Gets the central standard style ID for this control kind.
+    /// Gets the central standard style ID for this control kind, or null to skip implicit styling.
     /// </summary>
-    protected virtual string DefaultStyleName => nameof(Control);
+    protected virtual string? DefaultStyleName => nameof(Control);
 
     /// <summary>
     /// Gets the explicit converters belonging to this control's registry.

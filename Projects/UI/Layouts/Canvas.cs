@@ -91,7 +91,7 @@ public class Canvas : ContainerControl, IControlAdornment
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(Canvas);
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;

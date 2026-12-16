@@ -38,6 +38,9 @@ public abstract class VirtualizingPanel : ContainerControl
     public int OverscanRows { get; init; } = 2;
 
     /// <inheritdoc/>
+    protected override string? DefaultStyleName => null;
+
+    /// <inheritdoc/>
     protected override bool DrawsDecoration => false;
 
     /// <summary>Calculates the uniform slot size and column count for the supplied width.</summary>

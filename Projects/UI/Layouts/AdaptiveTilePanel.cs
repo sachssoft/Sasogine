@@ -59,7 +59,7 @@ public sealed class AdaptiveTilePanel : ContainerControl
     public Size2 ActualTileSize => _actualTileSize;
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(AdaptiveTilePanel);
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;

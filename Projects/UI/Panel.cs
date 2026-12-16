@@ -14,7 +14,7 @@ public class Panel : ContainerControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "Panel";
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;

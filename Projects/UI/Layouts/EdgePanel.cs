@@ -13,7 +13,7 @@ public class EdgePanel : StackPanel
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "EdgePanel";
+    protected override string? DefaultStyleName => null;
 
     /// <summary>Adds an unowned control or moves an existing child to an edge group without duplicating it.</summary>
     /// <param name = "control">The control to place. Existing ownership by this panel is retained.</param>

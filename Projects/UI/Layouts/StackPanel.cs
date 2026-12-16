@@ -26,7 +26,7 @@ public class StackPanel : ContainerControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "StackPanel";
+    protected override string? DefaultStyleName => null;
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;
