@@ -808,7 +808,12 @@
     </Style>
     <Style key="TabControl" basedOn="Control" />
     <Style key="TabItem" basedOn="ContentControl">
-      <Value property="Background" value="canvas" />
+      <Value property="Background" value="surface" />
+      <Value property="BorderColor" value="border" />
+      <Value property="BorderThickness" value="0" />
+      <Part name="Content">
+        <State name="Normal" region="panel" />
+      </Part>
     </Style>
     <Style key="TabControl.Header" basedOn="ToggleButton" />
     <Style key="DataTable" basedOn="ListBox">

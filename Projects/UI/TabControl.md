@@ -20,4 +20,4 @@ Oben und unten liegen die Tabs nebeneinander, links und rechts untereinander. Di
 
 Automatisch erzeugte einzeilige Tab-Beschriftungen werden anhand einer gemeinsamen Schriftzeilenhöhe zentriert. Die Tab-Leiste besitzt einen logischen Pixel Innenabstand. Standardmäßig sind der äußere TabControl-Rahmen und der Hintergrundrahmen des internen ScrollViewers deaktiviert; die einzelnen Tab-Buttons behalten ihre Skin-Rahmen. Benutzerdefinierte Header behalten ihr eigenes Textlayout.
 
-Bestehende Tab-Skins werden weiterverwendet; andere Controls werden nicht umgebaut.
+Der ausgewählte `TabItem` zeichnet ausschließlich seinen eigenen Inhaltsbereich über den Skin-Part `Content`. Die fünf Standard-Skins verwenden dafür den vorhandenen NineSlice-Bereich `panel`. Ohne Skin stehen eine Hintergrundfarbe und ein einfacher Rahmen zur Verfügung. Der Skin-Rahmen ersetzt die zusätzliche solide Umrandung. Die Tab-Leiste, der äußere TabControl und reine Layout-Container bleiben rahmenlos.

@@ -37,6 +37,7 @@ internal static class TabPlacementChecks
         check(tabs.HeaderScrollViewer.Background == Color.Transparent && tabs.HeaderScrollViewer.BorderThickness == 0,
             "The tab header scroll host does not draw an enclosing frame");
         CheckCaptionAlignment(check);
+        CheckContentSkin(check, layout);
         int selections = 0;
         tabs.SelectionChanged += (_, _) => selections++;
         foreach (var placement in new[]
@@ -148,6 +149,41 @@ internal static class TabPlacementChecks
         scrolling.Update(new ControlInputFrame(new Size2(500, 500), TimeSpan.Zero), layout);
         check(many.SelectedItem!.Bounds.Width == 500 && viewer.Bounds.Bottom == 500, "Viewport resize keeps bottom tabs anchored");
         CheckStretchHeaders(check, layout);
+    }
+
+    /// <summary>Checks that the page has its own frame in all bundled skins while the tab strip remains transparent.</summary>
+    /// <param name="check">The assertion callback.</param>
+    /// <param name="layout">The deterministic layout context.</param>
+    private static void CheckContentSkin(Action<bool, string> check, ControlLayoutContext layout)
+    {
+        var tabs = new TabControl();
+        var page = new TabItem { Header = "Page", Content = new TextBlock { Text = "Content" } };
+        tabs.Items.Add(page);
+        tabs.SelectedIndex = 0;
+        using var workspace = new Workspace(tabs);
+        var frame = new ControlInputFrame(new Size2(400, 300), TimeSpan.Zero);
+        workspace.Update(frame, layout);
+        check(page.BorderThickness == 1 && page.Background != Color.Transparent,
+            "Unskinned pages have a procedural background and outline");
+
+        foreach (string skinName in new[] { "Dark", "Light", "Modern", "Futuristic", "Medieval" })
+        {
+            string folder = System.IO.Path.Combine(AppContext.BaseDirectory, "Skins", "Sachssoft" + skinName);
+            string stem = "sachssoft_" + skinName.ToLowerInvariant();
+            using var manifest = System.IO.File.OpenRead(System.IO.Path.Combine(folder, stem + ".skin.xml"));
+            using var atlas = System.IO.File.OpenRead(System.IO.Path.Combine(folder, stem + ".atlas.xml"));
+            using var skin = ControlSkin.Read(manifest, atlas);
+            workspace.SetSkin(skin);
+            workspace.Update(frame, layout);
+            check(skin.Find(page, "Content", "Normal", workspace.Registry.Styles, out SkinRegion? region) && region == skin["panel"],
+                "The page resolves an independent content skin part: " + skinName);
+            check(!skin.Find(tabs, "Background", "Normal", workspace.Registry.Styles, out _),
+                "The tab host has no enclosing background skin part: " + skinName);
+            check(page.BorderThickness == 0 && page.Background == skin.GetColor("surface") &&
+                tabs.HeaderScrollViewer.Background == Color.Transparent && tabs.HeaderScrollViewer.BorderThickness == 0,
+                "The skinned page uses one outline while the header host stays transparent: " + skinName);
+            workspace.SetSkin(null);
+        }
     }
 
     /// <summary>Checks that generated single-line captions retain the same text origin across different glyph heights.</summary>

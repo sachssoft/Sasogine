@@ -34,7 +34,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Read current Windows clipboard text instead of cached data and use the active window as the write owner.
 * [Bug] **Controls**: Position hyperlink underlines close to the text baseline, allowing descenders to intersect them without shifting the line.
 * [Bug] **Controls**: Show the native hand cursor over enabled hyperlinks during managed workspace updates.
-* [Bug] **Controls**: Align generated tab captions consistently and remove unwanted outer tab and header-strip frames.
+* [Bug] **Controls**: Align generated tab captions and frame only the selected page using a dedicated content skin part.
 
 ## [0.15.0-alpha] - 2026-12-07
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.

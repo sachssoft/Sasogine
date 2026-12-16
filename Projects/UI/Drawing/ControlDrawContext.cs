@@ -195,9 +195,10 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         if (_registry?.Skin is not ControlSkin skin || skin.Texture is null || !skin.Find(control, part, state, _registry.Styles, out SkinRegion? region))
             return false;
         string? standardStyle = control.StandardStyleName;
-        if (part == "Background" && control.BorderThickness > 0 && (control.IsStyleLocal("BorderColor") || standardStyle is not null && _registry.SkinColors.TryGetValue(standardStyle, out var borderColors) && borderColors.TryGetValue("BorderColor", out Color borderBaseline) && control.BorderColor != borderBaseline))
+        bool isBackground = part == "Background" || (control is TabItem && part == "Content");
+        if (isBackground && control.BorderThickness > 0 && (control.IsStyleLocal("BorderColor") || standardStyle is not null && _registry.SkinColors.TryGetValue(standardStyle, out var borderColors) && borderColors.TryGetValue("BorderColor", out Color borderBaseline) && control.BorderColor != borderBaseline))
             return false;
-        if (part is "Background" or "Focus")
+        if (isBackground || part == "Focus")
         {
             string key = part == "Focus" ? "FocusColor" : state.Contains("Disabled", StringComparison.Ordinal) ? "DisabledBackground" : state.Contains("Pressed", StringComparison.Ordinal) ? "PressedBackground" : state.Contains("Hover", StringComparison.Ordinal) ? "HoverBackground" : "Background";
             Color current = key switch

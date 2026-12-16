@@ -1,3 +1,5 @@
+using Sachssoft.Engine.Controls.Drawing;
+
 namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A retained tab page. Unselected content is detached from frame traversal.
@@ -67,6 +69,13 @@ public class TabItem : ContentControl
     /// Gets or sets the value for HeaderContent.
     /// </summary>
     public Control? HeaderContent { get => ConfigHeaderContent; set => ConfigHeaderContent = value; }
+
+    /// <inheritdoc/>
+    protected override void OnDraw(ControlDrawContext context)
+    {
+        if (!context.DrawSkinPart(this, "Content", LocalBounds))
+            base.OnDraw(context);
+    }
 
     internal override bool IsStyleLocal(string property)
     {

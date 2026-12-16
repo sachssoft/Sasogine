@@ -237,7 +237,7 @@ public sealed class UIRegistry
         styles.Register("VirtualJoystick", new Style { BasedOn = "Control", Padding = new Insets2(8), Radius = 64, ThumbSize = new Size2(40), DeadZone = .12f, Background = Color.Transparent, BorderColor = new Color(56, 71, 92), PressedBackground = new Color(65, 199, 223), TextColor = new Color(157, 179, 201), DisabledBackground = new Color(50, 58, 70) });
         styles.Register("Grid", new Style { BasedOn = "Control", Padding = Insets2.Zero });
         styles.Register("TabControl", new Style { BasedOn = "Control", Padding = Insets2.Zero });
-        styles.Register("TabItem", new Style { BasedOn = "ContentControl", Padding = new Insets2(12), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
+        styles.Register("TabItem", new Style { BasedOn = "ContentControl", Padding = new Insets2(12), Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1, ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("TabControl.Header", new Style { BasedOn = "ToggleButton", Height = 38, Padding = new Insets2(14, 6) });
         styles.Register("DataTable", new Style { BasedOn = "ListBox", HeaderHeight = 34, BorderColor = new Color(43, 57, 76), MinHeight = 80 });
         styles.Register("ContentControl", new Style { BasedOn = "Control" });

@@ -759,6 +759,14 @@
       <Value property="Spacing" value="8" />
       <Value property="Orientation" value="Horizontal" />
     </Style>
+    <Style key="TabItem" basedOn="ContentControl">
+      <Value property="Background" value="surface" />
+      <Value property="BorderColor" value="border" />
+      <Value property="BorderThickness" value="0" />
+      <Part name="Content">
+        <State name="Normal" region="panel" />
+      </Part>
+    </Style>
     <Style key="ContentControl" basedOn="Control" />
     <Style key="StatusStrip" basedOn="ContentControl">
       <Value property="Padding" value="6,2" />
