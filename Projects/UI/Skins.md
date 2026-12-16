@@ -87,6 +87,24 @@ All single region types accept either source syntax. MultiPatch regions allow na
 
 `ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles and atlases. With attached textures, the writer also serializes current built-in regions from the skin's own registry, including changes to their modes and newly registered entries using declared atlas textures. Unchanged definitions retain their original syntax. Unknown region types, undeclared textures, invalid source bounds and missing style references are rejected. Application overrides in UIRegistry remain separate. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
 
+## Named brushes
+
+`UIRegistry.Brushes` resolves explicitly registered brushes before the active skin's named brushes. Use `Register`, `Set`, `TryGet`, `Remove` and `Clear` as with texture regions. Registries borrow brushes and their graphics resources.
+
+```xml
+<Brushes>
+    <SolidColorBrush key="Panel.Fill" color="#273044" opacity="0.9" />
+    <TextureBrush key="Button.Fill" region="button" opacity="1" />
+    <TextureBrush key="Decor.Fill" tint="#FFFFFF" alphaMode="Premultiplied">
+        <TileTextureRegion texture="decor" sourceBounds="32,64,16,32" />
+    </TextureBrush>
+</Brushes>
+```
+
+A texture brush references a named region or includes one inline region of any supported type. Colors and tints accept palette names, straight hexadecimal RGBA, or comma-separated premultiplied RGBA bytes. Opacity defaults to 1; texture tint defaults to white and alphaMode to Premultiplied. Solid brushes are available during headless loading, texture brushes are instantiated when atlas textures are attached. Attaching textures rebuilds the skin registries from their manifest definitions.
+
+`ControlSkin.Write` saves current skin brushes, using named region references when possible and inline regions otherwise. Pending texture brush definitions survive headless writing. Application registry overrides are not serialized. Custom brush types have no built-in XML representation.
+
 ### Image controls
 
 `Image.Region` resolves named regions through the same UI registry, including local overrides and additional atlases. Explicit typed regions and programmatic regions use their own drawing behavior. Existing legacy skin definitions retain the Image control's original crop and Stretch behavior. A directly assigned Image.Source still takes precedence. Built-in composites derive a natural size from their patches; custom regions without source dimensions require explicit layout sizing.

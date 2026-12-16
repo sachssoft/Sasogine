@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Graphics.Textures;
 using System;
 using System.Collections.Generic;
@@ -22,6 +23,9 @@ public sealed class ControlSkin : IDisposable
 
     /// <summary>Stores declared atlas metadata by case-sensitive atlas key.</summary>
     private readonly Dictionary<string, (string FileName, string TextureFileName, int Width, int Height)> _atlases = new(StringComparer.Ordinal);
+
+    /// <summary>Stores validated brush factories and whether they require attached textures.</summary>
+    private readonly Dictionary<string, (bool RequiresTextures, Func<TextureRegionRegistry, IReadOnlyDictionary<string, Texture2D>, Brush> Create)> _brushFactories = new(StringComparer.Ordinal);
 
     /// <summary>Stores validated frame references for runtime region serialization.</summary>
     private readonly Dictionary<(string Atlas, string Frame), PixelBounds2> _frames = new();
@@ -56,6 +60,12 @@ public sealed class ControlSkin : IDisposable
     /// Gets the number of region definitions in the loaded manifest.
     /// </summary>
     public int RegionCount => _regions.Count;
+
+    /// <summary>Gets named skin brushes. Texture brushes become available when textures are attached.</summary>
+    public BrushRegistry Brushes
+    {
+        get;
+    } = new();
 
     /// <summary>Gets the runtime regions created from the skin definitions when an atlas is attached.</summary>
     /// <remarks>The skin owns loaded atlas textures. Attaching a replacement atlas rebuilds these entries.</remarks>
@@ -260,7 +270,72 @@ public sealed class ControlSkin : IDisposable
                 previous.ReplaceWith(definitions);
         }
 
+        WriteBrushes(document);
         new XDocument(document).Save(stream);
+    }
+
+    /// <summary>Writes current brushes and retains pending texture brush definitions in headless skins.</summary>
+    /// <param name="document">The manifest copy being serialized.</param>
+    private void WriteBrushes(XElement document)
+    {
+        XElement? previous = document.Element("Brushes");
+        var definitions = new XElement("Brushes");
+        var written = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (string key in Brushes.Keys)
+        {
+            Brush brush = Brushes[key];
+
+            if (_textures.Count == 0 && brush is TextureBrush)
+                throw new InvalidOperationException("Attach the skin textures before writing runtime texture brushes.");
+
+            XElement current = SkinBrushSerializer.Write(key, brush, FindRegionReference, ResolveSourceReference);
+            XElement? originalElement = previous?.Elements().FirstOrDefault(e => (string?)e.Attribute("key") == key);
+
+            if (originalElement is not null && _brushFactories.TryGetValue(key, out var factory) && !factory.RequiresTextures)
+            {
+                XElement original = SkinBrushSerializer.Write(key, factory.Create(TextureRegions, _textures), FindRegionReference, ResolveSourceReference);
+
+                if (XNode.DeepEquals(current, original))
+                    current = new XElement(originalElement);
+            }
+
+            definitions.Add(current);
+            written.Add(key);
+        }
+
+        if (_textures.Count == 0 && previous is not null)
+        {
+            foreach (XElement element in previous.Elements())
+            {
+                string key = Required(element, "key");
+
+                if (!written.Contains(key) && _brushFactories[key].RequiresTextures)
+                {
+                    definitions.Add(new XElement(element));
+                    written.Add(key);
+                }
+            }
+        }
+
+        if (previous is not null)
+            previous.ReplaceWith(definitions);
+        else if (definitions.HasElements)
+            document.Add(definitions);
+    }
+
+    /// <summary>Finds a named skin region by reference identity.</summary>
+    /// <param name="region">The runtime region borrowed by a texture brush.</param>
+    /// <returns>The region key, or null when an inline definition is required.</returns>
+    private string? FindRegionReference(ITextureRegion region)
+    {
+        foreach (string key in TextureRegions.Keys)
+        {
+            if (ReferenceEquals(TextureRegions[key], region))
+                return key;
+        }
+
+        return null;
     }
 
     /// <summary>Resolves an attached texture and source bounds for manifest serialization.</summary>
@@ -370,6 +445,20 @@ public sealed class ControlSkin : IDisposable
             var definition = SkinRegionSerializer.Read(region, frames, skin._atlases);
             skin._regions.Add(key, definition.Metadata);
             skin._regionFactories.Add(key, definition.Create);
+        }
+
+        foreach (XElement brush in document.Element("Brushes")?.Elements() ?? Array.Empty<XElement>())
+        {
+            string key = Required(brush, "key");
+
+            if (string.IsNullOrWhiteSpace(key))
+                throw new InvalidDataException("A brush key must not be empty.");
+
+            var definition = SkinBrushSerializer.Read(brush, skin._regions, frames, skin._atlases, skin._palette);
+            skin._brushFactories.Add(key, definition);
+
+            if (!definition.RequiresTextures)
+                skin.Brushes.Register(key, definition.Create(skin.TextureRegions, skin._textures));
         }
 
         foreach (XElement style in document.Element("Styles")?.Elements("Style") ?? Array.Empty<XElement>())
@@ -489,6 +578,11 @@ public sealed class ControlSkin : IDisposable
         foreach (var entry in _regionFactories)
             regions.Register(entry.Key, entry.Value(attached));
 
+        var brushes = new BrushRegistry();
+
+        foreach (var entry in _brushFactories)
+            brushes.Register(entry.Key, entry.Value.Create(regions, attached));
+
         if (_ownsTexture)
         {
             var retained = new HashSet<Texture2D>(attached.Values);
@@ -504,6 +598,7 @@ public sealed class ControlSkin : IDisposable
         Texture = attached["default"];
         _ownsTexture = ownsTextures;
         TextureRegions.ReplaceLocal(regions);
+        Brushes.ReplaceLocal(brushes);
         _attachedDefinitions.Clear();
 
         foreach (string key in regions.Keys)
@@ -537,6 +632,7 @@ public sealed class ControlSkin : IDisposable
         registry.SkinColors.Clear();
         registry.Skin = null;
         registry.TextureRegions.SetFallback(null);
+        registry.Brushes.SetFallback(null);
     }
 
     private void ApplyStyles(UIRegistry registry)
@@ -575,6 +671,7 @@ public sealed class ControlSkin : IDisposable
 
         registry.Skin = this;
         registry.TextureRegions.SetFallback(TextureRegions);
+        registry.Brushes.SetFallback(Brushes);
     }
 
     private readonly Dictionary<(string Id, string? Kind, string Part, string State), string?> _resolution = new();
@@ -749,6 +846,7 @@ public sealed class ControlSkin : IDisposable
         _textures.Clear();
         _attachedDefinitions.Clear();
         TextureRegions.Clear();
+        Brushes.Clear();
         Texture = null;
         _disposed = true;
     }

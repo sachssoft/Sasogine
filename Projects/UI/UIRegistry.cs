@@ -46,6 +46,12 @@ public sealed class UIRegistry
     /// </summary>
     public StyleRegistry Styles { get; }
 
+    /// <summary>Gets named brushes, including the active skin and local overrides.</summary>
+    public BrushRegistry Brushes
+    {
+        get;
+    } = new();
+
     /// <summary>Gets named texture regions, including the active skin and local overrides.</summary>
     public TextureRegionRegistry TextureRegions
     {
