@@ -200,6 +200,7 @@ public sealed class UIRegistry
         Register("RadioButton", static () => new RadioButton());
         Register("SelectorButton", static () => new SelectorButton());
         Register("RotationControl", static () => new RotationControl());
+        Register(nameof(ProgressBar), static () => new ProgressBar());
         Register("Slider", static () => new Slider());
         Register("ScrollBar", static () => new ScrollBar());
         Register("ScrollViewer", static () => new ScrollViewer());
@@ -264,6 +265,7 @@ public sealed class UIRegistry
         styles.Register("NumericSpinner", new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
         styles.Register("NumericSpinner.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });
         styles.Register("NumericSpinner.Arrow", new Style { BasedOn = "RepeatButton", Padding = Insets2.Zero, MinHeight = 0 });
+        styles.Register(nameof(ProgressBar), new Style { BasedOn = "Control", IsFocusable = false, IsHitTestVisible = false, Padding = Insets2.Zero });
         styles.Register("Spinner", new Style { BasedOn = "Control", TextColor = new Color(65, 199, 223), IsHitTestVisible = false });
         styles.Register("PasswordBox", new Style { BasedOn = "TextBox" });
         styles.Register("ToolTip", new Style { BasedOn = "ContentControl", Background = new Color(36, 46, 62), BorderColor = new Color(65, 199, 223), BorderThickness = 1, Padding = new Insets2(10), IsHitTestVisible = false });

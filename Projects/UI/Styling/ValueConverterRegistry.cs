@@ -40,6 +40,17 @@ public sealed class ValueConverterRegistry
     /// </summary>
     public ValueConverterRegistry()
     {
+        Register<ProgressBarMode>("ProgressBarMode", static text => text switch
+        {
+            "Determinate" => ProgressBarMode.Determinate,
+            "Indeterminate" => ProgressBarMode.Indeterminate,
+            _ => throw new FormatException("Unknown ProgressBarMode.")
+        }, static value => value switch
+        {
+            ProgressBarMode.Determinate => "Determinate",
+            ProgressBarMode.Indeterminate => "Indeterminate",
+            _ => throw new FormatException("Unknown ProgressBarMode.")
+        });
         Register<CarouselTransition>("CarouselTransition", static text => text switch
         {
             "None" => CarouselTransition.None,
