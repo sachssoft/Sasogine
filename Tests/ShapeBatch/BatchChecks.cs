@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
-using Sachssoft.Engine.Graphics.Brushes;
+using Sachssoft.Engine.Graphics.Paints;
 using Sachssoft.Engine.Graphics.Meshes;
 using Sachssoft.Engine.Graphics.Text;
 using Sachssoft.Engine.Graphics.Rendering;
@@ -63,10 +63,10 @@ internal static class BatchChecks
             Prepare(device, target);
             shapes.Begin(shader, camera, mode);
             shapes.LayerDepth = .8f;
-            shapes.AddFillRectangle(new Bounds2(16, 16, 64, 64), new SolidColorBrush(Color.Red));
+            shapes.AddFillRectangle(new Bounds2(16, 16, 64, 64), new SolidColorPaint(Color.Red));
             shapes.LayerDepth = .2f;
-            shapes.AddFillRectangle(new Bounds2(16, 16, 64, 64), new SolidColorBrush(Color.Blue));
-            shapes.AddFillRectangle(new Bounds2(16, 16, 64, 64), new SolidColorBrush(Color.Lime));
+            shapes.AddFillRectangle(new Bounds2(16, 16, 64, 64), new SolidColorPaint(Color.Blue));
+            shapes.AddFillRectangle(new Bounds2(16, 16, 64, 64), new SolidColorPaint(Color.Lime));
             shapes.End();
             ExpectPixel(device, target, mode == DrawBatchMode.FrontToBack ? Color.Red : Color.Lime, $"shapes {mode}");
 

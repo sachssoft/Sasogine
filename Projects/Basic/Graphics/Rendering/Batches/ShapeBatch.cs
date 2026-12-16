@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Geometry;
-using Sachssoft.Engine.Graphics.Brushes;
+using Sachssoft.Engine.Graphics.Paints;
 using Sachssoft.Engine.Graphics.Cameras;
 using System;
 using System.Collections.Generic;
@@ -19,11 +19,11 @@ namespace Sachssoft.Engine.Graphics.Rendering.Batches;
 /// are unioned and triangulated to avoid internal alpha overdraw; their transformed
 /// coordinates and widths must not exceed 1e12 in magnitude at six decimal digits
 /// of clipping precision. Ordinary untransformed miter rectangle strokes use a direct ring mesh.
-/// Depth-ordered modes keep each submitted shape and its brush geometry intact.
+/// Depth-ordered modes keep each submitted shape and its paint geometry intact.
 /// </remarks>
 public sealed class ShapeBatch : IDisposable
 {
-    /// <summary>Threshold used to detect degenerate geometry and brush bounds.</summary>
+    /// <summary>Threshold used to detect degenerate geometry and paint bounds.</summary>
     private const float Epsilon = 0.000001f;
 
     /// <summary>Initial capacity of the triangle index buffers.</summary>
@@ -38,11 +38,11 @@ public sealed class ShapeBatch : IDisposable
     /// <summary>Graphics device used to upload and draw shape geometry.</summary>
     private readonly GraphicsDevice _graphicsDevice;
 
-    /// <summary>Brush associated with each submitted vertex.</summary>
-    private readonly List<Brush> _vertexBrushes;
+    /// <summary>Paint associated with each submitted vertex.</summary>
+    private readonly List<ShapePaint> _vertexPaints;
 
-    /// <summary>Reusable draw commands for consecutive compatible brushes.</summary>
-    private readonly List<BrushCommand> _brushCommands;
+    /// <summary>Reusable draw commands for consecutive compatible paints.</summary>
+    private readonly List<PaintCommand> _paintCommands;
 
     /// <summary>Reuses the contour collection submitted for one unioned stroke mesh.</summary>
     private readonly List<IReadOnlyList<Vector2>> _strokeContours = new();
@@ -59,11 +59,11 @@ public sealed class ShapeBatch : IDisposable
     /// <summary>CPU-side triangle indices in submission order.</summary>
     private readonly List<int> _indices;
 
-    /// <summary>White texture used as the default texture during brush rendering.</summary>
+    /// <summary>White texture used as the default texture during paint rendering.</summary>
     private readonly Texture2D _whiteTexture;
 
-    /// <summary>Brush used for the current geometry.</summary>
-    private Brush _brush = new SolidColorBrush(Color.White);
+    /// <summary>Paint used for the current geometry.</summary>
+    private ShapePaint _paint = new SolidColorPaint(Color.White);
 
     /// <summary>Ordering mode of the active batch.</summary>
     private DrawBatchMode _batchMode;
@@ -86,8 +86,8 @@ public sealed class ShapeBatch : IDisposable
     /// <summary>Whether the batch is accepting shape submissions.</summary>
     private bool _begun;
 
-    /// <summary>Whether brush application is deferred until the complete shape is available.</summary>
-    private bool _deferBrushApplication;
+    /// <summary>Whether paint application is deferred until the complete shape is available.</summary>
+    private bool _deferPaintApplication;
 
     /// <summary>Whether the graphics resources have been disposed.</summary>
     private bool _disposed;
@@ -126,16 +126,16 @@ public sealed class ShapeBatch : IDisposable
             new List<ShapeVertex>(
                 InitialVertexCapacity);
 
-        _vertexBrushes =
-            new List<Brush>(
+        _vertexPaints =
+            new List<ShapePaint>(
                 InitialVertexCapacity);
 
         _indices =
             new List<int>(
                 InitialIndexCapacity);
 
-        _brushCommands =
-            new List<BrushCommand>();
+        _paintCommands =
+            new List<PaintCommand>();
 
         _whiteTexture =
             new Texture2D(
@@ -223,9 +223,9 @@ public sealed class ShapeBatch : IDisposable
             throw new ArgumentNullException(nameof(camera));
 
         _vertices.Clear();
-        _vertexBrushes.Clear();
+        _vertexPaints.Clear();
         _indices.Clear();
-        _brushCommands.Clear();
+        _paintCommands.Clear();
         _shapeEntries.Clear();
 
         _begun = true;
@@ -252,9 +252,9 @@ public sealed class ShapeBatch : IDisposable
         finally
         {
             _vertices.Clear();
-            _vertexBrushes.Clear();
+            _vertexPaints.Clear();
             _indices.Clear();
-            _brushCommands.Clear();
+            _paintCommands.Clear();
             _shapeEntries.Clear();
             _submissionActive = false;
 
@@ -2156,107 +2156,107 @@ public sealed class ShapeBatch : IDisposable
     }
 
     // =========================================================================
-    // Brush / Pen overloads
+    // Paint / Pen overloads
     // =========================================================================
 
     /// <summary>
-    /// Adds a filled rectangle using the specified brush.
+    /// Adds a filled rectangle using the specified paint.
     /// </summary>
     /// <param name="bounds">The rectangle bounds.</param>
-    /// <param name="brush">The brush used to fill the rectangle.</param>
+    /// <param name="paint">The paint used to fill the rectangle.</param>
     /// <param name="transform">The transformation applied to the geometry.</param>
     public void AddFillRectangle(
         Bounds2 bounds,
-        Brush brush,
+        ShapePaint paint,
         Matrix transform) =>
-        WithBrush(
-            brush,
+        WithPaint(
+            paint,
             transform,
             () => AddFillRectangle(bounds, transform));
 
     /// <summary>
-    /// Adds a filled rectangle using the specified brush.
+    /// Adds a filled rectangle using the specified paint.
     /// </summary>
     /// <param name="bounds">The rectangle bounds.</param>
-    /// <param name="brush">The brush used to fill the rectangle.</param>
+    /// <param name="paint">The paint used to fill the rectangle.</param>
     public void AddFillRectangle(
         Bounds2 bounds,
-        Brush brush) =>
+        ShapePaint paint) =>
         AddFillRectangle(
             bounds,
-            brush,
+            paint,
             Matrix.Identity);
 
     /// <summary>
-    /// Adds a filled polygon using the specified brush.
+    /// Adds a filled polygon using the specified paint.
     /// </summary>
     /// <param name="polygon">The polygon contours to render.</param>
-    /// <param name="brush">The brush used to fill the polygon.</param>
+    /// <param name="paint">The paint used to fill the polygon.</param>
     /// <param name="transform">The transformation applied to the geometry.</param>
     public void AddFillPolygon(
         IReadOnlyList<IReadOnlyList<Point2>> polygon,
-        Brush brush,
+        ShapePaint paint,
         Matrix transform) =>
-        WithBrush(
-            brush,
+        WithPaint(
+            paint,
             transform,
             () => AddFillPolygon(polygon, transform));
 
     /// <summary>
-    /// Adds a filled polygon using the specified brush.
+    /// Adds a filled polygon using the specified paint.
     /// </summary>
     /// <param name="polygon">The polygon contours to render.</param>
-    /// <param name="brush">The brush used to fill the polygon.</param>
+    /// <param name="paint">The paint used to fill the polygon.</param>
     public void AddFillPolygon(
         IReadOnlyList<IReadOnlyList<Point2>> polygon,
-        Brush brush) =>
+        ShapePaint paint) =>
         AddFillPolygon(
             polygon,
-            brush,
+            paint,
             Matrix.Identity);
 
     /// <summary>
-    /// Adds filled path geometry using the specified brush.
+    /// Adds filled path geometry using the specified paint.
     /// </summary>
     /// <param name="path">The path containing polygon geometry to render.</param>
-    /// <param name="brush">The brush used to fill the path.</param>
+    /// <param name="paint">The paint used to fill the path.</param>
     /// <param name="transform">The transformation applied to the geometry.</param>
     public void AddFillPolygon(
         Path path,
-        Brush brush,
+        ShapePaint paint,
         Matrix transform) =>
-        WithBrush(
-            brush,
+        WithPaint(
+            paint,
             transform,
             () => AddFillPolygon(path, transform));
 
     /// <summary>
-    /// Adds filled path geometry using the specified brush.
+    /// Adds filled path geometry using the specified paint.
     /// </summary>
     /// <param name="path">The path containing polygon geometry to render.</param>
-    /// <param name="brush">The brush used to fill the path.</param>
+    /// <param name="paint">The paint used to fill the path.</param>
     public void AddFillPolygon(
         Path path,
-        Brush brush) =>
+        ShapePaint paint) =>
         AddFillPolygon(
             path,
-            brush,
+            paint,
             Matrix.Identity);
 
     /// <summary>
-    /// Adds a filled ellipse using the specified brush.
+    /// Adds a filled ellipse using the specified paint.
     /// </summary>
     /// <param name="bounds">The ellipse bounds.</param>
-    /// <param name="brush">The brush used to fill the ellipse.</param>
+    /// <param name="paint">The paint used to fill the ellipse.</param>
     /// <param name="transform">The transformation applied to the geometry.</param>
     /// <param name="segments">The number of segments used to approximate the ellipse.</param>
     public void AddFillEllipse(
         Bounds2 bounds,
-        Brush brush,
+        ShapePaint paint,
         Matrix transform,
         int segments = 32) =>
-        WithBrush(
-            brush,
+        WithPaint(
+            paint,
             transform,
             () => AddFillEllipse(
                 bounds,
@@ -2264,37 +2264,37 @@ public sealed class ShapeBatch : IDisposable
                 segments));
 
     /// <summary>
-    /// Adds a filled ellipse using the specified brush.
+    /// Adds a filled ellipse using the specified paint.
     /// </summary>
     /// <param name="bounds">The ellipse bounds.</param>
-    /// <param name="brush">The brush used to fill the ellipse.</param>
+    /// <param name="paint">The paint used to fill the ellipse.</param>
     /// <param name="segments">The number of segments used to approximate the ellipse.</param>
     public void AddFillEllipse(
         Bounds2 bounds,
-        Brush brush,
+        ShapePaint paint,
         int segments = 32) =>
         AddFillEllipse(
             bounds,
-            brush,
+            paint,
             Matrix.Identity,
             segments);
 
     /// <summary>
-    /// Adds a filled ellipse using the specified brush.
+    /// Adds a filled ellipse using the specified paint.
     /// </summary>
     /// <param name="center">The ellipse center.</param>
     /// <param name="radius">The horizontal and vertical radii.</param>
-    /// <param name="brush">The brush used to fill the ellipse.</param>
+    /// <param name="paint">The paint used to fill the ellipse.</param>
     /// <param name="transform">The transformation applied to the geometry.</param>
     /// <param name="segments">The number of segments used to approximate the ellipse.</param>
     public void AddFillEllipse(
         Point2 center,
         Vector2 radius,
-        Brush brush,
+        ShapePaint paint,
         Matrix transform,
         int segments = 32) =>
-        WithBrush(
-            brush,
+        WithPaint(
+            paint,
             transform,
             () => AddFillEllipse(
                 center,
@@ -2303,21 +2303,21 @@ public sealed class ShapeBatch : IDisposable
                 segments));
 
     /// <summary>
-    /// Adds a filled ellipse using the specified brush.
+    /// Adds a filled ellipse using the specified paint.
     /// </summary>
     /// <param name="center">The ellipse center.</param>
     /// <param name="radius">The horizontal and vertical radii.</param>
-    /// <param name="brush">The brush used to fill the ellipse.</param>
+    /// <param name="paint">The paint used to fill the ellipse.</param>
     /// <param name="segments">The number of segments used to approximate the ellipse.</param>
     public void AddFillEllipse(
         Point2 center,
         Vector2 radius,
-        Brush brush,
+        ShapePaint paint,
         int segments = 32) =>
         AddFillEllipse(
             center,
             radius,
-            brush,
+            paint,
             Matrix.Identity,
             segments);
 
@@ -2334,8 +2334,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddStrokeRectangle(
                 bounds,
@@ -2372,8 +2372,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddLine(
                 start,
@@ -2412,8 +2412,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddLine(
                 points,
@@ -2449,8 +2449,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddStrokePolygon(
                 points,
@@ -2485,8 +2485,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddStrokePolygon(
                 path,
@@ -2523,8 +2523,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddStrokeEllipse(
                 bounds,
@@ -2567,8 +2567,8 @@ public sealed class ShapeBatch : IDisposable
     {
         ArgumentNullException.ThrowIfNull(pen);
 
-        WithBrush(
-            pen.Brush,
+        WithPaint(
+            pen.ShapePaint,
             transform,
             () => AddStrokeEllipse(
                 center,
@@ -2647,22 +2647,22 @@ public sealed class ShapeBatch : IDisposable
         }
     }
 
-    /// <summary>Adds a brush-filled rectangle with explicit geometric corners.</summary>
+    /// <summary>Adds a paint-filled rectangle with explicit geometric corners.</summary>
     /// <param name="bounds">The local rectangle bounds.</param>
-    /// <param name="brush">The fill brush.</param>
+    /// <param name="paint">The fill paint.</param>
     /// <param name="cornerType">The geometric corner treatment, independent of the stroke join.</param>
     /// <param name="cornerSize">The local radius or diagonal-cut extent; clamped to half the smaller dimension.</param>
-    public void AddFillRectangle(Bounds2 bounds, Brush brush, CornerType cornerType, float cornerSize) =>
-        AddFillRectangle(bounds, brush, cornerType, cornerSize, Matrix.Identity);
+    public void AddFillRectangle(Bounds2 bounds, ShapePaint paint, CornerType cornerType, float cornerSize) =>
+        AddFillRectangle(bounds, paint, cornerType, cornerSize, Matrix.Identity);
 
-    /// <summary>Adds a transformed brush-filled rectangle with explicit geometric corners.</summary>
+    /// <summary>Adds a transformed paint-filled rectangle with explicit geometric corners.</summary>
     /// <param name="bounds">The local rectangle bounds.</param>
-    /// <param name="brush">The fill brush.</param>
+    /// <param name="paint">The fill paint.</param>
     /// <param name="cornerType">The geometric corner treatment, independent of the stroke join.</param>
     /// <param name="cornerSize">The local radius or diagonal-cut extent; clamped to half the smaller dimension.</param>
     /// <param name="transform">The finite transformation applied to the rectangle contour.</param>
-    public void AddFillRectangle(Bounds2 bounds, Brush brush, CornerType cornerType, float cornerSize, Matrix transform) =>
-        WithBrush(brush, transform, () => AddFillRectangle(bounds, cornerType, cornerSize, transform));
+    public void AddFillRectangle(Bounds2 bounds, ShapePaint paint, CornerType cornerType, float cornerSize, Matrix transform) =>
+        WithPaint(paint, transform, () => AddFillRectangle(bounds, cornerType, cornerSize, transform));
 
     /// <summary>Adds a centered rectangle outline with explicit geometric corners.</summary>
     /// <param name="bounds">The local rectangle bounds.</param>
@@ -2745,7 +2745,7 @@ public sealed class ShapeBatch : IDisposable
 
     /// <summary>Adds a pen-stroked rectangle with explicit geometric corners.</summary>
     /// <param name="bounds">The local rectangle bounds.</param>
-    /// <param name="pen">The stroke brush, thickness, and join settings.</param>
+    /// <param name="pen">The stroke paint, thickness, and join settings.</param>
     /// <param name="cornerType">The geometric corner treatment, independent of the stroke join.</param>
     /// <param name="cornerSize">The local radius or diagonal-cut extent; clamped to half the smaller dimension.</param>
     public void AddStrokeRectangle(Bounds2 bounds, Pen pen, CornerType cornerType, float cornerSize) =>
@@ -2753,14 +2753,14 @@ public sealed class ShapeBatch : IDisposable
 
     /// <summary>Adds a transformed pen-stroked rectangle with explicit geometric corners.</summary>
     /// <param name="bounds">The local rectangle bounds.</param>
-    /// <param name="pen">The stroke brush, thickness, and join settings.</param>
+    /// <param name="pen">The stroke paint, thickness, and join settings.</param>
     /// <param name="cornerType">The geometric corner treatment, independent of the stroke join.</param>
     /// <param name="cornerSize">The local radius or diagonal-cut extent; clamped to half the smaller dimension.</param>
     /// <param name="transform">The finite transformation applied to the rectangle contour.</param>
     public void AddStrokeRectangle(Bounds2 bounds, Pen pen, CornerType cornerType, float cornerSize, Matrix transform)
     {
         ArgumentNullException.ThrowIfNull(pen);
-        WithBrush(pen.Brush, transform, () => AddStrokeRectangle(bounds, pen.Thickness, cornerType, cornerSize, pen.Join, transform));
+        WithPaint(pen.ShapePaint, transform, () => AddStrokeRectangle(bounds, pen.Thickness, cornerType, cornerSize, pen.Join, transform));
     }
 
     /// <summary>Validates finite transforms before geometry is appended.</summary>
@@ -2835,36 +2835,36 @@ public sealed class ShapeBatch : IDisposable
         foreach (int index in indices) _indices.Add(start + index);
     }
 
-    /// <summary>Generates geometry and applies its brush over the complete shape, restoring the previous brush state.</summary>
-    /// <param name="brush">Brush used by the shape.</param>
-    /// <param name="transform">Shape transformation for local brush coordinates.</param>
+    /// <summary>Generates geometry and applies its paint over the complete shape, restoring the previous paint state.</summary>
+    /// <param name="paint">Paint used by the shape.</param>
+    /// <param name="transform">Shape transformation for local paint coordinates.</param>
     /// <param name="action">Geometry generation operation.</param>
-    private void WithBrush(
-        Brush brush,
+    private void WithPaint(
+        ShapePaint paint,
         Matrix transform,
         Action action)
     {
-        ArgumentNullException.ThrowIfNull(brush);
+        ArgumentNullException.ThrowIfNull(paint);
         ArgumentNullException.ThrowIfNull(action);
 
-        Brush previousBrush = _brush;
-        bool previousDeferBrushApplication =
-            _deferBrushApplication;
+        ShapePaint previousPaint = _paint;
+        bool previousDeferPaintApplication =
+            _deferPaintApplication;
 
         int vertexStart =
             _vertices.Count;
 
         int indexStart = _indices.Count;
         bool ownsSubmission = BeginSubmission();
-        _brush = brush;
-        _deferBrushApplication = true;
+        _paint = paint;
+        _deferPaintApplication = true;
 
         try
         {
             action();
 
-            ApplyBrush(
-                brush,
+            ApplyPaint(
+                paint,
                 transform,
                 vertexStart,
                 _vertices.Count - vertexStart);
@@ -2872,27 +2872,27 @@ public sealed class ShapeBatch : IDisposable
         catch
         {
             _vertices.RemoveRange(vertexStart, _vertices.Count - vertexStart);
-            _vertexBrushes.RemoveRange(vertexStart, _vertexBrushes.Count - vertexStart);
+            _vertexPaints.RemoveRange(vertexStart, _vertexPaints.Count - vertexStart);
             _indices.RemoveRange(indexStart, _indices.Count - indexStart);
             CancelSubmission(ownsSubmission);
             throw;
         }
         finally
         {
-            _brush = previousBrush;
-            _deferBrushApplication =
-                previousDeferBrushApplication;
+            _paint = previousPaint;
+            _deferPaintApplication =
+                previousDeferPaintApplication;
             CompleteSubmission(ownsSubmission);
         }
     }
 
-    /// <summary>Applies a brush using the complete local bounds of a shape.</summary>
-    /// <param name="brush">Brush applied to the generated vertices.</param>
+    /// <summary>Applies a paint using the complete local bounds of a shape.</summary>
+    /// <param name="paint">Paint applied to the generated vertices.</param>
     /// <param name="transform">Transformation used to recover local coordinates.</param>
     /// <param name="vertexStart">Index of the first vertex.</param>
     /// <param name="vertexCount">Number of vertices to process.</param>
-    private void ApplyBrush(
-        Brush brush,
+    private void ApplyPaint(
+        ShapePaint paint,
         Matrix transform,
         int vertexStart,
         int vertexCount)
@@ -2968,14 +2968,14 @@ public sealed class ShapeBatch : IDisposable
                     ? 0.5f
                     : (localPosition.Y - boundsMin.Y) / height);
 
-            var context = new BrushVertexContext(
+            var context = new PaintVertexContext(
                 position,
                 localPosition,
                 textureCoordinate,
                 boundsMin,
                 boundsMax);
 
-            brush.Apply(
+            paint.Apply(
                 ref vertex,
                 in context);
 
@@ -3024,7 +3024,7 @@ public sealed class ShapeBatch : IDisposable
         return index;
     }
 
-    /// <summary>Appends a vertex and its associated brush.</summary>
+    /// <summary>Appends a vertex and its associated paint.</summary>
     /// <param name="position">Transformed vertex position.</param>
     /// <param name="textureCoordinate">Initial texture coordinates.</param>
     private void AddVertex(
@@ -3038,22 +3038,22 @@ public sealed class ShapeBatch : IDisposable
             Color.White,
             textureCoordinate);
 
-        if (!_deferBrushApplication)
+        if (!_deferPaintApplication)
         {
-            var context = new BrushVertexContext(
+            var context = new PaintVertexContext(
                 position,
                 position,
                 textureCoordinate,
                 Vector2.Zero,
                 Vector2.One);
 
-            _brush.Apply(
+            _paint.Apply(
                 ref vertex,
                 in context);
         }
 
         _vertices.Add(vertex);
-        _vertexBrushes.Add(_brush);
+        _vertexPaints.Add(_paint);
     }
 
     /// <summary>Appends two triangles referencing four consecutive vertices.</summary>
@@ -3097,11 +3097,11 @@ public sealed class ShapeBatch : IDisposable
 
         _submissionActive = false;
         _vertices.RemoveRange(_submissionVertexStart, _vertices.Count - _submissionVertexStart);
-        _vertexBrushes.RemoveRange(_submissionVertexStart, _vertexBrushes.Count - _submissionVertexStart);
+        _vertexPaints.RemoveRange(_submissionVertexStart, _vertexPaints.Count - _submissionVertexStart);
         _indices.RemoveRange(_submissionIndexStart, _indices.Count - _submissionIndexStart);
     }
 
-    /// <summary>Records or immediately draws a complete shape after brush application.</summary>
+    /// <summary>Records or immediately draws a complete shape after paint application.</summary>
     /// <param name="ownsSubmission">Whether the caller owns the outermost shape submission.</param>
     private void CompleteSubmission(bool ownsSubmission)
     {
@@ -3123,9 +3123,9 @@ public sealed class ShapeBatch : IDisposable
             finally
             {
                 _vertices.Clear();
-                _vertexBrushes.Clear();
+                _vertexPaints.Clear();
                 _indices.Clear();
-                _brushCommands.Clear();
+                _paintCommands.Clear();
             }
 
             return;
@@ -3163,7 +3163,7 @@ public sealed class ShapeBatch : IDisposable
             throw new InvalidOperationException("The shape sorting ranges do not cover the submitted geometry.");
     }
 
-    /// <summary>Uploads the accumulated shape geometry and renders consecutive compatible brush commands.</summary>
+    /// <summary>Uploads the accumulated shape geometry and renders consecutive compatible paint commands.</summary>
     private void Flush()
     {
         int vertexCount =
@@ -3226,14 +3226,14 @@ public sealed class ShapeBatch : IDisposable
                 Matrix.Identity;
         }
 
-        BuildBrushCommands();
+        BuildPaintCommands();
 
-        for (int i = 0; i < _brushCommands.Count; i++)
+        for (int i = 0; i < _paintCommands.Count; i++)
         {
-            BrushCommand command =
-                _brushCommands[i];
+            PaintCommand command =
+                _paintCommands[i];
 
-            command.Brush.ConfigureShader(_shader);
+            command.Paint.ConfigureShader(_shader);
             _shader.Apply();
 
             foreach (EffectPass pass in
@@ -3247,7 +3247,7 @@ public sealed class ShapeBatch : IDisposable
                 _graphicsDevice.SamplerStates[0] =
                     SamplerState.LinearClamp;
 
-                command.Brush.ApplyDeviceState(
+                command.Paint.ApplyDeviceState(
                     _graphicsDevice);
 
                 _graphicsDevice.DrawIndexedPrimitives(
@@ -3259,40 +3259,40 @@ public sealed class ShapeBatch : IDisposable
         }
     }
 
-    /// <summary>Builds brush commands using the same index order uploaded to the GPU.</summary>
-    private void BuildBrushCommands()
+    /// <summary>Builds paint commands using the same index order uploaded to the GPU.</summary>
+    private void BuildPaintCommands()
     {
-        _brushCommands.Clear();
+        _paintCommands.Clear();
 
         for (int startIndex = 0;
              startIndex < _indices.Count;
              startIndex += 3)
         {
-            Brush brush =
-                _vertexBrushes[_indexUpload[startIndex]];
+            ShapePaint paint =
+                _vertexPaints[_indexUpload[startIndex]];
 
             int commandIndex =
-                _brushCommands.Count - 1;
+                _paintCommands.Count - 1;
 
             if (commandIndex >= 0 &&
-                _brushCommands[commandIndex].Brush
-                    .CanBatchWith(brush))
+                _paintCommands[commandIndex].Paint
+                    .CanBatchWith(paint))
             {
-                BrushCommand command =
-                    _brushCommands[commandIndex];
+                PaintCommand command =
+                    _paintCommands[commandIndex];
 
-                _brushCommands[commandIndex] =
-                    new BrushCommand(
-                        command.Brush,
+                _paintCommands[commandIndex] =
+                    new PaintCommand(
+                        command.ShapePaint,
                         command.StartIndex,
                         command.IndexCount + 3);
 
                 continue;
             }
 
-            _brushCommands.Add(
-                new BrushCommand(
-                    brush,
+            _paintCommands.Add(
+                new PaintCommand(
+                    paint,
                     startIndex,
                     3));
         }
@@ -3448,9 +3448,9 @@ public sealed class ShapeBatch : IDisposable
         _indexBuffer = null;
 
         _vertices.Clear();
-        _vertexBrushes.Clear();
+        _vertexPaints.Clear();
         _indices.Clear();
-        _brushCommands.Clear();
+        _paintCommands.Clear();
         _shapeEntries.Clear();
         _submissionActive = false;
 

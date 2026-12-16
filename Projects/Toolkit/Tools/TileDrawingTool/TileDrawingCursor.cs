@@ -1,5 +1,5 @@
 using Microsoft.Xna.Framework;
-using Sachssoft.Engine.Graphics.Brushes;
+using Sachssoft.Engine.Graphics.Paints;
 using Sachssoft.Engine.Graphics.Rendering.Batches;
 using System;
 using System.Collections.Generic;
@@ -26,17 +26,17 @@ public sealed class TileDrawingCursor
     /// <summary>The reusable pen for the active cell outline.</summary>
     private readonly Pen _outlinePen;
 
-    /// <summary>The reusable brush for preview cells.</summary>
-    private readonly SolidColorBrush _fillBrush = new(Color.White);
+    /// <summary>The reusable paint for preview cells.</summary>
+    private readonly SolidColorPaint _fillPaint = new(Color.White);
 
-    /// <summary>The reusable brush for the active cell outline.</summary>
-    private readonly SolidColorBrush _outlineBrush = new(Color.White);
+    /// <summary>The reusable paint for the active cell outline.</summary>
+    private readonly SolidColorPaint _outlinePaint = new(Color.White);
 
     /// <summary>Initializes a cursor with an empty preview.</summary>
     public TileDrawingCursor()
     {
         _readOnlyChanges = _changes.AsReadOnly();
-        _outlinePen = new Pen(_outlineBrush);
+        _outlinePen = new Pen(_outlinePaint);
     }
 
     /// <summary>Gets the accepted pending changes in traversal order.</summary>
@@ -134,8 +134,8 @@ public sealed class TileDrawingCursor
         {
             foreach (var change in _changes)
             {
-                _fillBrush.Color = change.Tile == null ? EraseColor : Color;
-                batch.AddFillRectangle(grid.GetCellBounds(change.Cell), _fillBrush);
+                _fillPaint.Color = change.Tile == null ? EraseColor : Color;
+                batch.AddFillRectangle(grid.GetCellBounds(change.Cell), _fillPaint);
             }
         }
 
@@ -149,14 +149,14 @@ public sealed class TileDrawingCursor
         {
             Bounds2 start = grid.GetCellBounds(selection.TopLeft);
             Bounds2 end = grid.GetCellBounds(selection.BottomRight);
-            _outlineBrush.Color = invalid ? InvalidColor : SelectionColor;
+            _outlinePaint.Color = invalid ? InvalidColor : SelectionColor;
             batch.AddStrokeRectangle(new Bounds2(start.Left, start.Top,
                 end.Right - start.Left, end.Bottom - start.Top), _outlinePen);
         }
 
         if (Cell is { } cell)
         {
-            _outlineBrush.Color = invalid ? InvalidColor : OutlineColor;
+            _outlinePaint.Color = invalid ? InvalidColor : OutlineColor;
             batch.AddStrokeRectangle(grid.GetCellBounds(cell), _outlinePen);
         }
     }

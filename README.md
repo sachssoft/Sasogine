@@ -15,7 +15,7 @@ It provides reusable engine infrastructure for assets, resources, rendering, inp
 - **Scenes and Game Objects:** Scene management, viewports, entities, components, and tilemap foundations.
 - **Assets and Resources:** Managed loading and reloading of textures, fonts, audio, and frame sets from files, memory, embedded resources, or remote sources.
 - **Sprites and Tiles:** Texture atlases, XML/JSON frame import, and frame access by names, indices, or enums.
-- **Rendering:** Batched rendering of sprites, tiles, text, and shapes with brushes, pens, gradients, textures, meshes, and models.
+- **Rendering:** Batched rendering of sprites, tiles, text, and shapes with paints, pens, gradients, textures, meshes, and models.
 - **Controls and User Interfaces:** Extensive UI system featuring numerous controls, layouts, and data binding based on a hybrid retained-mode architecture. The system is under active development and may still contain bugs or limitations. Two visual editors are planned: Sachssoft Controls Designer for skin editing and Sachssoft View Layouter for visual interface layout design.
 - **Cameras and Animation:** 2D cameras, isometric and related projections, parallax layers, and position and rotation animations.
 - **Geometry and Colors:** Paths, curves, and polygon operations including clipping, offsets, and triangulation, as well as color conversion between RGB, HSL, HSV, linear RGB, and OKLab.

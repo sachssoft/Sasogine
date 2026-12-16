@@ -15,7 +15,7 @@ Es stellt wiederverwendbare Engine-Infrastruktur für Assets, Ressourcen, Render
 - **Szenen und Spielobjekte:** Szenenverwaltung, Viewports, Entities, Komponenten und Grundlagen für Tilemaps.
 - **Assets und Ressourcen:** Verwaltetes Laden und Neuladen von Texturen, Schriften, Audio und Frame-Sets aus Dateien, Speicher, eingebetteten Ressourcen oder entfernten Quellen.
 - **Sprites und Tiles:** Texturatlanten, XML-/JSON-Frame-Import und Frame-Zugriff über Namen, Indizes oder Enums.
-- **Rendering:** Gebündelte Ausgabe von Sprites, Tiles, Text und Formen mit Brushes, Pens, Farbverläufen, Texturen, Meshes und Model-Rendering.
+- **Rendering:** Gebündelte Ausgabe von Sprites, Tiles, Text und Formen mit Paints, Pens, Farbverläufen, Texturen, Meshes und Model-Rendering.
 - **Controls und Benutzeroberflächen:** Umfangreiches UI-System mit zahlreichen Controls, Layouts und Datenbindung auf Basis eines hybriden Retained-Mode-Ansatzes. Das System befindet sich in aktiver Entwicklung und kann noch Fehler oder Einschränkungen aufweisen. Geplant sind die visuellen Editoren Sachssoft Controls Designer und Sachssoft View Layouter.
 - **Kameras und Animation:** 2D-Kameras, isometrische und verwandte Projektionen, Parallax-Ebenen sowie Positions- und Rotationsanimationen.
 - **Geometrie und Farben:** Pfade, Kurven und Polygonoperationen wie Clipping, Offsets und Triangulierung sowie Farbkonvertierung zwischen RGB, HSL, HSV, linearem RGB und OKLab.

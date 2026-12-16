@@ -3,58 +3,81 @@ using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Graphics.Rendering.Batches;
 using System;
 
-namespace Sachssoft.Engine.Graphics.Brushes;
+namespace Sachssoft.Engine.Graphics.Paints;
 
 /// <summary>
-/// Defines a brush that renders shape geometry using a texture.
+/// Defines a paint that renders shape geometry using a texture.
 /// </summary>
-public sealed class TextureBrush : Brush
+public sealed class TexturePaint : ShapePaint
 {
     /// <summary>
-    /// Initializes a new texture brush.
+    /// Initializes a new texture paint.
     /// </summary>
-    /// <param name="texture">The texture used by the brush.</param>
-    public TextureBrush(Texture2D texture)
+    /// <param name="texture">The texture used by the paint.</param>
+    public TexturePaint(Texture2D texture)
     {
         Texture = texture ?? throw new ArgumentNullException(nameof(texture));
     }
 
     /// <summary>
-    /// Gets the texture used by the brush.
+    /// Gets the texture used by the paint.
     /// </summary>
-    public Texture2D Texture { get; }
+    public Texture2D Texture
+    {
+        get;
+    }
 
     /// <summary>
     /// Gets or sets the vertex tint applied to the texture.
     /// </summary>
-    public Color Color { get; set; } = Color.White;
+    public Color Color
+    {
+        get;
+        set;
+    } = Color.White;
 
     /// <summary>
     /// Gets or sets the coordinate space used to generate texture coordinates.
     /// </summary>
-    public BrushCoordinateSpace CoordinateSpace { get; set; } =
-        BrushCoordinateSpace.Normalized;
+    public PaintCoordinateSpace CoordinateSpace
+    {
+        get;
+        set;
+    } =
+        PaintCoordinateSpace.Normalized;
 
     /// <summary>
     /// Gets or sets the transformation applied to the generated texture coordinates.
     /// </summary>
-    public Matrix TextureTransform { get; set; } = Matrix.Identity;
+    public Matrix TextureTransform
+    {
+        get;
+        set;
+    } = Matrix.Identity;
 
     /// <summary>
-    /// Gets or sets the optional texture region used by the brush.
+    /// Gets or sets the optional texture region used by the paint.
     /// </summary>
-    public PixelBounds2? Region { get; set; }
+    public PixelBounds2? Region
+    {
+        get;
+        set;
+    }
 
     /// <summary>
-    /// Gets or sets the sampler state used by the texture brush.
+    /// Gets or sets the sampler state used by the texture paint.
     /// </summary>
-    public SamplerState SamplerState { get; set; } =
+    public SamplerState SamplerState
+    {
+        get;
+        set;
+    } =
         SamplerState.LinearClamp;
 
     /// <inheritdoc/>
     protected internal override void Apply(
         ref ShapeVertex vertex,
-        in BrushVertexContext context)
+        in PaintVertexContext context)
     {
         Vector2 textureCoordinate =
             context.GetPosition(CoordinateSpace);
@@ -91,8 +114,8 @@ public sealed class TextureBrush : Brush
     }
 
     /// <inheritdoc/>
-    protected internal override bool CanBatchWith(Brush other) =>
-        other is TextureBrush textureBrush &&
-        ReferenceEquals(Texture, textureBrush.Texture) &&
-        ReferenceEquals(SamplerState, textureBrush.SamplerState);
+    protected internal override bool CanBatchWith(ShapePaint other) =>
+        other is TexturePaint texturePaint &&
+        ReferenceEquals(Texture, texturePaint.Texture) &&
+        ReferenceEquals(SamplerState, texturePaint.SamplerState);
 }

@@ -1,19 +1,19 @@
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Graphics.Rendering.Batches;
 
-namespace Sachssoft.Engine.Graphics.Brushes;
+namespace Sachssoft.Engine.Graphics.Paints;
 
 /// <summary>
-/// Defines a linear gradient brush whose colors are evaluated per vertex.
+/// Defines a linear gradient paint whose colors are evaluated per vertex.
 /// </summary>
-public sealed class LinearGradientBrush : Brush
+public sealed class LinearGradientPaint : ShapePaint
 {
     /// <summary>
-    /// Initializes a new normalized horizontal linear gradient brush.
+    /// Initializes a new normalized horizontal linear gradient paint.
     /// </summary>
     /// <param name="startColor">The color at the gradient start.</param>
     /// <param name="endColor">The color at the gradient end.</param>
-    public LinearGradientBrush(
+    public LinearGradientPaint(
         Color startColor,
         Color endColor)
         : this(
@@ -25,13 +25,13 @@ public sealed class LinearGradientBrush : Brush
     }
 
     /// <summary>
-    /// Initializes a new linear gradient brush.
+    /// Initializes a new linear gradient paint.
     /// </summary>
     /// <param name="start">The gradient start coordinate.</param>
     /// <param name="end">The gradient end coordinate.</param>
     /// <param name="startColor">The color at the gradient start.</param>
     /// <param name="endColor">The color at the gradient end.</param>
-    public LinearGradientBrush(
+    public LinearGradientPaint(
         Vector2 start,
         Vector2 end,
         Color startColor,
@@ -47,33 +47,53 @@ public sealed class LinearGradientBrush : Brush
     /// Gets or sets the coordinate space in which <see cref="Start"/> and
     /// <see cref="End"/> are evaluated.
     /// </summary>
-    public BrushCoordinateSpace CoordinateSpace { get; set; } =
-        BrushCoordinateSpace.Normalized;
+    public PaintCoordinateSpace CoordinateSpace
+    {
+        get;
+        set;
+    } =
+        PaintCoordinateSpace.Normalized;
 
     /// <summary>
     /// Gets or sets the gradient start coordinate.
     /// </summary>
-    public Vector2 Start { get; set; }
+    public Vector2 Start
+    {
+        get;
+        set;
+    }
 
     /// <summary>
     /// Gets or sets the gradient end coordinate.
     /// </summary>
-    public Vector2 End { get; set; }
+    public Vector2 End
+    {
+        get;
+        set;
+    }
 
     /// <summary>
     /// Gets or sets the color at the gradient start.
     /// </summary>
-    public Color StartColor { get; set; }
+    public Color StartColor
+    {
+        get;
+        set;
+    }
 
     /// <summary>
     /// Gets or sets the color at the gradient end.
     /// </summary>
-    public Color EndColor { get; set; }
+    public Color EndColor
+    {
+        get;
+        set;
+    }
 
     /// <inheritdoc/>
     protected internal override void Apply(
         ref ShapeVertex vertex,
-        in BrushVertexContext context)
+        in PaintVertexContext context)
     {
         Vector2 position = context.GetPosition(CoordinateSpace);
         Vector2 direction = End - Start;
@@ -91,6 +111,6 @@ public sealed class LinearGradientBrush : Brush
     }
 
     /// <inheritdoc/>
-    protected internal override bool CanBatchWith(Brush other) =>
-        other is LinearGradientBrush;
+    protected internal override bool CanBatchWith(ShapePaint other) =>
+        other is LinearGradientPaint;
 }

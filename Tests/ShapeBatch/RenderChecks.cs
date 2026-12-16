@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
-using Sachssoft.Engine.Graphics.Brushes;
+using Sachssoft.Engine.Graphics.Paints;
 using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Rendering.Batches;
 
@@ -41,12 +41,12 @@ internal sealed class RenderChecks : Game
         if (_done) return;
         _done = true;
         Color red = new(128, 0, 0, 128);
-        var pen = new Pen(new SolidColorBrush(red), 12);
+        var pen = new Pen(new SolidColorPaint(red), 12);
         CheckAlpha("sharp-rectangle", b => b.AddStrokeRectangle(new(30, 30, 180, 100), pen));
         foreach (CornerType corner in Enum.GetValues<CornerType>())
         {
             CheckAlpha("corner-" + corner, b => b.AddStrokeRectangle(new(30, 30, 180, 100), pen, corner, 25));
-            CheckAlpha("thick-" + corner, b => b.AddStrokeRectangle(new(30, 30, 50, 20), new Pen(new SolidColorBrush(red), 60), corner, 25));
+            CheckAlpha("thick-" + corner, b => b.AddStrokeRectangle(new(30, 30, 50, 20), new Pen(new SolidColorPaint(red), 60), corner, 25));
             CheckAlpha("transformed-" + corner, b => b.AddStrokeRectangle(new(0, 0, 120, 80), pen, corner, 15,
                 Matrix.CreateScale(1.5f, .7f, 1) * Matrix.CreateRotationZ(.4f) * Matrix.CreateTranslation(150, 150, 0)));
         }
@@ -54,22 +54,22 @@ internal sealed class RenderChecks : Game
         foreach (LineJoin join in Enum.GetValues<LineJoin>())
         foreach (LineCap cap in Enum.GetValues<LineCap>())
         {
-            var stroke = new Pen(new SolidColorBrush(red), 12) { Join = join, Cap = cap };
+            var stroke = new Pen(new SolidColorPaint(red), 12) { Join = join, Cap = cap };
             CheckAlpha($"line-{join}-{cap}", b => b.AddLine(line, stroke));
         }
         Point2[] cross = [new(30, 30), new(180, 180), new(30, 180), new(180, 30)];
         CheckAlpha("crossing-line", b => b.AddLine(cross, pen));
         CheckAlpha("ellipse", b => b.AddStrokeEllipse(new Bounds2(30, 30, 120, 80), pen));
         CheckAlpha("thick-ellipse", b => b.AddStrokeEllipse(new Bounds2(60, 60, 80, 20),
-            new Pen(new SolidColorBrush(red), 100)));
+            new Pen(new SolidColorPaint(red), 100)));
         var cornerJoin = Render(b => b.AddStrokeRectangle(new(30, 30, 120, 80),
             12, CornerType.Bevel, 20, LineJoin.Round));
         GeometryChecks.Check(cornerJoin.Any(p => p.A > 0) && cornerJoin[70 * 512 + 90].A == 0,
             "corner and join overload renders an outline with an empty interior");
         foreach (LineCap cap in Enum.GetValues<LineCap>())
             CheckAlpha("single-line-" + cap, b => b.AddLine(new Point2(30, 30), new Point2(180, 110),
-                new Pen(new SolidColorBrush(red), 12) { Cap = cap }));
-        BrushAndPathChecks();
+                new Pen(new SolidColorPaint(red), 12) { Cap = cap }));
+        PaintAndPathChecks();
         ApiChecks();
         BatchChecks.Run(GraphicsDevice, _camera);
         SaveGallery();
@@ -116,30 +116,30 @@ internal sealed class RenderChecks : Game
         GeometryChecks.Check(covered > 0, name + " must produce visible pixels");
     }
 
-    private void BrushAndPathChecks()
+    private void PaintAndPathChecks()
     {
         using var texture = new Texture2D(GraphicsDevice, 1, 1);
         texture.SetData(new[] { Color.Lime });
         Color[] mixed = Render(b =>
         {
-            b.AddFillRectangle(new(20, 20, 60, 60), new SolidColorBrush(Color.Red), CornerType.Rounded, 8);
-            b.AddFillRectangle(new(100, 20, 60, 60), new TextureBrush(texture), CornerType.Bevel, 8);
-            b.AddFillRectangle(new(180, 20, 60, 60), new SolidColorBrush(Color.Blue));
-            b.AddFillRectangle(new(20, 100, 200, 60), new LinearGradientBrush(Color.Red, Color.Blue), CornerType.Rounded, 10);
+            b.AddFillRectangle(new(20, 20, 60, 60), new SolidColorPaint(Color.Red), CornerType.Rounded, 8);
+            b.AddFillRectangle(new(100, 20, 60, 60), new TexturePaint(texture), CornerType.Bevel, 8);
+            b.AddFillRectangle(new(180, 20, 60, 60), new SolidColorPaint(Color.Blue));
+            b.AddFillRectangle(new(20, 100, 200, 60), new LinearGradientPaint(Color.Red, Color.Blue), CornerType.Rounded, 10);
         });
-        GeometryChecks.Check(mixed[50 * 512 + 50].R > 240, "solid brush before texture");
-        GeometryChecks.Check(mixed[50 * 512 + 130].G > 240, "texture brush binds actual texture");
-        GeometryChecks.Check(mixed[50 * 512 + 210].B > 240, "solid brush resets texture binding");
+        GeometryChecks.Check(mixed[50 * 512 + 50].R > 240, "solid paint before texture");
+        GeometryChecks.Check(mixed[50 * 512 + 130].G > 240, "texture paint binds actual texture");
+        GeometryChecks.Check(mixed[50 * 512 + 210].B > 240, "solid paint resets texture binding");
         GeometryChecks.Check(mixed[130 * 512 + 40].R > mixed[130 * 512 + 40].B, "gradient starts red");
         GeometryChecks.Check(mixed[130 * 512 + 200].B > mixed[130 * 512 + 200].R, "gradient ends blue");
         Point2[] outer = [new(20, 200), new(220, 200), new(220, 400), new(20, 400)];
         Point2[] hole = [new(70, 250), new(170, 250), new(170, 350), new(70, 350)];
         var path = new Sachssoft.Engine.Geometry.Path(new[] { outer, hole });
-        var fill = Render(b => b.AddFillPolygon(path, new SolidColorBrush(Color.Red)));
+        var fill = Render(b => b.AddFillPolygon(path, new SolidColorPaint(Color.Red)));
         GeometryChecks.Check(fill[220 * 512 + 30].A > 240, "filled path outer region");
         GeometryChecks.Check(fill[300 * 512 + 120].A == 0, "filled path retains inner hole");
         CheckAlpha("multi-contour-path", b => b.AddStrokePolygon(path,
-            new Pen(new SolidColorBrush(new Color(128, 0, 0, 128)), 70) { Join = LineJoin.Round }));
+            new Pen(new SolidColorPaint(new Color(128, 0, 0, 128)), 70) { Join = LineJoin.Round }));
     }
 
     private void ApiChecks()
@@ -156,11 +156,11 @@ internal sealed class RenderChecks : Game
             var invalid = Matrix.Identity;
             invalid.M11 = float.NaN;
             Expect<ArgumentOutOfRangeException>(() => b.AddFillRectangle(new(0, 0, 10, 10), invalid));
-            Expect<InvalidOperationException>(() => b.AddFillRectangle(new(300, 300, 20, 20), new ThrowingBrush()));
-            b.AddFillRectangle(new(20, 20, 40, 40), new SolidColorBrush(Color.Red), CornerType.Rounded, 8);
+            Expect<InvalidOperationException>(() => b.AddFillRectangle(new(300, 300, 20, 20), new ThrowingPaint()));
+            b.AddFillRectangle(new(20, 20, 40, 40), new SolidColorPaint(Color.Red), CornerType.Rounded, 8);
         });
-        GeometryChecks.Check(pixels[30 * 512 + 30].R > 200, "batch remains usable after rejected input and brush failure");
-        GeometryChecks.Check(pixels[305 * 512 + 305].A == 0, "failed brush leaves no geometry behind");
+        GeometryChecks.Check(pixels[30 * 512 + 30].R > 200, "batch remains usable after rejected input and paint failure");
+        GeometryChecks.Check(pixels[305 * 512 + 305].A == 0, "failed paint leaves no geometry behind");
         Expect<InvalidOperationException>(() => _batch!.End());
         Expect<InvalidOperationException>(() => _batch!.AddFillRectangle(new(0, 0, 1, 1)));
     }
@@ -173,12 +173,12 @@ internal sealed class RenderChecks : Game
             foreach (CornerType corner in Enum.GetValues<CornerType>())
             {
                 float x = 20 + index++ * 165;
-                b.AddFillRectangle(new(x, 20, 135, 90), new SolidColorBrush(new Color(65, 185, 235)), corner, 24);
-                b.AddStrokeRectangle(new(x, 145, 135, 90), new Pen(new SolidColorBrush(new Color(0, 180, 80, 180)), 12), corner, 24);
-                b.AddStrokeRectangle(new(x, 285, 110, 30), new Pen(new SolidColorBrush(new Color(220, 95, 40)), 40), corner, 24);
+                b.AddFillRectangle(new(x, 20, 135, 90), new SolidColorPaint(new Color(65, 185, 235)), corner, 24);
+                b.AddStrokeRectangle(new(x, 145, 135, 90), new Pen(new SolidColorPaint(new Color(0, 180, 80, 180)), 12), corner, 24);
+                b.AddStrokeRectangle(new(x, 285, 110, 30), new Pen(new SolidColorPaint(new Color(220, 95, 40)), 40), corner, 24);
             }
             b.AddLine(new Point2[] { new(25, 420), new(120, 370), new(185, 440), new(270, 390), new(460, 440) },
-                new Pen(new SolidColorBrush(new Color(180, 0, 100, 180)), 22) { Join = LineJoin.Round, Cap = LineCap.Round });
+                new Pen(new SolidColorPaint(new Color(180, 0, 100, 180)), 22) { Join = LineJoin.Round, Cap = LineCap.Round });
         });
         string directory = Path.Combine(AppContext.BaseDirectory, "artifacts");
         Directory.CreateDirectory(directory);

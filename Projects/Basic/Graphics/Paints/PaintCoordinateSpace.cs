@@ -1,11 +1,11 @@
 
-namespace Sachssoft.Engine.Graphics;
+namespace Sachssoft.Engine.Graphics.Paints;
 
 /// <summary>
-/// Defines the coordinate space used by a <see cref="Brush"/> to evaluate
-/// brush-specific vertex data.
+/// Defines the coordinate space used by a <see cref="ShapePaint"/> to evaluate
+/// paint-specific vertex data.
 /// </summary>
-public enum BrushCoordinateSpace
+public enum PaintCoordinateSpace
 {
     /// <summary>
     /// Uses normalized shape coordinates in the range <c>0</c> through <c>1</c>.
