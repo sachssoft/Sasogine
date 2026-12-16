@@ -110,6 +110,16 @@ public abstract class Control : Element
     private StyleProperty<Color> _styleDisabledBackground = new(Color.Transparent);
     private StyleProperty<Color> _styleDisabledTextColor = new(new Color(97, 113, 133));
     private StyleProperty<Color> _styleFocusColor = new(Color.Transparent);
+    private StyleProperty<bool> _styleShowFocusVisual = new(true);
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowFocusVisualChangedArgs = new(nameof(ShowFocusVisual));
+
+    /// <summary>Gets or sets whether the focus overlay is drawn without changing keyboard focus behavior.</summary>
+    [StyleProperty(Category = "Appearance")]
+    public bool ShowFocusVisual
+    {
+        get => _styleShowFocusVisual.Value;
+        set { if (_styleShowFocusVisual.SetLocal(value)) NotifyPropertyChanged(ShowFocusVisualChangedArgs); }
+    }
     private StyleProperty<Color> _styleHoverBackground = new(Color.Transparent);
     private StyleProperty<Color> _stylePressedBackground = new(Color.Transparent);
     private StyleProperty<Color> _styleTextColor = new(Color.White);
@@ -1182,6 +1192,7 @@ public abstract class Control : Element
             nameof(PressedBackground) or
             nameof(DisabledBackground) or
             nameof(DisabledTextColor) or
+            nameof(ShowFocusVisual) or
             nameof(FocusColor) or
             nameof(IsEnabled) or nameof(IsFocusable) or nameof(IsHitTestVisible) or nameof(TabIndex) or
             nameof(IsItemSelected) or
@@ -1625,7 +1636,7 @@ public abstract class Control : Element
             return;
 
         context.StrokeRectangle(LocalBounds, BorderColor, BorderThickness);
-        if (IsFocused && (!UseSkinFocus || !context.DrawSkinPart(this, "Focus", LocalBounds, FocusVisualState)))
+        if (IsFocused && ShowFocusVisual && (!UseSkinFocus || !context.DrawSkinPart(this, "Focus", LocalBounds, FocusVisualState)))
             context.StrokeRectangle(LocalBounds, ConfigFocusColor, 1);
     }
 
@@ -1974,6 +1985,10 @@ public abstract class Control : Element
                     if (_styleDisabledBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(DisabledBackgroundChangedArgs);
                     break;
+                case nameof(ShowFocusVisual):
+                    if (_styleShowFocusVisual.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
+                        NotifyPropertyChanged(ShowFocusVisualChangedArgs);
+                    break;
                 case nameof(FocusColor):
                     if (_styleFocusColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(FocusColorChangedArgs);
@@ -2079,6 +2094,8 @@ public abstract class Control : Element
                 return _stylePressedBackground.HasLocalValue;
             case nameof(DisabledBackground):
                 return _styleDisabledBackground.HasLocalValue;
+            case nameof(ShowFocusVisual):
+                return _styleShowFocusVisual.HasLocalValue;
             case nameof(FocusColor):
                 return _styleFocusColor.HasLocalValue;
             case nameof(MinWidth):
@@ -2214,6 +2231,10 @@ public abstract class Control : Element
                 if (_styleDisabledBackground.ClearLocal())
                     NotifyPropertyChanged(DisabledBackgroundChangedArgs);
                 return;
+            case nameof(ShowFocusVisual):
+                if (_styleShowFocusVisual.ClearLocal())
+                    NotifyPropertyChanged(ShowFocusVisualChangedArgs);
+                return;
             case nameof(FocusColor):
                 if (_styleFocusColor.ClearLocal())
                     NotifyPropertyChanged(FocusColorChangedArgs);
@@ -2316,6 +2337,8 @@ public abstract class Control : Element
             NotifyPropertyChanged(PressedBackgroundChangedArgs);
         if (_styleDisabledBackground.BeginStyle(Color.Transparent))
             NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+        if (_styleShowFocusVisual.BeginStyle(true))
+            NotifyPropertyChanged(ShowFocusVisualChangedArgs);
         if (_styleFocusColor.BeginStyle(Color.Transparent))
             NotifyPropertyChanged(FocusColorChangedArgs);
         if (_styleMinWidth.BeginStyle(0f))
@@ -2400,6 +2423,8 @@ public abstract class Control : Element
             NotifyPropertyChanged(PressedBackgroundChangedArgs);
         if (_styleDisabledBackground.CommitStyle())
             NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+        if (_styleShowFocusVisual.CommitStyle())
+            NotifyPropertyChanged(ShowFocusVisualChangedArgs);
         if (_styleFocusColor.CommitStyle())
             NotifyPropertyChanged(FocusColorChangedArgs);
         if (_styleMinWidth.CommitStyle())
