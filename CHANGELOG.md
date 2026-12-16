@@ -21,9 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
-* [Bug] Fixed PackageContextService compilation by replacing the obsolete storage-provider constraint with a reference-type constraint and typed package change event data.
-* [Fix] **Controls**: Preserve native skin style keys for explicit control converters instead of filtering new and application-specific properties through a fixed allowlist.
-* [Feature] **Controls**: Added optional StyleProperty metadata attributes and compile-time style metadata registration for editor tools, with lazy registry initialization.
+* [Feature] **Controls**: Added optional `StylePropertyAttribute` metadata and compile-time style property registration for editor tools.
 * [Feature] **Controls**: Added typed skin resource references and migrated the five built-in skins and their generator.
 * [Feature] **Controls**: Enabled named brushes as skin style part states alongside texture region references.
 * [Feature] **Controls**: Added named brush registries and skin XML definitions with named and inline texture regions.
@@ -43,6 +41,8 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.
 * [Change] Breaking change: Renamed the ShapeBatch brush API to `ShapePaint` and the `Graphics.Paints` types; use `Pen.Paint` and update brush-named arguments.
 * [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
+* [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.
+* [Bug] **Controls**: Preserved registered and custom skin property keys instead of filtering them through a fixed allowlist.
 * [Bug] **Controls**: Centered single-line text, selection, placeholder and caret together by default.
 * [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
 * [Bug] **Controls**: Preserve selected TextBox text on Cut when no clipboard service is registered.
