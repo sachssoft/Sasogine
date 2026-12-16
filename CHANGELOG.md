@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] Added `IFrameBatch` as a common frame submission contract for `FrameBatch` and `MultiFrameBatch`, preserving their existing APIs and enforcing the bound texture in single-texture batches.
 * [Feature] **Controls**: Added inheritable Default, Pixel, Smooth and Precise font rendering modes, per-application, workspace, control and style; Precise uses separately cached dynamic 2x glyph rasterization and matching measurement, independently of skin-texture filtering.
 * [Feature] **Controls**: Added a native Border content host with independent skin frame, background, solid outline, padding, stretch alignment and typed factory registration.
 * [Feature] Add opt-in NineSliceRepeat skin region mode with unscaled, clipped repeat tiles; existing modes unchanged.

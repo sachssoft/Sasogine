@@ -100,6 +100,16 @@ public abstract class QuadBatchBase : IDisposable
         CreateBuffers();
     }
 
+    /// <summary>Gets the source texture of the active batch, or null when inactive or untextured.</summary>
+    protected Texture2D? BoundTexture
+    {
+        get
+        {
+            ThrowIfDisposed();
+            return _isBegun ? _texture : null;
+        }
+    }
+
     /// <summary>
     /// Starts rendering in deferred submission order.
     /// </summary>

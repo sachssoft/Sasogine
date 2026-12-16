@@ -22,7 +22,7 @@ namespace Sachssoft.Engine.Graphics.Rendering.Batches;
 /// items with the same texture without changing the sorted order.
 /// </para>
 /// </remarks>
-public sealed class MultiFrameBatch : IDisposable
+public sealed class MultiFrameBatch : IFrameBatch, IDisposable
 {
     /// <summary>Maps source textures to their reusable group indices.</summary>
     private readonly Dictionary<Texture2D, int> _groupLookup = [];

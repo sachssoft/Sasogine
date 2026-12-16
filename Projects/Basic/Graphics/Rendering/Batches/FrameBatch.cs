@@ -1,13 +1,14 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
+using System;
 
 namespace Sachssoft.Engine.Graphics.Rendering.Batches;
 
 /// <summary>
 /// Renders textured frames from a texture atlas.
 /// </summary>
-public sealed class FrameBatch : QuadBatchBase
+public sealed class FrameBatch : QuadBatchBase, IFrameBatch
 {
     /// <summary>
     /// Creates a new frame batch.
@@ -106,6 +107,18 @@ public sealed class FrameBatch : QuadBatchBase
             sourceBounds,
             color,
             layerDepth);
+    }
+
+    /// <inheritdoc/>
+    void IFrameBatch.AddFrame(Texture2D texture, QuadTransform transform,
+        PixelBounds2 sourceBounds, Color color, float layerDepth)
+    {
+        ArgumentNullException.ThrowIfNull(texture);
+
+        if (!ReferenceEquals(texture, BoundTexture))
+            throw new InvalidOperationException("The texture does not match the bound texture.");
+
+        AddFrame(transform, sourceBounds, color, layerDepth);
     }
 
     /// <summary>
