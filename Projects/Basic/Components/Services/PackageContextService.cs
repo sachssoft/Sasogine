@@ -8,18 +8,19 @@ namespace Sachssoft.Engine.Components.Services
     /// Manages the current package context and notifies listeners when
     /// the active package changes.
     /// </summary>
+    /// <typeparam name="TPackage">The application-specific package reference type.</typeparam>
     public class PackageContextService<TPackage> : IComponentService
-        where TPackage : class, IPackageStorageProvider
+        where TPackage : class
     {
         /// <summary>
         /// Occurs before the active package changes.
         /// </summary>
-        public event EventHandler<PackageChangedEventArgs>? PackageChanging;
+        public event EventHandler<PackageChangedEventArgs<TPackage>>? PackageChanging;
 
         /// <summary>
         /// Occurs after the active package has changed.
         /// </summary>
-        public event EventHandler<PackageChangedEventArgs>? PackageChanged;
+        public event EventHandler<PackageChangedEventArgs<TPackage>>? PackageChanged;
 
         /// <summary>
         /// Gets the currently active package.
@@ -35,21 +36,21 @@ namespace Sachssoft.Engine.Components.Services
         /// <summary>
         /// Sets the active package.
         /// </summary>
-        /// <param name="packageStorageProvider">
+        /// <param name="package">
         /// The package to activate, or <see langword="null"/> to clear the
         /// current package.
         /// </param>
-        public void SetPackage(TPackage? packageStorageProvider)
+        public void SetPackage(TPackage? package)
         {
-            if (ReferenceEquals(CurrentPackage, packageStorageProvider))
+            if (ReferenceEquals(CurrentPackage, package))
                 return;
 
             var lastPackage = CurrentPackage;
-            var eventArgs = new PackageChangedEventArgs(lastPackage, packageStorageProvider);
+            var eventArgs = new PackageChangedEventArgs<TPackage>(lastPackage, package);
 
             OnPackageChanging(eventArgs);
 
-            CurrentPackage = packageStorageProvider;
+            CurrentPackage = package;
 
             OnPackageChanged(eventArgs);
         }
@@ -60,7 +61,7 @@ namespace Sachssoft.Engine.Components.Services
         /// <param name="e">
         /// The event data describing the package change.
         /// </param>
-        private void OnPackageChanging(PackageChangedEventArgs e)
+        private void OnPackageChanging(PackageChangedEventArgs<TPackage> e)
         {
             PackageChanging?.Invoke(this, e);
         }
@@ -71,7 +72,7 @@ namespace Sachssoft.Engine.Components.Services
         /// <param name="e">
         /// The event data describing the package change.
         /// </param>
-        private void OnPackageChanged(PackageChangedEventArgs e)
+        private void OnPackageChanged(PackageChangedEventArgs<TPackage> e)
         {
             PackageChanged?.Invoke(this, e);
         }

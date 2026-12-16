@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Bug] Fixed PackageContextService compilation by replacing the obsolete storage-provider constraint with a reference-type constraint and typed package change event data.
 * [Fix] **Controls**: Preserve native skin style keys for explicit control converters instead of filtering new and application-specific properties through a fixed allowlist.
 * [Feature] **Controls**: Added optional StyleProperty metadata attributes and compile-time style metadata registration for editor tools, with lazy registry initialization.
 * [Feature] **Controls**: Added typed skin resource references and migrated the five built-in skins and their generator.
