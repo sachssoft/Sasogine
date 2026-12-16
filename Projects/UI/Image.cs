@@ -130,7 +130,7 @@ public class Image : Control
             if (region is null)
                 return;
 
-            if (definition?.Mode is "Fixed" or "Stretch" or "Tile" or "NineSlice" or "NineSliceRepeat")
+            if (definition is not null && definition.Mode is ("Fixed" or "Stretch" or "Tile" or "NineSlice" or "NineSliceRepeat"))
             {
                 Texture2D? texture = region switch
                 {
@@ -203,13 +203,13 @@ public class Image : Control
 
         if (!registry.TextureRegions.TryGet(Region, out ITextureRegion? region))
         {
-            definition = skin?.FindMetadata(Region);
+            if (skin is not null && skin.Texture is null)
+                definition = skin.FindMetadata(Region);
+
             return null;
         }
 
-        if (skin is not null && skin.TextureRegions.TryGet(Region, out ITextureRegion? skinRegion) &&
-            ReferenceEquals(region, skinRegion))
-            definition = skin.FindMetadata(Region);
+        definition = skin?.FindMetadata(Region, region);
 
         return region;
     }

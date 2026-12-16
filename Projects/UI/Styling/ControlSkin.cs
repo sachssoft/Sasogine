@@ -17,6 +17,9 @@ public sealed class ControlSkin : IDisposable
 {
     private const string EmbeddedSkinPrefix = "Sachssoft.Sasogine.Controls.Skins.";
 
+    /// <summary>Tracks the original runtime instances of declared skin regions.</summary>
+    private readonly Dictionary<string, ITextureRegion> _attachedDefinitions = new(StringComparer.Ordinal);
+
     /// <summary>Stores declared atlas metadata by case-sensitive atlas key.</summary>
     private readonly Dictionary<string, (string FileName, string TextureFileName, int Width, int Height)> _atlases = new(StringComparer.Ordinal);
 
@@ -50,7 +53,7 @@ public sealed class ControlSkin : IDisposable
     /// </summary>
     public Texture2D? Texture { get; private set; }
     /// <summary>
-    /// Gets the region count.
+    /// Gets the number of region definitions in the loaded manifest.
     /// </summary>
     public int RegionCount => _regions.Count;
 
@@ -288,6 +291,15 @@ public sealed class ControlSkin : IDisposable
     /// <returns>The region metadata, or null if not declared.</returns>
     internal SkinRegion? FindMetadata(string key) => _regions.TryGetValue(key, out var region) ? region : null;
 
+    /// <summary>Resolves metadata only for an unchanged registration identity from the loaded manifest.</summary>
+    /// <param name="key">The region name.</param>
+    /// <param name="region">The resolved runtime region.</param>
+    /// <returns>The manifest metadata if the instance was created from it; otherwise null.</returns>
+    internal SkinRegion? FindMetadata(string key, ITextureRegion region)
+        => _attachedDefinitions.TryGetValue(key, out var original) && ReferenceEquals(original, region)
+            ? FindMetadata(key)
+            : null;
+
     /// <summary>Gets whether any attached atlas texture has been disposed.</summary>
     internal bool HasDisposedTexture() => _textures.Values.Any(texture => texture.IsDisposed);
 
@@ -482,6 +494,10 @@ public sealed class ControlSkin : IDisposable
         Texture = attached["default"];
         _ownsTexture = ownsTextures;
         TextureRegions.ReplaceLocal(regions);
+        _attachedDefinitions.Clear();
+
+        foreach (string key in regions.Keys)
+            _attachedDefinitions.Add(key, regions[key]);
     }
 
     /// <summary>
@@ -721,6 +737,7 @@ public sealed class ControlSkin : IDisposable
         }
 
         _textures.Clear();
+        _attachedDefinitions.Clear();
         TextureRegions.Clear();
         Texture = null;
         _disposed = true;
