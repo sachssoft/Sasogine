@@ -199,7 +199,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// </summary>
     public bool DrawSkinPart(Control control, string part, Bounds2 bounds, string state = "Normal", Color? tint = null)
     {
-        if (_registry?.Skin is not ControlSkin skin || !skin.FindRegionKey(control, part, state, _registry.Styles, out string? region))
+        if (_registry?.Skin is not ControlSkin skin || !skin.FindResource(control, part, state, _registry.Styles, out var resource))
             return false;
         string? standardStyle = control.StandardStyleName;
         bool isBackground = part == "Background" || (control is TabItem && part == "Content");
@@ -220,7 +220,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
                 return false;
         }
 
-        return DrawSkinRegion(region!, bounds, tint);
+        return resource.IsBrush ? DrawSkinBrush(resource.Key, bounds, tint) : DrawSkinRegion(resource.Key, bounds, tint);
     }
 
     /// <summary>
@@ -239,15 +239,58 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
         return true;
     }
 
+    /// <summary>Draws a named brush from the UI registry, including local registrations and the active skin.</summary>
+    /// <param name="name">The registered brush name.</param>
+    /// <param name="bounds">The destination in local coordinates.</param>
+    /// <param name="tint">An optional premultiplied modulation color for built-in brushes.</param>
+    /// <returns>Whether the brush was resolved.</returns>
+    /// <remarks>Custom brushes define their own drawing behavior and receive no additional tint.</remarks>
+    public bool DrawSkinBrush(string name, Bounds2 bounds, Color? tint = null)
+    {
+        if (_registry is null || !_registry.Brushes.TryGet(name, out Brush? brush))
+            return false;
+
+        EnsureDrawing();
+
+        if (brush.Opacity == 0f || bounds.Width <= 0f || bounds.Height <= 0f)
+            return true;
+
+        if (tint is Color modulation && modulation != Color.White)
+        {
+            if (brush is SolidColorBrush solid)
+            {
+                FillRectangle(bounds, MultiplyTint(solid.Color, modulation) * solid.Opacity);
+                return true;
+            }
+
+            if (brush is TextureBrush texture)
+            {
+                DrawTextureRegion(texture.Region, bounds, MultiplyTint(texture.Tint, modulation) * texture.Opacity, texture.AlphaMode);
+                return true;
+            }
+        }
+
+        FillRectangle(bounds, brush);
+        return true;
+    }
+
     /// <summary>
     /// Draws an explicit orientation or shared style part.
     /// </summary>
     public bool DrawSkinStylePart(string style, string part, Bounds2 bounds, string state = "Normal", Color? tint = null)
     {
-        if (_registry?.Skin is not ControlSkin skin || !skin.FindStyleRegionKey(style, part, state, _registry.Styles, out string? region))
+        if (_registry?.Skin is not ControlSkin skin || !skin.FindStyleResource(style, part, state, _registry.Styles, out var resource))
             return false;
-        return DrawSkinRegion(region!, bounds, tint);
+        return resource.IsBrush ? DrawSkinBrush(resource.Key, bounds, tint) : DrawSkinRegion(resource.Key, bounds, tint);
     }
+
+    /// <summary>Multiplies two premultiplied color tints channel by channel.</summary>
+    /// <param name="left">The brush color.</param>
+    /// <param name="right">The additional tint.</param>
+    /// <returns>The modulated premultiplied color.</returns>
+    private static Color MultiplyTint(Color left, Color right) => new(
+        (left.R * right.R + 127) / 255, (left.G * right.G + 127) / 255,
+        (left.B * right.B + 127) / 255, (left.A * right.A + 127) / 255);
 
     /// <summary>
     /// Temporarily clips local drawing, restoring the previous nested clip on disposal.

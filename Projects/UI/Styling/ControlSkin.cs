@@ -34,7 +34,7 @@ public sealed class ControlSkin : IDisposable
     private readonly Dictionary<string, Func<IReadOnlyDictionary<string, Texture2D>, ITextureRegion>> _regionFactories = new(StringComparer.Ordinal);
 
     private readonly Dictionary<string, SkinRegion> _regions = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> _parts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Dictionary<string, Dictionary<string, (string Key, bool IsBrush)>>> _parts = new(StringComparer.Ordinal);
     private readonly List<(string Key, string? Base, List<(string Key, string Value)> Values)> _styles = new();
     private readonly Dictionary<string, Color> _palette = new(StringComparer.Ordinal);
     /// <summary>Retains the validated manifest for lossless definition serialization.</summary>
@@ -256,10 +256,10 @@ public sealed class ControlSkin : IDisposable
             {
                 foreach (var part in style.Values)
                 {
-                    foreach (string key in part.Values)
+                    foreach (var key in part.Values)
                     {
-                        if (!TextureRegions.TryGet(key, out _))
-                            throw new InvalidDataException($"A style references the removed texture region '{key}'.");
+                        if (!key.IsBrush && !TextureRegions.TryGet(key.Key, out _))
+                            throw new InvalidDataException($"A style references the removed texture region '{key.Key}'.");
                     }
                 }
             }
@@ -314,6 +314,18 @@ public sealed class ControlSkin : IDisposable
                 {
                     definitions.Add(new XElement(element));
                     written.Add(key);
+                }
+            }
+        }
+
+        foreach (var style in _parts.Values)
+        {
+            foreach (var part in style.Values)
+            {
+                foreach (var resource in part.Values)
+                {
+                    if (resource.IsBrush && !written.Contains(resource.Key))
+                        throw new InvalidDataException($"A style references the removed brush '{resource.Key}'.");
                 }
             }
         }
@@ -464,19 +476,26 @@ public sealed class ControlSkin : IDisposable
         foreach (XElement style in document.Element("Styles")?.Elements("Style") ?? Array.Empty<XElement>())
         {
             string key = Required(style, "key");
-            var parts = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
+            var parts = new Dictionary<string, Dictionary<string, (string Key, bool IsBrush)>>(StringComparer.Ordinal);
             var values = new List<(string, string)>();
             foreach (XElement value in style.Elements("Value"))
                 values.Add((Required(value, "property"), Required(value, "value")));
             foreach (XElement part in style.Elements("Part"))
             {
-                var states = new Dictionary<string, string>(StringComparer.Ordinal);
+                var states = new Dictionary<string, (string Key, bool IsBrush)>(StringComparer.Ordinal);
                 foreach (XElement state in part.Elements("State"))
                 {
-                    string resource = Required(state, "region");
-                    if (!skin._regions.ContainsKey(resource))
-                        throw new InvalidDataException("Unknown skin region.");
-                    states.Add(Required(state, "name"), resource);
+                    string? region = (string?)state.Attribute("region");
+                    string? brush = (string?)state.Attribute("brush");
+
+                    if ((region is null) == (brush is null))
+                        throw new InvalidDataException("A skin state must reference exactly one region or brush.");
+
+                    if ((region is not null && !skin._regions.ContainsKey(region)) ||
+                        (brush is not null && !skin._brushFactories.ContainsKey(brush)))
+                        throw new InvalidDataException("Unknown skin state resource.");
+
+                    states.Add(Required(state, "name"), (region ?? brush!, brush is not null));
                 }
 
                 parts.Add(Required(part, "name"), states);
@@ -674,24 +693,24 @@ public sealed class ControlSkin : IDisposable
         registry.Brushes.SetFallback(Brushes);
     }
 
-    private readonly Dictionary<(string Id, string? Kind, string Part, string State), string?> _resolution = new();
+    private readonly Dictionary<(string Id, string? Kind, string Part, string State), (string Key, bool IsBrush)?> _resolution = new();
     private int _resolutionRevision = -1;
     private StyleRegistry? _resolutionStyles;
     internal bool Find(Control control, string part, string state, StyleRegistry styles, out SkinRegion? region)
     {
-        bool found = FindRegionKey(control, part, state, styles, out string? name);
-        region = found ? _regions[name!] : null;
+        bool found = FindResource(control, part, state, styles, out var resource) && !resource.IsBrush;
+        region = found ? _regions[resource.Key] : null;
         return found;
     }
 
-    /// <summary>Resolves a skin part to its registered region name, retaining style and state fallback.</summary>
+    /// <summary>Resolves a skin part to its registered brush or region, retaining style and state fallback.</summary>
     /// <param name="control">The control whose styles are searched.</param>
     /// <param name="part">The visual part name.</param>
     /// <param name="state">The requested visual state.</param>
     /// <param name="styles">The active style registry.</param>
-    /// <param name="region">The resolved region name, or null.</param>
-    /// <returns>Whether a region name was found.</returns>
-    internal bool FindRegionKey(Control control, string part, string state, StyleRegistry styles, out string? region)
+    /// <param name="resource">The resolved resource key and whether it is a brush.</param>
+    /// <returns>Whether a resource was found.</returns>
+    internal bool FindResource(Control control, string part, string state, StyleRegistry styles, out (string Key, bool IsBrush) resource)
     {
         if (!ReferenceEquals(_resolutionStyles, styles) || _resolutionRevision != styles.Revision)
         {
@@ -701,14 +720,25 @@ public sealed class ControlSkin : IDisposable
         }
 
         var key = (control.StyleId, control.StandardStyleName, part, state);
-        if (_resolution.TryGetValue(key, out region))
-            return region is not null;
-        bool found = FindUncached(control, part, state, styles, out region);
-        _resolution[key] = region;
+        if (_resolution.TryGetValue(key, out var cached))
+        {
+            resource = cached.GetValueOrDefault();
+            return cached.HasValue;
+        }
+
+        bool found = FindUncached(control, part, state, styles, out resource);
+        _resolution[key] = found ? resource : null;
         return found;
     }
 
-    private bool FindUncached(Control control, string part, string state, StyleRegistry styles, out string? region)
+    /// <summary>Searches state fallbacks and style inheritance for a skin resource.</summary>
+    /// <param name="control">The control whose styles are searched.</param>
+    /// <param name="part">The visual part name.</param>
+    /// <param name="state">The requested state.</param>
+    /// <param name="styles">The active style registry.</param>
+    /// <param name="resource">The resolved brush or region key.</param>
+    /// <returns>Whether a resource was found.</returns>
+    private bool FindUncached(Control control, string part, string state, StyleRegistry styles, out (string Key, bool IsBrush) resource)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var candidates = new List<string>
@@ -739,9 +769,9 @@ public sealed class ControlSkin : IDisposable
                 {
                     if (++depth > styles.Count + 1)
                         throw new InvalidOperationException("Cyclic style chain.");
-                    if (_parts.TryGetValue(key, out var parts) && parts.TryGetValue(part, out var states) && states.TryGetValue(candidate, out string? name))
+                    if (_parts.TryGetValue(key, out var parts) && parts.TryGetValue(part, out var states) && states.TryGetValue(candidate, out var name))
                     {
-                        region = name;
+                        resource = name;
                         return true;
                     }
 
@@ -749,7 +779,7 @@ public sealed class ControlSkin : IDisposable
                 }
             }
 
-        region = null;
+        resource = default;
         return false;
     }
 
@@ -782,19 +812,19 @@ public sealed class ControlSkin : IDisposable
 
     internal bool FindStyle(string initial, string part, string state, StyleRegistry styles, out SkinRegion? region)
     {
-        bool found = FindStyleRegionKey(initial, part, state, styles, out string? name);
-        region = found ? _regions[name!] : null;
+        bool found = FindStyleResource(initial, part, state, styles, out var resource) && !resource.IsBrush;
+        region = found ? _regions[resource.Key] : null;
         return found;
     }
 
-    /// <summary>Resolves a named style part to its registered region name.</summary>
+    /// <summary>Resolves a named style part to its registered brush or region.</summary>
     /// <param name="initial">The initial style ID.</param>
     /// <param name="part">The visual part name.</param>
     /// <param name="state">The requested visual state.</param>
     /// <param name="styles">The active style registry.</param>
-    /// <param name="region">The resolved region name, or null.</param>
-    /// <returns>Whether a region name was found.</returns>
-    internal bool FindStyleRegionKey(string initial, string part, string state, StyleRegistry styles, out string? region)
+    /// <param name="resource">The resolved resource key and whether it is a brush.</param>
+    /// <returns>Whether a resource was found.</returns>
+    internal bool FindStyleResource(string initial, string part, string state, StyleRegistry styles, out (string Key, bool IsBrush) resource)
     {
         for (int candidateIndex = 0; candidateIndex < 2; candidateIndex++)
         {
@@ -805,9 +835,9 @@ public sealed class ControlSkin : IDisposable
             {
                 if (++depth > styles.Count + 1)
                     throw new InvalidOperationException("Cyclic style chain.");
-                if (_parts.TryGetValue(key, out var parts) && parts.TryGetValue(part, out var states) && states.TryGetValue(candidate, out string? name))
+                if (_parts.TryGetValue(key, out var parts) && parts.TryGetValue(part, out var states) && states.TryGetValue(candidate, out var name))
                 {
-                    region = name;
+                    resource = name;
                     return true;
                 }
 
@@ -815,7 +845,7 @@ public sealed class ControlSkin : IDisposable
             }
         }
 
-        region = null;
+        resource = default;
         return false;
     }
 

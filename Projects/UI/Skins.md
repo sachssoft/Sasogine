@@ -105,6 +105,19 @@ A texture brush references a named region or includes one inline region of any s
 
 `ControlSkin.Write` saves current skin brushes, using named region references when possible and inline regions otherwise. Pending texture brush definitions survive headless writing. Application registry overrides are not serialized. Custom brush types have no built-in XML representation.
 
+### Brush-based style states
+
+```xml
+<Style key="Button">
+    <Part name="Background">
+        <State name="Normal" brush="Button.Fill" />
+        <State name="Hover" region="button_hover" />
+    </Part>
+</Style>
+```
+
+A state references exactly one `brush` or `region`. Brushes share the existing style/state inheritance, local color override and rendering paths. Unknown resources are rejected when loading; removed resources still referenced by styles are rejected when saving. `ControlDrawContext.DrawSkinBrush` draws a named brush directly; optional additional tint modulation applies to the built-in brush types. Existing region-based states and control Color properties retain their behavior.
+
 ### Image controls
 
 `Image.Region` resolves named regions through the same UI registry, including local overrides and additional atlases. Explicit typed regions and programmatic regions use their own drawing behavior. Existing legacy skin definitions retain the Image control's original crop and Stretch behavior. A directly assigned Image.Source still takes precedence. Built-in composites derive a natural size from their patches; custom regions without source dimensions require explicit layout sizing.

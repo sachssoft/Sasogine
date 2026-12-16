@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Enabled named brushes as skin style part states alongside texture region references.
 * [Feature] **Controls**: Added named brush registries and skin XML definitions with named and inline texture regions.
 * [Feature] **Controls**: Added solid color and texture brushes with independent opacity and rectangular drawing support.
 * [Feature] **Controls**: Support direct pixel source bounds alongside named atlas frames in all skin texture regions, including mixed MultiPatch sources.
