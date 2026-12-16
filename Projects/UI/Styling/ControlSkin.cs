@@ -1,5 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Sachssoft.Engine.Graphics.Rendering;
+using Sachssoft.Engine.Graphics.Textures;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -36,6 +38,13 @@ public sealed class ControlSkin : IDisposable
     /// Gets the region count.
     /// </summary>
     public int RegionCount => _regions.Count;
+
+    /// <summary>Gets the runtime regions created from the skin definitions when an atlas is attached.</summary>
+    /// <remarks>The skin owns loaded atlas textures. Attaching a replacement atlas rebuilds these entries.</remarks>
+    public TextureRegionRegistry TextureRegions
+    {
+        get;
+    } = new();
 
     /// <summary>
     /// Gets a validated atlas region.
@@ -236,10 +245,30 @@ public sealed class ControlSkin : IDisposable
         ArgumentNullException.ThrowIfNull(texture);
         if (texture.Width != _width || texture.Height != _height)
             throw new ArgumentException("Texture dimensions do not match the atlas.", nameof(texture));
-        if (_ownsTexture)
+        var regions = new TextureRegionRegistry();
+
+        foreach (var entry in _regions)
+        {
+            SkinRegion definition = entry.Value;
+            PixelBounds2 source = definition.Source;
+            ITextureRegion region = definition.Mode switch
+            {
+                "Fixed" => new StretchTextureRegion(texture, source, StretchMode.Uniform),
+                "Stretch" => new TextureRegion(texture, source),
+                "Tile" => new TileTextureRegion(texture, source),
+                "NineSlice" => new SingleNinePatchTextureRegion(texture, source, definition.Slice),
+                "NineSliceRepeat" => new SingleNinePatchTextureRegion(texture, source, definition.Slice, RepeatMode.RepeatXY),
+                _ => throw new InvalidDataException("Unknown skin region mode.")
+            };
+            regions.Register(entry.Key, region);
+        }
+
+        if (_ownsTexture && !ReferenceEquals(Texture, texture))
             Texture?.Dispose();
+
         Texture = texture;
         _ownsTexture = ownsTexture;
+        TextureRegions.ReplaceLocal(regions);
     }
 
     /// <summary>
@@ -268,6 +297,7 @@ public sealed class ControlSkin : IDisposable
         registry.SkinStyles.Clear();
         registry.SkinColors.Clear();
         registry.Skin = null;
+        registry.TextureRegions.SetFallback(null);
     }
 
     private void ApplyStyles(UIRegistry registry)
@@ -305,12 +335,27 @@ public sealed class ControlSkin : IDisposable
         }
 
         registry.Skin = this;
+        registry.TextureRegions.SetFallback(TextureRegions);
     }
 
-    private readonly Dictionary<(string Id, string? Kind, string Part, string State), SkinRegion?> _resolution = new();
+    private readonly Dictionary<(string Id, string? Kind, string Part, string State), string?> _resolution = new();
     private int _resolutionRevision = -1;
     private StyleRegistry? _resolutionStyles;
     internal bool Find(Control control, string part, string state, StyleRegistry styles, out SkinRegion? region)
+    {
+        bool found = FindRegionKey(control, part, state, styles, out string? name);
+        region = found ? _regions[name!] : null;
+        return found;
+    }
+
+    /// <summary>Resolves a skin part to its registered region name, retaining style and state fallback.</summary>
+    /// <param name="control">The control whose styles are searched.</param>
+    /// <param name="part">The visual part name.</param>
+    /// <param name="state">The requested visual state.</param>
+    /// <param name="styles">The active style registry.</param>
+    /// <param name="region">The resolved region name, or null.</param>
+    /// <returns>Whether a region name was found.</returns>
+    internal bool FindRegionKey(Control control, string part, string state, StyleRegistry styles, out string? region)
     {
         if (!ReferenceEquals(_resolutionStyles, styles) || _resolutionRevision != styles.Revision)
         {
@@ -327,7 +372,7 @@ public sealed class ControlSkin : IDisposable
         return found;
     }
 
-    private bool FindUncached(Control control, string part, string state, StyleRegistry styles, out SkinRegion? region)
+    private bool FindUncached(Control control, string part, string state, StyleRegistry styles, out string? region)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var candidates = new List<string>
@@ -360,7 +405,7 @@ public sealed class ControlSkin : IDisposable
                         throw new InvalidOperationException("Cyclic style chain.");
                     if (_parts.TryGetValue(key, out var parts) && parts.TryGetValue(part, out var states) && states.TryGetValue(candidate, out string? name))
                     {
-                        region = _regions[name];
+                        region = name;
                         return true;
                     }
 
@@ -400,6 +445,20 @@ public sealed class ControlSkin : IDisposable
 
     internal bool FindStyle(string initial, string part, string state, StyleRegistry styles, out SkinRegion? region)
     {
+        bool found = FindStyleRegionKey(initial, part, state, styles, out string? name);
+        region = found ? _regions[name!] : null;
+        return found;
+    }
+
+    /// <summary>Resolves a named style part to its registered region name.</summary>
+    /// <param name="initial">The initial style ID.</param>
+    /// <param name="part">The visual part name.</param>
+    /// <param name="state">The requested visual state.</param>
+    /// <param name="styles">The active style registry.</param>
+    /// <param name="region">The resolved region name, or null.</param>
+    /// <returns>Whether a region name was found.</returns>
+    internal bool FindStyleRegionKey(string initial, string part, string state, StyleRegistry styles, out string? region)
+    {
         for (int candidateIndex = 0; candidateIndex < 2; candidateIndex++)
         {
             string candidate = candidateIndex == 0 ? state : "Normal";
@@ -411,7 +470,7 @@ public sealed class ControlSkin : IDisposable
                     throw new InvalidOperationException("Cyclic style chain.");
                 if (_parts.TryGetValue(key, out var parts) && parts.TryGetValue(part, out var states) && states.TryGetValue(candidate, out string? name))
                 {
-                    region = _regions[name];
+                    region = name;
                     return true;
                 }
 
@@ -443,6 +502,7 @@ public sealed class ControlSkin : IDisposable
             return;
         if (_ownsTexture)
             Texture?.Dispose();
+        TextureRegions.Clear();
         Texture = null;
         _disposed = true;
     }

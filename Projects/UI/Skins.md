@@ -27,6 +27,14 @@ Copy the complete skin folder beside the executable. `Load` reads the single `*.
 
 To switch skins, load the next skin, call `SetSkin`, then dispose the previous skin. A switch restores properties contributed by the previous skin before applying the new one. Local control property overrides remain active. Apply the new palette separately to application-specific styles; the gallery demonstrates this with `ApplyPalette`.
 
+## Named texture regions
+
+`UIRegistry.TextureRegions` resolves explicitly registered `ITextureRegion` instances before active skin regions. Register or replace a local region using `Register` or `Set`; `Remove` reveals the skin entry again. Skin switches preserve local entries. The application owns textures used by local registrations.
+
+Existing skin XML is loaded into core texture regions when its atlas is attached. Style parts continue to resolve their named regions and state fallbacks. `ControlDrawContext.DrawSkinRegion` resolves named regions, and `DrawTextureRegion` draws a region directly.
+
+The existing XML modes map to core regions: Fixed uses Uniform stretch, Stretch fills, Tile repeats both axes, and NineSlice/NineSliceRepeat use SingleNinePatch. Small patch destinations crop fixed borders instead of scaling them. The legacy atlas metadata remains available for headless validation and image source lookup.
+
 ## Example
 
 `Beginner.09.Controls` accepts `--skin dark|light|modern|futuristic|medieval`. The **Skin** menu on the Controls page switches themes at runtime. All gallery pages use the selected palette.

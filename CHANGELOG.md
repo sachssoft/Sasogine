@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Added a named texture region registry with local overrides and active skin fallback; existing skin parts draw through core texture regions.
 * [Feature] Added rectangular, stretch, tiled, single-texture and multi-texture three- and nine-patch regions with clipped repetition and independent rendering.
 * [Feature] Added the independent `ITextureRegion` drawing contract using `IFrameBatch`, without imposing a texture count or minimum size.
 * [Feature] Added `IFrameBatch` as a common frame submission contract for `FrameBatch` and `MultiFrameBatch`, preserving their existing APIs and enforcing the bound texture in single-texture batches.

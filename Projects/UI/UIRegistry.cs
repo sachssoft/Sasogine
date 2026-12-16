@@ -45,6 +45,12 @@ public sealed class UIRegistry
     /// Gets the styles owned by this root.
     /// </summary>
     public StyleRegistry Styles { get; }
+
+    /// <summary>Gets named texture regions, including the active skin and local overrides.</summary>
+    public TextureRegionRegistry TextureRegions
+    {
+        get;
+    } = new();
     /// <summary>
     /// Gets explicit style converters.
     /// </summary>

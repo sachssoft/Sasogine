@@ -1,6 +1,9 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Graphics;
+using Sachssoft.Engine.Graphics.Rendering;
+using Sachssoft.Engine.Graphics.Rendering.Batches;
+using Sachssoft.Engine.Graphics.Textures;
 using System;
 
 namespace Sachssoft.Engine.Controls.Drawing;
@@ -13,7 +16,7 @@ namespace Sachssoft.Engine.Controls.Drawing;
 /// access create explicit ordering barriers. Custom controls must not begin/end batches or change device state.
 /// Colors use premultiplied alpha. Coordinates support translation and uniform DPI scaling.
 /// </remarks>
-public sealed class ControlDrawContext : GameContext, IDisposable
+public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
 {
     /// <summary>Composites straight-alpha legacy sprites into the premultiplied UI target.</summary>
     private readonly BlendState _straightAlphaBlend = ControlAlpha.CreateStraightBlend();
@@ -192,7 +195,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     /// </summary>
     public bool DrawSkinPart(Control control, string part, Bounds2 bounds, string state = "Normal", Color? tint = null)
     {
-        if (_registry?.Skin is not ControlSkin skin || skin.Texture is null || !skin.Find(control, part, state, _registry.Styles, out SkinRegion? region))
+        if (_registry?.Skin is not ControlSkin skin || !skin.FindRegionKey(control, part, state, _registry.Styles, out string? region))
             return false;
         string? standardStyle = control.StandardStyleName;
         bool isBackground = part == "Background" || (control is TabItem && part == "Content");
@@ -213,18 +216,22 @@ public sealed class ControlDrawContext : GameContext, IDisposable
                 return false;
         }
 
-        DrawRegion(skin, region!, bounds, tint ?? Color.White);
-        return true;
+        return DrawSkinRegion(region!, bounds, tint);
     }
 
     /// <summary>
-    /// Draws a named atlas region when an active skin is attached.
+    /// Draws a named texture region from the UI registry, including local registrations and the active skin.
     /// </summary>
+    /// <param name="name">The registered region name.</param>
+    /// <param name="bounds">The destination in local coordinates.</param>
+    /// <param name="tint">The optional premultiplied tint.</param>
+    /// <returns>Whether the region was resolved and submitted.</returns>
     public bool DrawSkinRegion(string name, Bounds2 bounds, Color? tint = null)
     {
-        if (_registry?.Skin is not ControlSkin skin || skin.Texture is null)
+        if (_registry is null || !_registry.TextureRegions.TryGet(name, out ITextureRegion? region))
             return false;
-        DrawRegion(skin, skin[name], bounds, tint ?? Color.White);
+
+        DrawTextureRegion(region, bounds, tint ?? Color.White);
         return true;
     }
 
@@ -233,10 +240,9 @@ public sealed class ControlDrawContext : GameContext, IDisposable
     /// </summary>
     public bool DrawSkinStylePart(string style, string part, Bounds2 bounds, string state = "Normal", Color? tint = null)
     {
-        if (_registry?.Skin is not ControlSkin skin || skin.Texture is null || !skin.FindStyle(style, part, state, _registry.Styles, out SkinRegion? region))
+        if (_registry?.Skin is not ControlSkin skin || !skin.FindStyleRegionKey(style, part, state, _registry.Styles, out string? region))
             return false;
-        DrawRegion(skin, region!, bounds, tint ?? Color.White);
-        return true;
+        return DrawSkinRegion(region!, bounds, tint);
     }
 
     /// <summary>
@@ -300,122 +306,37 @@ public sealed class ControlDrawContext : GameContext, IDisposable
         SetControl(_currentBounds, previous, _opacity, true, _visualTransform);
     }
 
-    private void DrawRegion(ControlSkin skin, SkinRegion region, Bounds2 destination, Color color)
+    /// <summary>Draws a borrowed texture region through the existing UI rendering pipeline.</summary>
+    /// <param name="region">The region to draw.</param>
+    /// <param name="destination">The destination in local coordinates.</param>
+    /// <param name="tint">The premultiplied tint before control opacity is applied.</param>
+    public void DrawTextureRegion(ITextureRegion region, Bounds2 destination, Color tint)
     {
         EnsureDrawing();
-        if (destination.Width <= 0 || destination.Height <= 0)
+        ArgumentNullException.ThrowIfNull(region);
+        region.Draw(this, destination, tint);
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>UI regions are submitted in drawing order through the existing sprite path. Skewed local quads are not supported.</remarks>
+    void IFrameBatch.AddFrame(Texture2D texture, QuadTransform transform, PixelBounds2 sourceBounds, Color color, float layerDepth)
+    {
+        EnsureDrawing();
+        ArgumentNullException.ThrowIfNull(texture);
+
+        if (!float.IsFinite(layerDepth))
+            throw new ArgumentOutOfRangeException(nameof(layerDepth));
+
+        if (transform.Skew != Vector2.Zero)
+            throw new NotSupportedException("Skewed texture region frames are not supported by the UI sprite path.");
+
+        if (sourceBounds.Width <= 0 || sourceBounds.Height <= 0)
             return;
-        Rectangle source = region.Source;
-        void Draw(Rectangle s, Bounds2 d)
-        {
-            if (s.Width <= 0 || s.Height <= 0 || d.Width <= 0 || d.Height <= 0)
-                return;
-            DrawSprite(skin.Texture!, new Vector2(d.X, d.Y), s, color * _opacity, 0, Vector2.Zero, new Vector2(d.Width / s.Width, d.Height / s.Height), SpriteEffects.None, 0);
-        }
 
-        if (region.Mode == "Fixed")
-        {
-            float scale = MathF.Min(destination.Width / source.Width, destination.Height / source.Height);
-            Draw(source, new Bounds2(destination.X + (destination.Width - source.Width * scale) / 2, destination.Y + (destination.Height - source.Height * scale) / 2, source.Width * scale, source.Height * scale));
-            return;
-        }
-
-        if (region.Mode == "Tile")
-        {
-            for (float y = 0; y < destination.Height; y += source.Height)
-                for (float x = 0; x < destination.Width; x += source.Width)
-                {
-                    int w = (int)MathF.Min(source.Width, destination.Width - x), h = (int)MathF.Min(source.Height, destination.Height - y);
-                    Draw(new Rectangle(source.X, source.Y, w, h), new Bounds2(destination.X + x, destination.Y + y, w, h));
-                }
-
-            return;
-        }
-
-        if (region.Mode is not ("NineSlice" or "NineSliceRepeat"))
-        {
-            Draw(source, destination);
-            return;
-        }
-
-        PixelInsets2 p = region.Slice;
-        float sx = p.Horizontal > 0 ? MathF.Min(1, destination.Width / p.Horizontal) : 1;
-        float sy = p.Vertical > 0 ? MathF.Min(1, destination.Height / p.Vertical) : 1;
-        Span<int> xs = stackalloc int[]
-        {
-            0,
-            p.Left,
-            source.Width - p.Right,
-            source.Width
-        };
-        Span<int> ys = stackalloc int[]
-        {
-            0,
-            p.Top,
-            source.Height - p.Bottom,
-            source.Height
-        };
-        Span<float> dx = stackalloc float[]
-        {
-            destination.X,
-            destination.X + p.Left * sx,
-            destination.Right - p.Right * sx,
-            destination.Right
-        };
-        Span<float> dy = stackalloc float[]
-        {
-            destination.Y,
-            destination.Y + p.Top * sy,
-            destination.Bottom - p.Bottom * sy,
-            destination.Bottom
-        };
-        bool repeat = region.Mode == "NineSliceRepeat";
-
-        for (int y = 0; y < 3; y++)
-        {
-            for (int x = 0; x < 3; x++)
-            {
-                var part = new Rectangle(source.X + xs[x], source.Y + ys[y], xs[x + 1] - xs[x], ys[y + 1] - ys[y]);
-                var target = new Bounds2(dx[x], dy[y], dx[x + 1] - dx[x], dy[y + 1] - dy[y]);
-
-                if (!repeat)
-                {
-                    Draw(part, target);
-                    continue;
-                }
-
-                if (part.Width <= 0 || part.Height <= 0 || target.Width <= 0 || target.Height <= 0)
-                    continue;
-
-                // Repeat complete source pixels at their natural logical size. A narrow
-                // destination crops the outside-anchored end caps instead of shrinking them.
-                bool repeatX = x == 1;
-                bool repeatY = y == 1;
-                float startX = x == 2 ? target.Right - part.Width : target.X;
-                float startY = y == 2 ? target.Bottom - part.Height : target.Y;
-                int columns = repeatX ? (int)MathF.Ceiling(target.Width / part.Width) : 1;
-                int rows = repeatY ? (int)MathF.Ceiling(target.Height / part.Height) : 1;
-                bool needsClip = startX < target.X || startY < target.Y ||
-                    startX + columns * part.Width > target.Right || startY + rows * part.Height > target.Bottom;
-
-                if (needsClip)
-                {
-                    using var clip = PushClipScope(target);
-                    DrawTiles();
-                }
-                else
-                    DrawTiles();
-
-                void DrawTiles()
-                {
-                    for (int tileY = 0; tileY < rows; tileY++)
-                    {
-                        for (int tileX = 0; tileX < columns; tileX++)
-                            Draw(part, new Bounds2(startX + tileX * part.Width, startY + tileY * part.Height, part.Width, part.Height));
-                    }
-                }
-            }
-        }
+        Vector2 sourceSize = new(sourceBounds.Width, sourceBounds.Height);
+        DrawSprite(texture, new Vector2(transform.Position.X, transform.Position.Y), (Rectangle)sourceBounds,
+            color * _opacity, transform.Rotation, transform.Origin * sourceSize, transform.Scale / sourceSize,
+            SpriteEffects.None, layerDepth);
     }
 
     /// <summary>
