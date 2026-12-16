@@ -16,6 +16,38 @@ Require(properties[nameof(Control.Width)].IsNullable, "Nullable style value was 
 Require(registry.Find(typeof(Switch))?.Factory?.Invoke() is Switch, "Concrete factory was not generated.");
 Require(registry.Find(typeof(Control))?.Factory is null, "Root control should not have a factory.");
 
+const string nativeManifest = """
+<UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
+  <Palette><Color name="Accent" value="#81AAE0" /></Palette>
+  <Regions/>
+  <Styles>
+    <Style key="Switch">
+      <Value property="TrackSize" value="60,32"/>
+      <Value property="ThumbSize" value="20"/>
+      <Value property="ThumbColor" value="{Color Accent}"/>
+      <Value property="Opacity" value="0.6"/>
+      <Value property="ContentPadding" value="4"/>
+      <Value property="CustomExtension" value="{CustomResource myValue}"/>
+    </Style>
+  </Styles>
+</UiSkin>
+""";
+const string nativeAtlas = """
+<TextureAtlas imagePath="metadata.png" width="1" height="1" />
+""";
+using var manifestStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(nativeManifest));
+using var atlasStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(nativeAtlas));
+using var skin = ControlSkin.Read(manifestStream, atlasStream);
+var nativeRegistry = new UIRegistry();
+skin.Apply(nativeRegistry);
+var authored = nativeRegistry.Styles["Switch"];
+var nativeSwitch = (Switch)nativeRegistry.Create("Switch");
+nativeSwitch.ApplyStyle(authored);
+Require(nativeSwitch.ThumbSize == 20f && nativeSwitch.TrackSize.Width == 60 &&
+    nativeSwitch.Opacity == 0.6f && nativeSwitch.ThumbColor.R == 129, "Registered native values were filtered out.");
+Require(nativeSwitch.Padding.Equals(new Sachssoft.Engine.Insets2(4)), "Legacy property alias was not normalized.");
+Require(authored.Values["CustomExtension"] == "{CustomResource myValue}", "Unknown custom reference was not preserved.");
+
 var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
     .Concat(new[] { typeof(Control).Assembly.Location, typeof(Sachssoft.Engine.Size2).Assembly.Location,
         typeof(Microsoft.Xna.Framework.Color).Assembly.Location })

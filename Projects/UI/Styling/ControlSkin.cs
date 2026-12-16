@@ -807,30 +807,28 @@ public sealed class ControlSkin : IDisposable
         return false;
     }
 
+    /// <summary>
+    /// Resolves legacy native skin keys to the corresponding control style property names.
+    /// Other keys remain unchanged so registered and application-specific controls can handle them.
+    /// </summary>
+    /// <param name="key">The original native style property key.</param>
+    /// <returns>The canonical style property key.</returns>
+    public static string NormalizeStylePropertyName(string key) => key switch
+    {
+        "ContentPadding" => nameof(Control.Padding),
+        "Thickness" => nameof(ScrollBar.ScrollBarThickness),
+        "TileSpacing" => "Spacing",
+        _ => key
+    };
+
+    /// <summary>Preserves authored style values and resolves supported native resource references.</summary>
+    /// <param name="style">The destination style.</param>
+    /// <param name="key">The authored property name.</param>
+    /// <param name="text">The authored property value.</param>
     private void ApplyValue(Style style, string key, string text)
     {
-        string? mapped = key switch
-        {
-            "ContentPadding" => "Padding",
-            "Thickness" => "ScrollBarThickness",
-            "TileSpacing" => "Spacing",
-            "Background" or "BorderColor" or "BorderThickness" or "HoverBackground" or "PressedBackground" or "DisabledBackground" => key,
-            "RepeatDelay" or "RepeatInterval" or nameof(Control.Width) => key,
-            nameof(TextBox.TextHorizontalAlignment) or nameof(TextBox.TextVerticalAlignment) => key,
-            nameof(Control.FontRenderingMode) or nameof(Control.FontName) => key,
-            nameof(Image.Region) or nameof(Image.Stretch) or nameof(Image.Tint) or nameof(Image.AlphaMode) => key,
-            nameof(ContentControl.ContentHorizontalAlignment) or nameof(ContentControl.ContentVerticalAlignment) => key,
-            nameof(Window.ShowTitlebar) or nameof(Window.TitleHorizontalAlignment) or nameof(Window.TitleVerticalAlignment) or nameof(Window.TitlePadding) or
-                nameof(Window.TitlebarBackground) or nameof(Window.TitlebarTextColor) or nameof(Window.TitlebarFontSize) or nameof(Window.CloseButtonWidth) or
-                nameof(Window.CloseButtonHeight) or nameof(Window.CloseButtonMargin) or nameof(Window.CloseButtonIconSize) or nameof(Window.CloseButtonStyle) or
-                nameof(Window.ShowShadow) or nameof(Window.ShadowColor) or nameof(Window.ShadowOpacity) or nameof(Window.ShadowSize) or
-                nameof(Window.ShadowOffset) or nameof(Window.CloseButtonPlacement) or nameof(Window.ShowCloseButton) or nameof(Window.IsCloseButtonEnabled) => key,
-            nameof(Hyperlink.HoverTextColor) or nameof(Hyperlink.PressedTextColor) or nameof(Hyperlink.VisitedTextColor) or nameof(Hyperlink.Underline) => key,
-            "TextColor" or "DisabledTextColor" or "Padding" or "MinWidth" or "MinHeight" or "Height" or "MinimumThumbExtent" or "TrackThickness" or "ItemHeight" or "TitlebarHeight" or "Spacing" or "TextSpacing" or "HeaderHeight" or "KeywordColor" or "StringColor" or "CommentColor" or "NumberColor" or "Language" or "Kind" or "AutoScale" or "LineThickness" or "IsExpanded" or "Minimum" or "Maximum" or "Step" or "ButtonWidth" or "ThumbWidth" or "DragThreshold" => key,
-            _ => null
-        };
-        if (mapped is null)
-            return;
+        string mapped = NormalizeStylePropertyName(key);
+
         if (ResourceReference.TryParse(text, out string kind, out string name))
         {
             switch (kind)
@@ -855,7 +853,9 @@ public sealed class ControlSkin : IDisposable
                     break;
 
                 default:
-                    throw new InvalidDataException($"Resource reference '{kind}' is not supported for style property '{mapped}'. Use a brush reference in a part state until the property supports brushes.");
+                    // Explicit control converters own application-specific values. Preserve the reference
+                    // verbatim instead of rejecting an otherwise unknown or unused style property.
+                    break;
             }
         }
         else if (_palette.TryGetValue(text, out Color color))
