@@ -2335,7 +2335,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddStrokeRectangle(
                 bounds,
@@ -2373,7 +2373,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddLine(
                 start,
@@ -2413,7 +2413,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddLine(
                 points,
@@ -2450,7 +2450,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddStrokePolygon(
                 points,
@@ -2486,7 +2486,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddStrokePolygon(
                 path,
@@ -2524,7 +2524,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddStrokeEllipse(
                 bounds,
@@ -2568,7 +2568,7 @@ public sealed class ShapeBatch : IDisposable
         ArgumentNullException.ThrowIfNull(pen);
 
         WithPaint(
-            pen.ShapePaint,
+            pen.Paint,
             transform,
             () => AddStrokeEllipse(
                 center,
@@ -2760,7 +2760,7 @@ public sealed class ShapeBatch : IDisposable
     public void AddStrokeRectangle(Bounds2 bounds, Pen pen, CornerType cornerType, float cornerSize, Matrix transform)
     {
         ArgumentNullException.ThrowIfNull(pen);
-        WithPaint(pen.ShapePaint, transform, () => AddStrokeRectangle(bounds, pen.Thickness, cornerType, cornerSize, pen.Join, transform));
+        WithPaint(pen.Paint, transform, () => AddStrokeRectangle(bounds, pen.Thickness, cornerType, cornerSize, pen.Join, transform));
     }
 
     /// <summary>Validates finite transforms before geometry is appended.</summary>
@@ -3283,7 +3283,7 @@ public sealed class ShapeBatch : IDisposable
 
                 _paintCommands[commandIndex] =
                     new PaintCommand(
-                        command.ShapePaint,
+                        command.Paint,
                         command.StartIndex,
                         command.IndexCount + 3);
 
