@@ -145,6 +145,7 @@ public class TabControl : ContainerControl
     {
         Orientation = Orientation.Horizontal,
         Spacing = 4,
+        Padding = new Insets2(1),
         Background = Color.Transparent
     };
 
@@ -467,7 +468,8 @@ public class TabControl : ContainerControl
             header.Content = item.HeaderContent ?? _captions[i];
             header.IsChecked = i == selected;
             header.IsEnabled = item.IsEnabled;
-            header.Height = StretchHeaders && VerticalHeaders ? null : ConfigHeaderHeight;
+            header.Height = StretchHeaders && VerticalHeaders ? null : VerticalHeaders ? ConfigHeaderHeight :
+                MathF.Max(1, ConfigHeaderHeight - _headers.Padding.Vertical);
         }
 
         _selection.EnsureChange(selected);
@@ -480,7 +482,7 @@ public class TabControl : ContainerControl
     {
         _layoutContext = context;
         if (StretchHeaders)
-            _headers.StretchExtent = VerticalHeaders ? available.Height : available.Width;
+            _headers.StretchExtent = MathF.Max(0, VerticalHeaders ? available.Height - _headers.Padding.Vertical : available.Width - _headers.Padding.Horizontal);
         _headerHeight.EnsureChange(ConfigHeaderHeight);
         if (!float.IsFinite(_headerHeight.NewValue) || _headerHeight.NewValue < 1)
             throw new InvalidOperationException("Invalid tab header height.");
@@ -507,7 +509,7 @@ public class TabControl : ContainerControl
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 bounds)
     {
-        if (StretchHeaders && _headers.SetArrangeExtent(VerticalHeaders ? bounds.Height : bounds.Width) && _layoutContext is not null)
+        if (StretchHeaders && _headers.SetArrangeExtent(MathF.Max(0, VerticalHeaders ? bounds.Height - _headers.Padding.Vertical : bounds.Width - _headers.Padding.Horizontal)) && _layoutContext is not null)
             _headers.Measure(_layoutContext, VerticalHeaders ? new Size2(HeaderWidth, bounds.Height) : new Size2(bounds.Width, ConfigHeaderHeight));
         if (VerticalHeaders)
         {

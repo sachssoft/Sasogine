@@ -6,6 +6,7 @@ using Sachssoft.Engine.Controls.Drawing;
 using Sachssoft.Engine.Controls.Input;
 using Sachssoft.Engine.Controls.Layouts;
 using Sachssoft.Engine.Controls.Styling;
+using Sachssoft.Engine.Graphics.Text;
 
 /// <summary>Checks all tab-strip edges, axis-aware navigation, scrolling and style changes.</summary>
 internal static class TabPlacementChecks
@@ -29,6 +30,11 @@ internal static class TabPlacementChecks
         Frame();
         var headers = (StackPanel)tabs.HeaderScrollViewer.Content!;
         Control firstHeader = headers.Children[0];
+        check(firstHeader.Bounds.X >= tabs.HeaderScrollViewer.Bounds.X + 1 &&
+            firstHeader.Bounds.Y >= tabs.HeaderScrollViewer.Bounds.Y + 1 &&
+            firstHeader.Bounds.Bottom <= tabs.HeaderScrollViewer.Bounds.Bottom - 1,
+            "Horizontal tab frames stay inside the header strip outline");
+        CheckCaptionAlignment(check);
         int selections = 0;
         tabs.SelectionChanged += (_, _) => selections++;
         foreach (var placement in new[]
@@ -142,6 +148,36 @@ internal static class TabPlacementChecks
         CheckStretchHeaders(check, layout);
     }
 
+    /// <summary>Checks that generated single-line captions retain the same text origin across different glyph heights.</summary>
+    /// <param name="check">The assertion callback.</param>
+    private static void CheckCaptionAlignment(Action<bool, string> check)
+    {
+        var tabs = new TabControl { HeaderHeight = 38 };
+        tabs.Items.Add(new TabItem { Header = "Overview" });
+        tabs.Items.Add(new TabItem { Header = "Registration" });
+        tabs.Items.Add(new TabItem { Header = "Changelog" });
+        tabs.SelectedIndex = 0;
+        using var workspace = new Workspace(tabs);
+        var frame = new ControlInputFrame(new Size2(600, 300), TimeSpan.Zero);
+
+        foreach (FontRenderingMode mode in new[] { FontRenderingMode.Default, FontRenderingMode.Pixel,
+            FontRenderingMode.Smooth, FontRenderingMode.Precise })
+        {
+            IFont font = BuiltInFonts.GetFont(BuiltInFont.Sans, 16).WithRenderingMode(mode);
+            workspace.FontRenderingMode = mode;
+            workspace.Update(frame, new ControlLayoutContext(font));
+            TabHeaderCaption first = tabs.Items[0].HeaderCaption;
+            float origin = first.Bounds.Y + first.CaptionTextPosition.Y;
+
+            foreach (TabItem item in tabs.Items)
+            {
+                TabHeaderCaption caption = item.HeaderCaption;
+                check(MathF.Abs(caption.Bounds.Y + caption.CaptionTextPosition.Y - origin) < .01f,
+                    "Generated tab captions share a text origin: " + mode);
+            }
+        }
+    }
+
     /// <summary>Checks finite/unbounded constraints, dynamic items, styling and allocation-free stretched headers.</summary>
     /// <param name = "check">The assertion callback.</param>
     /// <param name = "layout">The deterministic font and layout context.</param>
@@ -185,7 +221,7 @@ internal static class TabPlacementChecks
             tabs.TabStripPlacement = placement;
             Frame();
             bool vertical = placement is Placement.Left or Placement.Right;
-            float main = vertical ? headers.Bounds.Height : headers.Bounds.Width;
+            float main = vertical ? headers.Bounds.Height - headers.Padding.Vertical : headers.Bounds.Width - headers.Padding.Horizontal;
             float expected = (main - headers.Spacing * 2) / 3;
             for (int i = 0; i < headers.Children.Count; i++)
             {
@@ -194,7 +230,7 @@ internal static class TabPlacementChecks
             }
 
             Bounds2 last = headers.Children[2].Bounds;
-            check(MathF.Abs((vertical ? last.Bottom - headers.Bounds.Bottom : last.Right - headers.Bounds.Right)) < .01f, placement + " fills the strip through its final header");
+            check(MathF.Abs((vertical ? last.Bottom - headers.Bounds.Bottom + headers.Padding.Bottom : last.Right - headers.Bounds.Right + headers.Padding.Right)) < .01f, placement + " fills the strip through its final header");
             check(!tabs.HeaderScrollViewer.HorizontalScrollBar.IsVisible && !tabs.HeaderScrollViewer.VerticalScrollBar.IsVisible && tabs.SelectedIndex == 1, "Stretching clips long captions without adding scrollbars or changing selection");
             for (int i = 0; i < 100; i++)
                 Frame();
@@ -209,12 +245,12 @@ internal static class TabPlacementChecks
         Frame();
         tabs.Measure(layout, new Size2(float.PositiveInfinity, float.PositiveInfinity));
         tabs.Arrange(new Bounds2(0, 0, 480, 260), true);
-        check(MathF.Abs(headers.Children[0].Bounds.Width - (480 - headers.Spacing * 2) / 3) < .01f, "Finite arrangement stretches headers after unbounded measurement");
+        check(MathF.Abs(headers.Children[0].Bounds.Width - (480 - headers.Padding.Horizontal - headers.Spacing * 2) / 3) < .01f, "Finite arrangement stretches headers after unbounded measurement");
         root.Update(new ControlInputFrame(new Size2(720, 420), TimeSpan.Zero), layout);
-        check(MathF.Abs(headers.Children[0].Bounds.Width - (720 - headers.Spacing * 2) / 3) < .01f, "Resizing recomputes the equal header extent");
+        check(MathF.Abs(headers.Children[0].Bounds.Width - (720 - headers.Padding.Horizontal - headers.Spacing * 2) / 3) < .01f, "Resizing recomputes the equal header extent");
         tabs.Items.Add(new TabItem { Header = "Fourth" });
         Frame();
-        check(headers.Children.Count == 4 && MathF.Abs(headers.Children[0].Bounds.Width - (600 - headers.Spacing * 3) / 4) < .01f, "Adding a page redistributes the existing header buttons");
+        check(headers.Children.Count == 4 && MathF.Abs(headers.Children[0].Bounds.Width - (600 - headers.Padding.Horizontal - headers.Spacing * 3) / 4) < .01f, "Adding a page redistributes the existing header buttons");
         tabs.Items.RemoveAt(3);
         Frame();
         tabs.StretchHeaders = false;
@@ -244,7 +280,7 @@ internal static class TabPlacementChecks
         check(headers.Children.Count == 0 && tabs.SelectedIndex == -1, "An empty stretched strip has no invalid sizes");
         tabs.Items.Add(new TabItem { Header = "Only" });
         Frame();
-        check(headers.Children[0].Bounds.Height == headers.Bounds.Height, "A single side header fills the available height");
+        check(headers.Children[0].Bounds.Height == headers.Bounds.Height - headers.Padding.Vertical, "A single side header fills the available height");
         var probe = new MeasureProbe();
         tabs.Items[0].Content = probe;
         tabs.TabStripPlacement = Placement.Top;
@@ -253,7 +289,7 @@ internal static class TabPlacementChecks
         Frame();
         int measurements = probe.Measurements;
         Frame();
-        check(probe.Measurements == measurements && headers.Children[0].Bounds.Width == tabs.Bounds.Width,
+        check(probe.Measurements == measurements && headers.Children[0].Bounds.Width == tabs.Bounds.Width - headers.Padding.Horizontal,
             "A constrained explicit tab width must retain cached layout after equal header arrangement");
     }
 }

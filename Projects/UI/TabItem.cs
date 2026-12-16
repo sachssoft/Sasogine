@@ -23,7 +23,8 @@ public class TabItem : ContentControl
     {
         StyleId = "TabControl.Header"
     };
-    internal TextBlock HeaderCaption { get; } = new();
+    /// <summary>Gets the generated header caption with consistent single-line text alignment.</summary>
+    internal TabHeaderCaption HeaderCaption { get; } = new();
     /// <summary>
     /// Gets or sets header text.
     /// </summary>
