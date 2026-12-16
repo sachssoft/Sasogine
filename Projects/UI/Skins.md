@@ -35,6 +35,45 @@ Existing skin XML is loaded into core texture regions when its atlas is attached
 
 The existing XML modes map to core regions: Fixed uses Uniform stretch, Stretch fills, Tile repeats both axes, and NineSlice/NineSliceRepeat use SingleNinePatch. Small patch destinations crop fixed borders instead of scaling them. The legacy atlas metadata remains available for headless validation and image source lookup.
 
+## Typed region XML and additional atlases
+
+Existing `Region` entries remain valid. New manifests can declare all seven core types directly. The root's `atlas` attribute is the primary atlas, with the reserved key `default`. Additional atlases use unique keys; each atlas XML declares its own PNG via `imagePath`. All files remain in the skin folder.
+
+```xml
+<UiSkin name="Example" atlas="main.atlas.xml">
+    <Atlases>
+        <Atlas key="decor" file="decor.atlas.xml" />
+    </Atlases>
+    <Regions>
+        <TextureRegion key="icon" frame="close" />
+        <StretchTextureRegion key="logo" frame="logo" stretchMode="Uniform" />
+        <TileTextureRegion key="wood" frame="decor:wood" repeatMode="RepeatXY" />
+        <SingleThreePatchTextureRegion key="bar" frame="bar"
+            orientation="Horizontal" start="8" end="8" repeatMode="RepeatX" />
+        <MultiThreePatchTextureRegion key="rail" orientation="Vertical"
+            start="cap_top" center="decor:rail" end="cap_bottom" repeatMode="RepeatY" />
+        <SingleNinePatchTextureRegion key="button" frame="button"
+            insets="12,12,12,12" repeatMode="None" />
+        <MultiNinePatchTextureRegion key="window"
+            topLeft="tl" top="decor:top" topRight="tr"
+            left="left" right="right"
+            bottomLeft="bl" bottom="decor:bottom" bottomRight="br"
+            repeatMode="RepeatXY" />
+    </Regions>
+    <Styles>
+        <Style key="Button">
+            <Part name="Background">
+                <State name="Normal" region="button" />
+            </Part>
+        </Style>
+    </Styles>
+</UiSkin>
+```
+
+Omit an optional MultiPatch attribute for an empty patch. Nonempty fixed borders must have matching widths or heights. Unqualified frame references resolve in the primary atlas; qualified references use `atlasKey:frame`. Stretch defaults to Fill, Tile repeats both axes by default, and patch regions default to no repetition. ThreePatch requires an orientation.
+
+`ControlSkin.Load` loads and owns all declared textures. For headless validation use `ControlSkin.Read(skinStream, openAtlas)`, where the resolver opens each declared XML filename. The single-atlas stream overload remains available. Attach borrowed textures with `AttachTextures` using atlas keys, including `default`, and write the validated manifest with `ControlSkin.Write(stream)`. The manifest preserves its declared palette, styles, atlas and region definitions; runtime registry overrides and changes to instantiated regions are not written. Atlas XML and PNG files are external resources, not embedded in the saved manifest.
+
 ## Example
 
 `Beginner.09.Controls` accepts `--skin dark|light|modern|futuristic|medieval`. The **Skin** menu on the Controls page switches themes at runtime. All gallery pages use the selected palette.

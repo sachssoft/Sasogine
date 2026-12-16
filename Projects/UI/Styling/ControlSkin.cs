@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Textures;
 using System;
 using System.Collections.Generic;
@@ -18,16 +17,29 @@ public sealed class ControlSkin : IDisposable
 {
     private const string EmbeddedSkinPrefix = "Sachssoft.Sasogine.Controls.Skins.";
 
+    /// <summary>Stores declared atlas metadata by case-sensitive atlas key.</summary>
+    private readonly Dictionary<string, (string FileName, string TextureFileName, int Width, int Height)> _atlases = new(StringComparer.Ordinal);
+
+    /// <summary>Stores graphics-independent factories for the validated region definitions.</summary>
+    private readonly Dictionary<string, Func<IReadOnlyDictionary<string, Texture2D>, ITextureRegion>> _regionFactories = new(StringComparer.Ordinal);
+
     private readonly Dictionary<string, SkinRegion> _regions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Dictionary<string, Dictionary<string, string>>> _parts = new(StringComparer.Ordinal);
     private readonly List<(string Key, string? Base, List<(string Key, string Value)> Values)> _styles = new();
     private readonly Dictionary<string, Color> _palette = new(StringComparer.Ordinal);
-    private readonly int _width, _height;
+    /// <summary>Retains the validated manifest for lossless definition serialization.</summary>
+    private readonly XElement _manifest;
+
+    /// <summary>Tracks the attached atlas textures.</summary>
+    private Dictionary<string, Texture2D> _textures = new(StringComparer.Ordinal);
+
     private bool _ownsTexture, _disposed;
-    private ControlSkin(int width, int height)
+
+    /// <summary>Creates a skin from its validated manifest.</summary>
+    /// <param name="manifest">The skin manifest.</param>
+    private ControlSkin(XElement manifest)
     {
-        _width = width;
-        _height = height;
+        _manifest = new XElement(manifest);
     }
 
     /// <summary>
@@ -47,7 +59,7 @@ public sealed class ControlSkin : IDisposable
     } = new();
 
     /// <summary>
-    /// Gets a validated atlas region.
+    /// Gets validated region metadata. Composite regions have an empty source rectangle.
     /// </summary>
     public SkinRegion this[string key] => _regions[key];
     /// <summary>
@@ -130,21 +142,26 @@ public sealed class ControlSkin : IDisposable
         XElement document;
         using (var stream = open(skinFileName))
             document = ReadRoot(stream);
-        string atlasName = SafeFileName(Required(document, "atlas"));
-        XElement atlas;
-        using (var stream = open(atlasName))
-            atlas = ReadRoot(stream);
-        ControlSkin skin = ReadCore(atlas, document);
-        using var textureStream = open(skin.TextureFileName);
-        Texture2D texture = Texture2D.FromStream(device, textureStream);
+        ControlSkin skin = ReadCore(document, open);
+        var textures = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
+
         try
         {
-            skin.AttachTexture(texture, true);
+            foreach (var atlas in skin._atlases)
+            {
+                using Stream textureStream = open(atlas.Value.TextureFileName);
+                textures.Add(atlas.Key, Texture2D.FromStream(device, textureStream));
+            }
+
+            skin.AttachTextures(textures, true);
             return skin;
         }
         catch
         {
-            texture.Dispose();
+            foreach (Texture2D texture in textures.Values)
+                texture.Dispose();
+
+            skin.Dispose();
             throw;
         }
     }
@@ -165,42 +182,94 @@ public sealed class ControlSkin : IDisposable
     /// <summary>
     /// Reads explicit skin and atlas metadata with DTDs disabled.
     /// </summary>
-    public static ControlSkin Read(Stream skinStream, Stream atlasStream) => ReadCore(ReadRoot(atlasStream), ReadRoot(skinStream));
-    private static ControlSkin ReadCore(XElement atlas, XElement document)
+    public static ControlSkin Read(Stream skinStream, Stream atlasStream)
     {
-        if (atlas.Name != "TextureAtlas" || document.Name != "UiSkin")
-            throw new InvalidDataException("Unexpected skin or atlas root.");
-        int width = Int(atlas, "width"), height = Int(atlas, "height");
-        if (width <= 0 || height <= 0)
-            throw new InvalidDataException("Invalid atlas dimensions.");
-        var skin = new ControlSkin(width, height)
+        XElement document = ReadRoot(skinStream);
+
+        if (document.Element("Atlases")?.HasElements == true)
+            throw new InvalidDataException("Use the atlas resolver overload for skins with additional atlases.");
+
+        return ReadCore(document, ReadRoot(atlasStream), null);
+    }
+
+    /// <summary>Reads a skin and all declared atlas metadata without requiring a graphics device.</summary>
+    /// <param name="skinStream">The caller-owned skin manifest stream.</param>
+    /// <param name="openAtlas">Opens a declared atlas XML filename; each returned stream is disposed after reading.</param>
+    /// <returns>A skin with validated definitions and no attached textures.</returns>
+    public static ControlSkin Read(Stream skinStream, Func<string, Stream> openAtlas)
+    {
+        ArgumentNullException.ThrowIfNull(openAtlas);
+        return ReadCore(ReadRoot(skinStream), openAtlas);
+    }
+
+    /// <summary>Writes the validated skin manifest, including all atlas, region, palette and style definitions.</summary>
+    /// <param name="stream">The caller-owned destination stream.</param>
+    /// <remarks>Runtime overrides in a registry and mutations of instantiated regions are not manifest edits.
+    /// Referenced atlas XML and PNG files remain separate resources.</remarks>
+    public void Write(Stream stream)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(stream);
+        new XDocument(new XElement(_manifest)).Save(stream);
+    }
+
+    /// <summary>Reads the primary atlas before validating the skin and its additional atlases.</summary>
+    /// <param name="document">The skin manifest.</param>
+    /// <param name="openAtlas">Opens an atlas metadata file.</param>
+    /// <returns>The validated, unattached skin.</returns>
+    private static ControlSkin ReadCore(XElement document, Func<string, Stream> openAtlas)
+    {
+        using Stream primary = openAtlas(SafeFileName(Required(document, "atlas")));
+        return ReadCore(document, ReadRoot(primary), openAtlas);
+    }
+
+    /// <summary>Validates the atlas and region metadata, palette, and style references.</summary>
+    /// <param name="document">The skin manifest.</param>
+    /// <param name="atlas">The primary atlas XML.</param>
+    /// <param name="openAtlas">The optional resolver for additional atlas files.</param>
+    /// <returns>The validated, unattached skin.</returns>
+    private static ControlSkin ReadCore(XElement document, XElement atlas, Func<string, Stream>? openAtlas)
+    {
+        if (document.Name != "UiSkin")
+            throw new InvalidDataException("Unexpected skin root.");
+
+        var skin = new ControlSkin(document)
         {
             Name = Required(document, "name"),
-            AtlasFileName = SafeFileName(Required(document, "atlas")),
-            TextureFileName = SafeFileName(Required(atlas, "imagePath"))
+            AtlasFileName = SafeFileName(Required(document, "atlas"))
         };
-        var frames = new Dictionary<string, Rectangle>(StringComparer.Ordinal);
-        foreach (XElement entry in atlas.Elements("sprite"))
+        var frames = new Dictionary<(string Atlas, string Frame), PixelBounds2>();
+        skin.ReadAtlas("default", skin.AtlasFileName, atlas, frames);
+        skin.TextureFileName = skin._atlases["default"].TextureFileName;
+
+        foreach (XElement entry in document.Element("Atlases")?.Elements() ?? Array.Empty<XElement>())
         {
-            Rectangle bounds = new(Int(entry, "x"), Int(entry, "y"), Int(entry, "w"), Int(entry, "h"));
-            if (bounds.X < 0 || bounds.Y < 0 || bounds.Width <= 0 || bounds.Height <= 0 || (long)bounds.X + bounds.Width > width || (long)bounds.Y + bounds.Height > height || (string? )entry.Attribute("r") == "y")
-                throw new InvalidDataException("Invalid or rotated atlas region.");
-            frames.Add(Required(entry, "n"), bounds);
+            if (entry.Name != "Atlas" || openAtlas is null)
+                throw new InvalidDataException("Invalid additional atlas declaration.");
+
+            string key = Required(entry, "key");
+            string fileName = SafeFileName(Required(entry, "file"));
+
+            if (string.IsNullOrWhiteSpace(key) || key.Contains(':') || skin._atlases.ContainsKey(key))
+                throw new InvalidDataException($"Invalid or duplicate atlas key '{key}'.");
+
+            using Stream stream = openAtlas(fileName);
+            skin.ReadAtlas(key, fileName, ReadRoot(stream), frames);
         }
 
         foreach (XElement color in document.Element("Palette")?.Elements("Color") ?? Array.Empty<XElement>())
             skin._palette.Add(Required(color, "name"), ParseColor(Required(color, "value")));
-        foreach (XElement region in document.Element("Regions")?.Elements("Region") ?? Array.Empty<XElement>())
+
+        foreach (XElement region in document.Element("Regions")?.Elements() ?? Array.Empty<XElement>())
         {
-            Rectangle bounds = frames[Required(region, "frame")];
-            string[] slices = Required(region, "slice").Split(',');
-            if (slices.Length != 4)
-                throw new InvalidDataException("Invalid slice definition.");
-            int l = int.Parse(slices[0], CultureInfo.InvariantCulture), t = int.Parse(slices[1], CultureInfo.InvariantCulture), r = int.Parse(slices[2], CultureInfo.InvariantCulture), b = int.Parse(slices[3], CultureInfo.InvariantCulture);
-            string mode = Required(region, "mode");
-            if (l < 0 || t < 0 || r < 0 || b < 0 || (long)l + r >= bounds.Width || (long)t + b >= bounds.Height || mode is not ("Fixed" or "Stretch" or "Tile" or "NineSlice" or "NineSliceRepeat"))
-                throw new InvalidDataException("Invalid region scaling.");
-            skin._regions.Add(Required(region, "key"), new SkinRegion(bounds, mode, new PixelInsets2(l, t, r, b)));
+            string key = Required(region, "key");
+
+            if (string.IsNullOrWhiteSpace(key))
+                throw new InvalidDataException("A region key must not be empty.");
+
+            var definition = SkinRegionSerializer.Read(region, frames);
+            skin._regions.Add(key, definition.Metadata);
+            skin._regionFactories.Add(key, definition.Create);
         }
 
         foreach (XElement style in document.Element("Styles")?.Elements("Style") ?? Array.Empty<XElement>())
@@ -236,38 +305,99 @@ public sealed class ControlSkin : IDisposable
         return skin;
     }
 
-    /// <summary>
-    /// Attaches a matching atlas. A borrowed texture remains owned by the caller.
-    /// </summary>
+    /// <summary>Validates an atlas and adds its unrotated frames to the shared lookup.</summary>
+    /// <param name="key">The atlas key.</param>
+    /// <param name="fileName">The atlas XML filename.</param>
+    /// <param name="atlas">The atlas metadata.</param>
+    /// <param name="frames">The destination frame lookup.</param>
+    private void ReadAtlas(string key, string fileName, XElement atlas,
+        Dictionary<(string Atlas, string Frame), PixelBounds2> frames)
+    {
+        if (atlas.Name != "TextureAtlas")
+            throw new InvalidDataException("Unexpected atlas root.");
+
+        int width = Int(atlas, "width");
+        int height = Int(atlas, "height");
+
+        if (width <= 0 || height <= 0)
+            throw new InvalidDataException("Invalid atlas dimensions.");
+
+        _atlases.Add(key, (fileName, SafeFileName(Required(atlas, "imagePath")), width, height));
+
+        foreach (XElement entry in atlas.Elements("sprite"))
+        {
+            int x = Int(entry, "x");
+            int y = Int(entry, "y");
+            int w = Int(entry, "w");
+            int h = Int(entry, "h");
+
+            if (x < 0 || y < 0 || w <= 0 || h <= 0 ||
+                (long)x + w > width || (long)y + h > height || (string?)entry.Attribute("r") == "y")
+                throw new InvalidDataException("Invalid or rotated atlas region.");
+
+            string frame = Required(entry, "n");
+
+            if (string.IsNullOrWhiteSpace(frame))
+                throw new InvalidDataException("An atlas frame must have a name.");
+
+            frames.Add((key, frame), new PixelBounds2(x, y, w, h));
+        }
+    }
+
+    /// <summary>Attaches the primary texture to a skin that declares only one atlas.</summary>
+    /// <param name="texture">The matching atlas texture.</param>
+    /// <param name="ownsTexture">Whether the skin owns and disposes the texture.</param>
     public void AttachTexture(Texture2D texture, bool ownsTexture = false)
     {
-        ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(texture);
-        if (texture.Width != _width || texture.Height != _height)
-            throw new ArgumentException("Texture dimensions do not match the atlas.", nameof(texture));
-        var regions = new TextureRegionRegistry();
 
-        foreach (var entry in _regions)
+        if (_atlases.Count != 1)
+            throw new InvalidOperationException("Use AttachTextures for skins with additional atlases.");
+
+        AttachTextures(new Dictionary<string, Texture2D>(StringComparer.Ordinal) { ["default"] = texture }, ownsTexture);
+    }
+
+    /// <summary>Attaches all declared atlas textures and instantiates the validated core texture regions.</summary>
+    /// <param name="textures">The textures keyed by atlas name, including the primary key default.</param>
+    /// <param name="ownsTextures">Whether the skin owns the supplied textures; borrowed textures remain caller-owned.</param>
+    /// <remarks>All inputs and region factories are validated before replacing an existing texture set.</remarks>
+    public void AttachTextures(IReadOnlyDictionary<string, Texture2D> textures, bool ownsTextures = false)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(textures);
+        var attached = new Dictionary<string, Texture2D>(StringComparer.Ordinal);
+
+        if (textures.Count != _atlases.Count)
+            throw new ArgumentException("Supply exactly the declared atlas textures.", nameof(textures));
+
+        foreach (var entry in _atlases)
         {
-            SkinRegion definition = entry.Value;
-            PixelBounds2 source = definition.Source;
-            ITextureRegion region = definition.Mode switch
-            {
-                "Fixed" => new StretchTextureRegion(texture, source, StretchMode.Uniform),
-                "Stretch" => new TextureRegion(texture, source),
-                "Tile" => new TileTextureRegion(texture, source),
-                "NineSlice" => new SingleNinePatchTextureRegion(texture, source, definition.Slice),
-                "NineSliceRepeat" => new SingleNinePatchTextureRegion(texture, source, definition.Slice, RepeatMode.RepeatXY),
-                _ => throw new InvalidDataException("Unknown skin region mode.")
-            };
-            regions.Register(entry.Key, region);
+            if (!textures.TryGetValue(entry.Key, out Texture2D? texture) || texture is null ||
+                texture.IsDisposed || texture.Width != entry.Value.Width || texture.Height != entry.Value.Height)
+                throw new ArgumentException($"Missing or incompatible atlas texture '{entry.Key}'.", nameof(textures));
+
+            attached.Add(entry.Key, texture);
         }
 
-        if (_ownsTexture && !ReferenceEquals(Texture, texture))
-            Texture?.Dispose();
+        var regions = new TextureRegionRegistry();
 
-        Texture = texture;
-        _ownsTexture = ownsTexture;
+        foreach (var entry in _regionFactories)
+            regions.Register(entry.Key, entry.Value(attached));
+
+        if (_ownsTexture)
+        {
+            var retained = new HashSet<Texture2D>(attached.Values);
+
+            foreach (Texture2D previous in new HashSet<Texture2D>(_textures.Values))
+            {
+                if (!retained.Contains(previous))
+                    previous.Dispose();
+            }
+        }
+
+        _textures = attached;
+        Texture = attached["default"];
+        _ownsTexture = ownsTextures;
         TextureRegions.ReplaceLocal(regions);
     }
 
@@ -428,6 +558,7 @@ public sealed class ControlSkin : IDisposable
             "RepeatDelay" or "RepeatInterval" or nameof(Control.Width) => key,
             nameof(TextBox.TextHorizontalAlignment) or nameof(TextBox.TextVerticalAlignment) => key,
             nameof(Control.FontRenderingMode) => key,
+            nameof(Image.Region) or nameof(Image.Stretch) or nameof(Image.Tint) or nameof(Image.AlphaMode) => key,
             nameof(ContentControl.ContentHorizontalAlignment) or nameof(ContentControl.ContentVerticalAlignment) => key,
             nameof(Window.ShowTitlebar) or nameof(Window.TitleHorizontalAlignment) or nameof(Window.TitleVerticalAlignment) or nameof(Window.TitlePadding) or
                 nameof(Window.TitlebarBackground) or nameof(Window.TitlebarTextColor) or nameof(Window.TitlebarFontSize) or nameof(Window.CloseButtonWidth) or
@@ -501,7 +632,12 @@ public sealed class ControlSkin : IDisposable
         if (_disposed)
             return;
         if (_ownsTexture)
-            Texture?.Dispose();
+        {
+            foreach (Texture2D texture in new HashSet<Texture2D>(_textures.Values))
+                texture.Dispose();
+        }
+
+        _textures.Clear();
         TextureRegions.Clear();
         Texture = null;
         _disposed = true;
