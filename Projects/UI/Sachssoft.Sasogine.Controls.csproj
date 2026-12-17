@@ -10,7 +10,6 @@
 		<CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)generated/$(Configuration)/$(TargetFramework)</CompilerGeneratedFilesOutputPath>
 		<ControlMetadataOutputPath>$(CompilerGeneratedFilesOutputPath)/Sachssoft.Sasogine.Analyzers/Sachssoft.Sasogine.Analyzers.ControlMetadataGenerator</ControlMetadataOutputPath>
 		<ControlMetadataViewPath>$(MSBuildProjectDirectory)/Generated</ControlMetadataViewPath>
-		<DefaultItemExcludes>$(DefaultItemExcludes);Generated/**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -20,7 +19,8 @@
 
 	<ItemGroup>
 		<PackageReference Remove="Sachssoft.Sasogine.DesktopGL" />
-		<Compile Remove="Validation\**\*.cs" />
+		<Compile Remove="Validation\**\*.cs;Generated/**/*.cs" />
+		<None Remove="Generated/**/*.cs" />
 		<CompilerVisibleProperty Include="MSBuildProjectDirectory" />
 		<CompilerVisibleProperty Include="ControlMetadataNamespace" />
 		<None Include="$(ControlMetadataViewPath)/**/*.properties.g.cs">
@@ -34,25 +34,15 @@
 		</None>
 	</ItemGroup>
 
-	<!-- Mirror only this generator's compiler output for the project explorer. -->
+	<!-- Refresh only this generator's explorer copies, without deleting files opened by the IDE. -->
 	<Target Name="RefreshControlMetadataView" AfterTargets="CoreCompile"
 	        Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(ControlMetadataOutputPath)/ControlMetadataRegistration.g.cs')">
 		<ItemGroup>
 			<GeneratedControlMetadata Include="$(ControlMetadataOutputPath)/**/*.properties.g.cs;$(ControlMetadataOutputPath)/ControlMetadataRegistration.g.cs" />
-			<ObsoleteControlMetadata Include="$(ControlMetadataViewPath)/**/*.properties.g.cs;$(ControlMetadataViewPath)/ControlMetadataRegistration.g.cs" />
-			<ObsoleteControlMetadata Remove="@(GeneratedControlMetadata->'$(ControlMetadataViewPath)/%(RecursiveDir)%(Filename)%(Extension)')" />
 		</ItemGroup>
 		<Copy SourceFiles="@(GeneratedControlMetadata)"
 		      DestinationFiles="@(GeneratedControlMetadata->'$(ControlMetadataViewPath)/%(RecursiveDir)%(Filename)%(Extension)')"
-		      SkipUnchangedFiles="true" Retries="3" RetryDelayMilliseconds="100" />
-		<Delete Files="@(ObsoleteControlMetadata)" />
-	</Target>
-
-	<Target Name="CleanControlMetadataView" AfterTargets="Clean">
-		<ItemGroup>
-			<GeneratedControlMetadataView Include="$(ControlMetadataViewPath)/**/*.properties.g.cs;$(ControlMetadataViewPath)/ControlMetadataRegistration.g.cs" />
-		</ItemGroup>
-		<Delete Files="@(GeneratedControlMetadataView)" />
+		      SkipUnchangedFiles="true" OverwriteReadOnlyFiles="true" Retries="3" RetryDelayMilliseconds="100" />
 	</Target>
 
 </Project>

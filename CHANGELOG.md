@@ -86,7 +86,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Added fallback message box icons when skin resources are unavailable.
 * [Bug] Fixed ComboBox and DatePicker popup placement, owner lifetime and read-only date editing.
 * [Bug] Fixed list keyboard activation, ComboBox dropdown shortcuts and Tab navigation.
-* [Bug] Automatically exposed generated control metadata beneath its source files in the project explorer.
+* [Bug] Exposed generated control metadata in the project explorer without deleting files during builds.
 
 
 ### Platforms
