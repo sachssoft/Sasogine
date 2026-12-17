@@ -66,15 +66,15 @@ internal static class WindowLayoutChecks
             SizeToContent = SizeToContent.Height,
             CloseButtonPlacement = CloseButtonPlacement.Left,
             ShowCloseButton = true,
-            IsCloseButtonEnabled = false
+            CanClose = false
         };
         workspace.Registry.Styles.Register("Test.Window", style);
         window.StyleId = "Test.Window";
         window.ResetStyleProperty(nameof(Window.SizeToContent));
         window.ResetStyleProperty(nameof(Window.ShowCloseButton));
         Frame();
-        check(window.SizeToContent == SizeToContent.Height && window.Bounds.Height == 136 && !window.IsCloseButtonEnabled, "New window settings support central styles");
-        check(window.CloseButtonBounds.X == window.Bounds.X && window.CloseButtonBounds.Width == 32, "Left close-button hit bounds match the title bar");
+        check(window.SizeToContent == SizeToContent.Height && window.Bounds.Height == 136 && !window.CanClose, "New window settings support central styles");
+        check(window.CloseButtonBounds.X == window.Bounds.X && window.CloseButtonBounds.Width == 32, "Disabled left close button remains visible and reserves its hit area");
         Vector2 at = new(window.CloseButtonBounds.X + 16, window.CloseButtonBounds.Y + 18);
         Vector2 old = new(window.Bounds.X, window.Bounds.Y);
         workspace.Update(new ControlInputFrame(idle.Size, TimeSpan.Zero, new[] { new ControlInputEvent(ControlInputEventType.PointerDown, at), new ControlInputEvent(ControlInputEventType.PointerMove, at + new Vector2(30, 20)), new ControlInputEvent(ControlInputEventType.PointerUp, at + new Vector2(30, 20)) }), layout);
@@ -83,7 +83,11 @@ internal static class WindowLayoutChecks
         Frame();
         check(window.CloseButtonBounds.Width == 0 && workspace.OverlayCount == 1, "Hiding close removes its hit target without closing the window");
         window.ShowCloseButton = true;
-        window.IsCloseButtonEnabled = true;
+        window.CanClose = true;
+        window.ResetStyleProperty(nameof(Window.CanClose));
+        Frame();
+        check(!window.CanClose && window.CloseButtonBounds.Width > 0, "Resetting CanClose restores the styled disabled state without hiding the button");
+        window.CanClose = true;
         window.CloseButtonPlacement = CloseButtonPlacement.Right;
         Frame();
         check(window.CloseButtonBounds.Right == window.Bounds.Right, "Right close-button hit bounds match the title bar");
@@ -149,8 +153,10 @@ internal static class WindowLayoutChecks
         workspace.ShowWindow(wrapped);
         workspace.Update(new ControlInputFrame(new Size2(200, 180), TimeSpan.Zero), layout);
         check(wrapped.Bounds.Width == 200 && wrapped.Bounds.Height <= 180 && wrapped.ContentPresenter!.DesiredSize.Height > 16, "Large natural content reflows within the workspace width");
+        wrapped.CanClose = false;
         wrapped.Close();
         Frame();
+        check(workspace.OverlayCount == 0, "Programmatic closing remains available with CanClose disabled");
         var dialog = new Dialog
         {
             SizeToContent = SizeToContent.WidthAndHeight,

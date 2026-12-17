@@ -42,7 +42,7 @@ public sealed partial class MessageBox
     }
 
     /// <summary>
-    /// Gets or sets the semantic icon displayed alongside the message.
+    /// Gets or sets the semantic icon displayed alongside the message. The skin supplies its appearance when available; otherwise a procedural icon is drawn.
     /// </summary>
     public MessageBoxIcon Icon
     {

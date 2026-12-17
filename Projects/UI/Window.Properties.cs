@@ -17,7 +17,7 @@ public partial class Window
     private bool AutoHeight => SizeToContent is WindowSizing.Height or WindowSizing.WidthAndHeight;
 
     /// <summary>Gets whether the title bar displays a close button.</summary>
-    private bool HasCloseButton => ShowCloseButton && CanClose && VisibleTitlebarHeight > 0;
+    private bool HasCloseButton => ShowCloseButton && VisibleTitlebarHeight > 0;
 
     /// <summary>Gets the actual title-bar height, excluding a hidden title bar.</summary>
     private float VisibleTitlebarHeight => ShowTitlebar ? TitlebarHeight : 0f;
@@ -63,7 +63,7 @@ public partial class Window
         }
     }
 
-    /// <summary>Gets or sets whether to display the close button. CanClose must also be true; hiding the button does not block programmatic closing.</summary>
+    /// <summary>Gets or sets whether to display the close button independently of its enabled state.</summary>
     [StyleProperty(Category = "Appearance")]
     public bool ShowCloseButton
     {
@@ -73,19 +73,6 @@ public partial class Window
             VerifyTreeMutation();
             if (_styleShowCloseButton.SetLocal(value))
                 NotifyPropertyChanged(ShowCloseButtonArgs);
-        }
-    }
-
-    /// <summary>Gets or sets whether the visible close button accepts pointer input. False keeps a disabled button visible and does not block programmatic closing.</summary>
-    [StyleProperty(Category = "Interaction")]
-    public bool IsCloseButtonEnabled
-    {
-        get => _styleIsCloseButtonEnabled.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleIsCloseButtonEnabled.SetLocal(value))
-                NotifyPropertyChanged(IsCloseButtonEnabledArgs);
         }
     }
 
@@ -450,7 +437,7 @@ public partial class Window
     }
 
     /// <summary>
-    /// Gets or sets whether closing through the title-bar button is allowed. Programmatic closing is unaffected.
+    /// Gets or sets whether the visible title-bar close button accepts pointer input. False displays the button disabled; programmatic closing and dialog Escape handling are unaffected.
     /// </summary>
     [StyleProperty(Category = "Interaction")]
     public bool CanClose

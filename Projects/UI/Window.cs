@@ -44,9 +44,6 @@ public partial class Window : ContentControl
     /// <summary>Caches the CloseButtonWidth notification.</summary>
     private static readonly PropertyChangedEventArgs CloseButtonWidthChangedArgs = new(nameof(CloseButtonWidth));
 
-    /// <summary>Identifies changes to IsCloseButtonEnabled.</summary>
-    private static readonly PropertyChangedEventArgs IsCloseButtonEnabledArgs = new(nameof(IsCloseButtonEnabled));
-
     /// <summary>Identifies changes to Position.</summary>
     private static readonly PropertyChangedEventArgs PositionChangedArgs = new(nameof(Position));
 
@@ -148,9 +145,6 @@ public partial class Window : ContentControl
 
     /// <summary>Stores the styled or locally assigned can resize.</summary>
     private StyleProperty<bool> _styleCanResize = new(true);
-
-    /// <summary>Stores the styled or locally assigned is close button enabled.</summary>
-    private StyleProperty<bool> _styleIsCloseButtonEnabled = new(true);
 
     /// <summary>Stores the styled or locally assigned show close button.</summary>
     private StyleProperty<bool> _styleShowCloseButton = new(true);
@@ -315,7 +309,7 @@ public partial class Window : ContentControl
         {
             if (HasCloseButton && CloseButtonBounds.Width > 0 && CloseButtonBounds.Height > 0 && Contains(CloseButtonBounds, p.X, p.Y))
             {
-                if (IsCloseButtonEnabled)
+                if (CanClose)
                     Close();
                 args.Handled = true;
                 return;
@@ -404,7 +398,7 @@ public partial class Window : ContentControl
                 var close = new Bounds2(hit.X - Bounds.X, hit.Y - Bounds.Y, hit.Width, hit.Height);
                 float size = float.Min(CloseButtonIconSize, float.Min(close.Width, close.Height));
                 var glyph = new Bounds2(close.X + (close.Width - size) * .5f, close.Y + (close.Height - size) * .5f, size, size);
-                bool enabled = IsCloseButtonEnabled && IsAvailable();
+                bool enabled = CanClose && IsAvailable();
                 bool hover = enabled && Workspace is not null && Contains(hit, Workspace.PointerPosition.X, Workspace.PointerPosition.Y);
                 string state = !enabled ? "Disabled" : hover ? "Hover" : "Normal";
                 if (CloseButtonStyle.Length == 0 || !context.DrawSkinStylePart(CloseButtonStyle, "CloseButton", close, state))
@@ -516,10 +510,6 @@ public partial class Window : ContentControl
                     if (_styleShowCloseButton.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(ShowCloseButtonArgs);
                     break;
-                case nameof(IsCloseButtonEnabled):
-                    if (_styleIsCloseButtonEnabled.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
-                        NotifyPropertyChanged(IsCloseButtonEnabledArgs);
-                    break;
                 case nameof(Title):
                     if (_styleTitle.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(TitleChangedArgs);
@@ -573,7 +563,6 @@ public partial class Window : ContentControl
             nameof(SizeToContent) => _styleSizeToContent.HasLocalValue,
             nameof(CloseButtonPlacement) => _styleCloseButtonPlacement.HasLocalValue,
             nameof(ShowCloseButton) => _styleShowCloseButton.HasLocalValue,
-            nameof(IsCloseButtonEnabled) => _styleIsCloseButtonEnabled.HasLocalValue,
             nameof(Title) => _styleTitle.HasLocalValue,
             nameof(Position) => _stylePosition.HasLocalValue,
             nameof(CanResize) => _styleCanResize.HasLocalValue,
@@ -668,10 +657,6 @@ public partial class Window : ContentControl
                 if (_styleShowCloseButton.ClearLocal())
                     NotifyPropertyChanged(ShowCloseButtonArgs);
                 return;
-            case nameof(IsCloseButtonEnabled):
-                if (_styleIsCloseButtonEnabled.ClearLocal())
-                    NotifyPropertyChanged(IsCloseButtonEnabledArgs);
-                return;
             case nameof(Title):
                 if (_styleTitle.ClearLocal())
                     NotifyPropertyChanged(TitleChangedArgs);
@@ -763,8 +748,6 @@ public partial class Window : ContentControl
             NotifyPropertyChanged(CloseButtonPlacementArgs);
         if (_styleShowCloseButton.BeginStyle(true))
             NotifyPropertyChanged(ShowCloseButtonArgs);
-        if (_styleIsCloseButtonEnabled.BeginStyle(true))
-            NotifyPropertyChanged(IsCloseButtonEnabledArgs);
         if (_styleTitle.BeginStyle(string.Empty))
             NotifyPropertyChanged(TitleChangedArgs);
         if (_stylePosition.BeginStyle(null))
@@ -840,8 +823,6 @@ public partial class Window : ContentControl
             NotifyPropertyChanged(CloseButtonPlacementArgs);
         if (_styleShowCloseButton.CommitStyle())
             NotifyPropertyChanged(ShowCloseButtonArgs);
-        if (_styleIsCloseButtonEnabled.CommitStyle())
-            NotifyPropertyChanged(IsCloseButtonEnabledArgs);
         if (_styleTitle.CommitStyle())
             NotifyPropertyChanged(TitleChangedArgs);
         if (_stylePosition.CommitStyle())

@@ -21,6 +21,8 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Change] **Controls**: Window.CanClose now disables the visible close button independently of ShowCloseButton; removed the redundant IsCloseButtonEnabled property and style key.
+* [Bug] **Controls**: MessageBox draws a semantic fallback icon when its skin part and named texture region are unavailable.
 * [Improve] **Controls**: Separated all window and dialog properties into nested project files and completed window and color-picker style metadata.
 * [Change] **Controls**: Made HeaderContentControl abstract and shared it between GroupBox and TabItem. TabItem.Header is replaced by HeaderContent; header sizing belongs to the layout host.
 * [Feature] **Controls**: Exposed the tree view indentation per node level as the public style-backed `Indent` property.

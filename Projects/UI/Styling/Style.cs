@@ -197,17 +197,11 @@ public sealed class Style
         get => _values.TryGetValue("CloseButtonPlacement", out string? text) ? ShorthandConverters.Convert<CloseButtonPlacement>("CloseButtonPlacement", text) : Sachssoft.Engine.Controls.CloseButtonPlacement.Right;
         set => this["CloseButtonPlacement"] = ShorthandConverters.Format("CloseButtonPlacement", value);
     }
-    /// <summary>Gets or sets whether to display the close button. CanClose must also be true; hiding the button does not block programmatic closing.</summary>
+    /// <summary>Gets or sets whether to display the close button independently of its enabled state.</summary>
     public bool ShowCloseButton
     {
         get => _values.TryGetValue("ShowCloseButton", out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
         set => this["ShowCloseButton"] = ShorthandConverters.Format("Boolean", value);
-    }
-    /// <summary>Gets or sets whether the visible close button accepts pointer input. False keeps a disabled button visible and does not block programmatic closing.</summary>
-    public bool IsCloseButtonEnabled
-    {
-        get => _values.TryGetValue("IsCloseButtonEnabled", out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
-        set => this["IsCloseButtonEnabled"] = ShorthandConverters.Format("Boolean", value);
     }
 
     /// <summary>Gets or sets the header-strip edge; the default is Top.</summary>
@@ -1004,7 +998,7 @@ public sealed class Style
         set => this["CanMove"] = ShorthandConverters.Format("Boolean", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value CanClose.
+    /// Gets or sets whether a visible window close button accepts pointer input.
     /// </summary>
     public  bool CanClose
     {
