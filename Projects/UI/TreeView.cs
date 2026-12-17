@@ -233,7 +233,7 @@ public partial class TreeView : ContainerControl
         _dataItems?.Synchronize(ConfigItems, CreateDataItem);
         _height.EnsureChange(ConfigItemHeight);
         _indent.EnsureChange(ConfigIndent);
-        if (!float.IsFinite(RowHeight) || RowHeight <= 0 || !float.IsFinite(Indent) || Indent < 0)
+        if (!float.IsFinite(RowHeight) || RowHeight <= 0 || !float.IsFinite(EffectiveIndent) || EffectiveIndent < 0)
             throw new InvalidOperationException("Invalid tree row size.");
         if (_treeDirty)
         {
@@ -300,7 +300,7 @@ public partial class TreeView : ContainerControl
         _font = GetFont(context);
         _extent = 0;
         foreach (var row in _rows)
-            _extent = MathF.Max(_extent, row.Depth * Indent + 28 + (row.Item.Icon is null ? 0 : 24) + _font.Measure(row.Item.Text).Width);
+            _extent = MathF.Max(_extent, row.Depth * EffectiveIndent + 28 + (row.Item.Icon is null ? 0 : 24) + _font.Measure(row.Item.Text).Width);
         HorizontalScrollBar.Measure(context, available);
         VerticalScrollBar.Measure(context, available);
         return new Size2(MathF.Min(available.Width, MathF.Max(160, _extent)), MathF.Min(available.Height, MathF.Max(RowHeight, Math.Min(8, _rows.Count) * RowHeight)));
@@ -383,7 +383,7 @@ public partial class TreeView : ContainerControl
         for (int index = first; index < first + count; index++)
         {
             var row = _rows[index];
-            float x = _viewport.X + row.Depth * Indent + 24 + (row.Item.Icon is null ? 0 : 24) - HorizontalScrollBar.Value;
+            float x = _viewport.X + row.Depth * EffectiveIndent + 24 + (row.Item.Icon is null ? 0 : 24) - HorizontalScrollBar.Value;
             var bounds = new Bounds2(x, _viewport.Y + index * height - offset, MathF.Max(0, _viewport.Right - x), height);
             pool.Arrange(index, row.Item.Value ?? row.Item, bounds, layout, ReferenceEquals(row.Item, SelectedItem));
         }
@@ -421,7 +421,7 @@ public partial class TreeView : ContainerControl
             if (index >= 0 && index < _rows.Count && _rows[index].IsEnabled)
             {
                 var row = _rows[index];
-                float x = e.Position.X - _viewport.X + HorizontalScrollBar.Value - row.Depth * Indent;
+                float x = e.Position.X - _viewport.X + HorizontalScrollBar.Value - row.Depth * EffectiveIndent;
                 if (x < 22 && row.Item.Items.Count > 0)
                     SetExpanded(row.Item, !row.Item.IsExpanded);
                 else
@@ -511,7 +511,7 @@ public partial class TreeView : ContainerControl
                 }
 
                 Color color = IsAvailable() && row.IsEnabled ? ConfigTextColor : ConfigDisabledTextColor;
-                float x = clip.X + row.Depth * Indent - HorizontalScrollBar.Value;
+                float x = clip.X + row.Depth * EffectiveIndent - HorizontalScrollBar.Value;
                 if (row.Item.Items.Count > 0)
                 {
                     Vector2 center = new(x + 10, y + RowHeight / 2);

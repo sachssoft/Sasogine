@@ -104,7 +104,7 @@ public partial class TreeView
     private float RowHeight => _height.NewValue;
 
     /// <summary>Gets the indentation committed during preparation.</summary>
-    private float Indent => _indent.NewValue;
+    private float EffectiveIndent => _indent.NewValue;
 
     /// <summary>Gets or sets the resolved scroll bar thickness through its style storage.</summary>
     internal float ConfigScrollBarThickness
@@ -199,6 +199,17 @@ public partial class TreeView
             if (_styleIndent.SetLocal(value))
                 NotifyPropertyChanged(IndentChangedArgs);
         }
+    }
+
+    /// <summary>
+    /// Gets or sets the nonnegative indentation per tree level in logical UI units.
+    /// Defaults to 20; a local assignment overrides the style.
+    /// </summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
+    public float Indent
+    {
+        get => ConfigIndent;
+        set => ConfigIndent = value;
     }
 
     /// <summary>Gets the lazily initialized collection owned by this control.</summary>

@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Feature] **Controls**: Exposed the tree view indentation per node level as the public style-backed `Indent` property.
 * [Feature] **Controls**: Added optional `StylePropertyAttribute` metadata and compile-time style property registration for editor tools.
 * [Feature] **Controls**: Added typed skin resource references and migrated the five built-in skins and their generator.
 * [Feature] **Controls**: Enabled named brushes as skin style part states alongside texture region references.
