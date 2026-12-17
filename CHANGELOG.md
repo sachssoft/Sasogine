@@ -325,7 +325,7 @@ All notable changes to this project will be documented in this file.
 * [Change] Refactored rendering components into the common rendering namespace and removed the obsolete definition-based component architecture.
 * [Change] Removed the definition-based `ResourceComponentBase<TDefinition>`.
 * [Change] Updated `ResourceComponentBase` to inherit from `ComponentBase`.
-* [Change] **Application**: Reworked application initialization with customizable activator creation and renamed application assets to integrated assets.
+* [Change] Reworked application initialization with customizable activator creation and renamed application assets to integrated assets.
 * [Change] Extended game registries and activators with registry key support and definition creation.
 * [Change] Reorganized and simplified engine namespaces by removing the `Common` namespace and relocating its APIs to their appropriate namespaces.
 * [Change] Refactored asset and entity collections to use shared context-based lifecycle management.
