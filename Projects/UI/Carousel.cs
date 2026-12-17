@@ -2,7 +2,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls.Input;
-using Sachssoft.Engine.Controls.Layouts;
 using Sachssoft.Engine.Controls.Styling;
 using Sachssoft.Engine.Input;
 using System;
@@ -87,12 +86,11 @@ public partial class Carousel : ContainerControl
     /// <summary>Maps retained page instances to their private ownership and animation hosts.</summary>
     private readonly Dictionary<Control, CarouselPageHost> _hosts = new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>Retains the existing clickable page indicator buttons.</summary>
-    private readonly List<ToggleButton> _indicators = new();
-
-    /// <summary>Arranges page indicators independently of the page viewport.</summary>
-    private readonly StackPanel _indicatorPanel = new()
+    /// <summary>Retains the reusable page indicator outside the page viewport.</summary>
+    private readonly PageIndicator _pageIndicator = new()
     {
+        DotStyleId = "Carousel.Indicator",
+        NavigateWithKeyboard = false,
         Orientation = Orientation.Horizontal,
         ZIndex = 2
     };
@@ -196,9 +194,15 @@ public partial class Carousel : ContainerControl
         Items = new CarouselItemCollection(this);
         base.Add(_previous);
         base.Add(_next);
-        base.Add(_indicatorPanel);
+        base.Add(_pageIndicator);
         _previous.Clicked += (_, _) => Previous();
         _next.Clicked += (_, _) => Next();
+        _pageIndicator.SelectionChanged += (_, _) =>
+        {
+            int index = _pageIndicator.SelectedIndex;
+            if (index >= -1 && index < Items.Count && index != SelectedIndex)
+                GoTo(index);
+        };
     }
 
     /// <summary>Schedules synchronization of a source that does not notify collection changes.</summary>
@@ -459,36 +463,10 @@ public partial class Carousel : ContainerControl
         _previous.Content = Orientation == Orientation.Horizontal ? "‹" : "↑";
         _next.Content = Orientation == Orientation.Horizontal ? "›" : "↓";
         _previous.Width = _previous.Height = _next.Width = _next.Height = NavigationButtonSize;
-        _indicatorPanel.IsVisible = ShowIndicators && Items.Count > 1;
-        if (!_indicatorPanel.IsVisible)
-            return;
-
-        while (_indicators.Count > Items.Count)
-        {
-            int last = _indicators.Count - 1;
-            _indicatorPanel.Remove(_indicators[last]);
-            _indicators.RemoveAt(last);
-        }
-
-        while (_indicators.Count < Items.Count)
-        {
-            int index = _indicators.Count;
-            var button = new CarouselIndicatorButton
-            {
-                StyleId = "Carousel.Indicator"
-            };
-            button.Clicked += (_, _) => GoTo(index);
-            _indicators.Add(button);
-            _indicatorPanel.Add(button);
-        }
-
-        for (int i = 0; i < _indicators.Count; i++)
-        {
-            _indicators[i].IsChecked = i == _selectedIndex;
-            _indicators[i].Width = _indicators[i].Height = IndicatorSize;
-        }
-
-        _indicatorPanel.Spacing = IndicatorSpacing;
+        _pageIndicator.IsVisible = ShowIndicators && Items.Count > 1;
+        _pageIndicator.SetPages(Items.Count, _selectedIndex);
+        _pageIndicator.IndicatorSize = IndicatorSize;
+        _pageIndicator.IndicatorSpacing = IndicatorSpacing;
     }
 
     /// <inheritdoc/>
@@ -496,9 +474,9 @@ public partial class Carousel : ContainerControl
     {
         _previous.Measure(context, available);
         _next.Measure(context, available);
-        _indicatorPanel.Measure(context, available);
+        _pageIndicator.Measure(context, available);
         float arrows = _previous.IsVisible ? 2 * (NavigationButtonSize + Spacing) : 0;
-        float indicators = _indicatorPanel.IsVisible ? _indicatorPanel.DesiredSize.Height + Spacing : 0;
+        float indicators = _pageIndicator.IsVisible ? _pageIndicator.DesiredSize.Height + Spacing : 0;
         Size2 pageSpace = new(MathF.Max(0, available.Width - (Horizontal ? arrows : 0)), MathF.Max(0, available.Height - indicators - (Horizontal ? 0 : arrows)));
         Size2 size = Size2.Zero;
         if (_incoming is not null)
@@ -514,16 +492,16 @@ public partial class Carousel : ContainerControl
         }
 
         _pagesMeasured = true;
-        return new Size2(MathF.Max(size.Width + (Horizontal ? arrows : 0), _indicatorPanel.IsVisible ? _indicatorPanel.DesiredSize.Width : 0), size.Height + indicators + (Horizontal ? 0 : arrows));
+        return new Size2(MathF.Max(size.Width + (Horizontal ? arrows : 0), _pageIndicator.IsVisible ? _pageIndicator.DesiredSize.Width : 0), size.Height + indicators + (Horizontal ? 0 : arrows));
     }
 
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 bounds)
     {
-        float strip = _indicatorPanel.IsVisible ? MathF.Min(bounds.Height, _indicatorPanel.DesiredSize.Height) : 0;
+        float strip = _pageIndicator.IsVisible ? MathF.Min(bounds.Height, _pageIndicator.DesiredSize.Height) : 0;
         float gap = strip > 0 ? MathF.Min(Spacing, MathF.Max(0, bounds.Height - strip)) : 0;
         Bounds2 pageArea = new(bounds.X, bounds.Y, bounds.Width, MathF.Max(0, bounds.Height - strip - gap));
-        _indicatorPanel.Arrange(new Bounds2(bounds.X + MathF.Max(0, (bounds.Width - _indicatorPanel.DesiredSize.Width) / 2), bounds.Bottom - strip, MathF.Min(bounds.Width, _indicatorPanel.DesiredSize.Width), strip), true);
+        _pageIndicator.Arrange(new Bounds2(bounds.X + MathF.Max(0, (bounds.Width - _pageIndicator.DesiredSize.Width) / 2), bounds.Bottom - strip, MathF.Min(bounds.Width, _pageIndicator.DesiredSize.Width), strip), true);
         float length = Horizontal ? pageArea.Width : pageArea.Height;
         float extent = _previous.IsVisible ? MathF.Min(NavigationButtonSize, length / 2) : 0;
         float arrowGap = extent > 0 ? MathF.Min(Spacing, MathF.Max(0, (length - 2 * extent) / 2)) : 0;

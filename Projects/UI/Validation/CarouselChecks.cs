@@ -128,8 +128,8 @@ internal static class CarouselChecks
         Bounds2 next = carousel.NextButton.Bounds;
         Frame(0, new(ControlInputEventType.PointerDown, new(next.X + 5, next.Y + 5)), new(ControlInputEventType.PointerUp, new(next.X + 5, next.Y + 5)));
         check(carousel.SelectedIndex == 1, "The next button navigates on activation");
-        var indicators = (StackPanel)carousel.Children[2];
-        Bounds2 dot = indicators.Children[0].Bounds;
+        var indicators = (PageIndicator)carousel.Children[2];
+        Bounds2 dot = indicators.GetIndicatorBounds(0);
         check(dot.Width == carousel.IndicatorSize && dot.Height == carousel.IndicatorSize, "Page dots honor their size without inheriting button minimum dimensions");
         Frame(0, new(ControlInputEventType.PointerDown, new(dot.X + dot.Width / 2, dot.Y + dot.Height / 2)), new(ControlInputEventType.PointerUp, new(dot.X + dot.Width / 2, dot.Y + dot.Height / 2)));
         check(carousel.SelectedIndex == 0, "Clicking a page indicator selects its page");

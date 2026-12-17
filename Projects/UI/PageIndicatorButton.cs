@@ -4,7 +4,7 @@ using Sachssoft.Engine.Controls.Drawing;
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>Draws a small page indicator without inheriting a full toggle-button background.</summary>
-internal sealed class CarouselIndicatorButton : ToggleButton
+internal sealed class PageIndicatorButton : ToggleButton
 {
     /// <summary>Caches circle scanlines in local coordinates until the arranged size changes.</summary>
     private Bounds2[] _scanLines = Array.Empty<Bounds2>();
@@ -16,7 +16,12 @@ internal sealed class CarouselIndicatorButton : ToggleButton
     private float _circleWidth = -1;
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "Carousel.Indicator";
+    protected override string DefaultStyleName => "PageIndicator.Dot";
+
+    /// <summary>Keeps selection under the owning indicator's control instead of toggling it locally.</summary>
+    protected override void ChangeCheckedState()
+    {
+    }
 
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 bounds)
@@ -26,7 +31,8 @@ internal sealed class CarouselIndicatorButton : ToggleButton
             return;
         _circleWidth = Bounds.Width;
         _circleHeight = Bounds.Height;
-        float diameter = MathF.Max(0, MathF.Min(Bounds.Width, Bounds.Height) - 4);
+        float side = MathF.Min(Bounds.Width, Bounds.Height);
+        float diameter = MathF.Max(0, side - MathF.Min(4, side / 4));
         int count = (int)MathF.Ceiling(diameter);
         _scanLines = new Bounds2[count];
         float radius = diameter / 2;

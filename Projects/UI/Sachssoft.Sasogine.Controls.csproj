@@ -32,6 +32,9 @@
 		<Compile Update="ScrollBar.Properties.cs">
 			<DependentUpon>ScrollBar.cs</DependentUpon>
 		</Compile>
+		<Compile Update="PageIndicator.Properties.cs">
+			<DependentUpon>PageIndicator.cs</DependentUpon>
+		</Compile>
 		<Compile Update="SegmentedControl.Properties.cs">
 			<DependentUpon>SegmentedControl.cs</DependentUpon>
 		</Compile>

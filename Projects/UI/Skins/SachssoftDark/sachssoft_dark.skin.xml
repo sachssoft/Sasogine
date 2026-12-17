@@ -210,6 +210,14 @@
         <State name="Checked.Disabled" region="{TextureRegion button_checked_disabled}" />
       </Part>
     </Style>
+    <Style key="PageIndicator" basedOn="Control" />
+    <Style key="PageIndicator.Dot" basedOn="ToggleButton">
+      <Value property="Padding" value="0" />
+      <Value property="MinWidth" value="0" />
+      <Value property="MinHeight" value="0" />
+      <Value property="BorderThickness" value="0" />
+      <Value property="Background" value="#00000000" />
+    </Style>
     <Style key="ItemsControl" basedOn="Panel" />
     <Style key="SegmentedControl" basedOn="ItemsControl" />
     <Style key="SegmentedControl.Segment" basedOn="ContentControl">

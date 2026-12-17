@@ -186,6 +186,20 @@ public sealed class Style
         set => this["IndicatorSize"] = ShorthandConverters.Format("Single", value);
     }
 
+    /// <summary>Gets or sets the number of pages in a page indicator. Defaults to zero.</summary>
+    public int PageCount
+    {
+        get => _values.TryGetValue(nameof(PageCount), out string? text) ? ShorthandConverters.Convert<int>("Int32", text) : 0;
+        set => this[nameof(PageCount)] = ShorthandConverters.Format("Int32", value);
+    }
+
+    /// <summary>Gets or sets whether page indicator dots can receive input. Defaults to true.</summary>
+    public bool IsInteractive
+    {
+        get => _values.TryGetValue(nameof(IsInteractive), out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
+        set => this[nameof(IsInteractive)] = ShorthandConverters.Format("Boolean", value);
+    }
+
     /// <summary>Gets or sets the nonnegative logical gap between page indicators. Defaults to 6.</summary>
     public float IndicatorSpacing
     {

@@ -163,6 +163,7 @@ public sealed class UIRegistry
         Register(nameof(Hyperlink), static () => new Hyperlink());
         Register("SplitButton", static () => new SplitButton());
         Register("Carousel", static () => new Carousel());
+        Register(nameof(PageIndicator), static () => new PageIndicator());
         Register("IconValueDisplay", static () => new IconValueDisplay());
         Register("EdgePanel", static () => new EdgePanel());
         Register("GroupBox", static () => new GroupBox());
@@ -241,7 +242,9 @@ public sealed class UIRegistry
         styles.Register("Carousel", new Style { BasedOn = "Control", IsFocusable = true });
         styles.Register("Carousel.Previous", new Style { BasedOn = "Button", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0 });
         styles.Register("Carousel.Next", new Style { BasedOn = "Button", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0 });
-        styles.Register("Carousel.Indicator", new Style { BasedOn = "ToggleButton", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent });
+        styles.Register(nameof(PageIndicator), new Style { BasedOn = "Control", Padding = Insets2.Zero, Orientation = Orientation.Horizontal, IsFocusable = false });
+        styles.Register("PageIndicator.Dot", new Style { BasedOn = "ToggleButton", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent });
+        styles.Register("Carousel.Indicator", new Style { BasedOn = "PageIndicator.Dot", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent });
         styles.Register("IconValueDisplay", new Style { BasedOn = "Control", UseStyle = true, Spacing = 8, Padding = new Insets2(10, 6), Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1 });
         styles.Register("HeaderContentControl", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("EdgePanel", new Style { BasedOn = "StackPanel", Orientation = Orientation.Horizontal });
