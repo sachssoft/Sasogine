@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 * [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
 * [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
 * [Improve] **Controls**: Separated container, content and items properties into nested project files and removed redundant container style overrides.
+* [Improve] **Controls**: Separated base control and header content properties into nested project files and organized their fields.
 * [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.
 * [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.
 * [Bug] **Controls**: Preserved registered and custom skin property keys instead of filtering them through a fixed allowlist.

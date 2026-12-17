@@ -20,6 +20,12 @@
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>
+		<Compile Update="Control.Properties.cs">
+			<DependentUpon>Control.cs</DependentUpon>
+		</Compile>
+		<Compile Update="HeaderContentControl.Properties.cs">
+			<DependentUpon>HeaderContentControl.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ContainerControl.Properties.cs">
 			<DependentUpon>ContainerControl.cs</DependentUpon>
 		</Compile>

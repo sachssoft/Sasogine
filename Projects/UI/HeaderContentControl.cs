@@ -2,15 +2,30 @@ using Sachssoft.Engine;
 using System.ComponentModel;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>Provides shared header and body presentation, sizing and ownership for content groups.</summary>
 /// <remarks>HeaderContent is the only assignable header value. Its private host is retained for the group's lifetime;
 /// HeaderContentPresenter exposes the actual presented control without exposing a replaceable host slot.</remarks>
-public class HeaderContentControl : ContentControl
+public partial class HeaderContentControl : ContentControl
 {
-    private readonly ContentControl _headerHost;
-    private Bounds2 _body;
+    /// <summary>Identifies changes to HeaderContent.</summary>
     private static readonly PropertyChangedEventArgs HeaderContentArgs = new(nameof(HeaderContent));
+
+    /// <summary>Identifies changes to HeaderContentPresenter.</summary>
     private static readonly PropertyChangedEventArgs HeaderPresenterArgs = new(nameof(HeaderContentPresenter));
+
+    /// <summary>Identifies changes to HeaderHeight.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderHeightArgs = new(nameof(HeaderHeight));
+
+    /// <summary>Retains the owned header presenter for the lifetime of the control.</summary>
+    private readonly ContentControl _headerHost;
+
+    /// <summary>Stores the arranged bounds of the body content.</summary>
+    private Bounds2 _body;
+
+    /// <summary>Stores the styled or locally assigned minimum header height.</summary>
+    private StyleProperty<float> _HeaderHeight = new(30);
+
     /// <summary>Creates an empty group with a private reusable header host.</summary>
     public HeaderContentControl() : this(new ContentControl { ContentHorizontalAlignment = LayoutAlignment.Start })
     {
@@ -28,21 +43,9 @@ public class HeaderContentControl : ContentControl
         _headerHost.PropertyChanged += OnHeaderPropertyChanged;
     }
 
-    /// <summary>Gets or sets header data. Controls are presented directly; other values use their text representation.</summary>
-    /// <remarks>Null removes the presented header content. Reassign an object to refresh its text representation.</remarks>
-    public object? HeaderContent
-    {
-        get => _headerHost.Content;
-        set
-        {
-            VerifyTreeMutation();
-            _headerHost.Content = value;
-        }
-    }
-
-    /// <summary>Gets the control presenting the header data, or null for empty header data.</summary>
-    public Control? HeaderContentPresenter => _headerHost.ContentPresenter;
-
+    /// <summary>Updates the presented header and notifies listeners when its content changes.</summary>
+    /// <param name="sender">The header content host raising the event.</param>
+    /// <param name="notification">The changed property notification.</param>
     private void OnHeaderPropertyChanged(object? sender, PropertyChangedEventArgs notification)
     {
         if (notification.PropertyName == nameof(Content))
@@ -59,17 +62,15 @@ public class HeaderContentControl : ContentControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "HeaderContentControl";
-    /// <summary>Gets the larger of HeaderHeight and the measured header height.</summary>
-    protected float EffectiveHeaderHeight => MathF.Max(HeaderHeight, HeaderContent is null ? 0 : _headerHost.DesiredSize.Height);
-
     internal override void Prepare()
     {
         base.Prepare();
         PresentOwnedChild(_headerHost, HeaderContent is not null);
     }
 
+    /// <inheritdoc/>
     internal override Bounds2 GetChildClip(Control child) => ReferenceEquals(child, _headerHost) ? ContentBounds : _body;
+
     /// <inheritdoc/>
     public override void Remove(Control child)
     {
@@ -108,21 +109,6 @@ public class HeaderContentControl : ContentControl
         base.ArrangeOverride(_body);
     }
 
-    private StyleProperty<float> _HeaderHeight = new(30);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderHeightArgs = new(nameof(HeaderHeight));
-    /// <summary>
-    /// Gets the effective HeaderHeight value or assigns a local override.
-    /// </summary>
-    public float HeaderHeight
-    {
-        get => _HeaderHeight.Value;
-        set
-        {
-            if (_HeaderHeight.SetLocal(value))
-                NotifyPropertyChanged(HeaderHeightArgs);
-        }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -130,23 +116,26 @@ public class HeaderContentControl : ContentControl
         foreach (var entry in style.Values)
             switch (entry.Key)
             {
-                case "HeaderHeight":
+                case nameof(HeaderHeight):
                     if (_HeaderHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(HeaderHeightArgs);
                     break;
             }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        "HeaderHeight" => _HeaderHeight.HasLocalValue,
-        _ => base.IsStyleLocal(property)};
+        nameof(HeaderHeight) => _HeaderHeight.HasLocalValue,
+        _ => base.IsStyleLocal(property)
+    };
+
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "HeaderHeight":
+            case nameof(HeaderHeight):
                 if (_HeaderHeight.ClearLocal())
                     NotifyPropertyChanged(HeaderHeightArgs);
                 break;
