@@ -1393,7 +1393,7 @@ public sealed class Workspace : Element, IDisposable
         }
         else
         {
-            if (input.Type == ControlInputEventType.KeyDown && input.Key == Keys.Tab && !input.Control && !(FocusedControl is TextBox { AcceptsTab: true }))
+            if (input.Type == ControlInputEventType.KeyDown && input.Key == Keys.Tab && !input.Control && !(FocusedControl is TextBox { AcceptsTab: true, IsReadOnly: false }))
             {
                 if (!input.IsRepeat)
                     MoveFocus(input.Shift);

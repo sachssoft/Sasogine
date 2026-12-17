@@ -82,6 +82,9 @@ public partial class ValueTextBox : ContainerControl
     /// <summary>Tracks whether the center is displaying an editable text draft.</summary>
     private bool _isEditing;
 
+    /// <summary>Stores the text at the beginning of the current editing session.</summary>
+    private string _initialDraft = string.Empty;
+
     /// <summary>Prevents recursive synchronization from child value notifications.</summary>
     private bool _syncing;
 
@@ -107,7 +110,7 @@ public partial class ValueTextBox : ContainerControl
         _bar.EditRequested += (_, _) => BeginEdit();
         _bar.ValueChanged += (_, _) =>
         {
-            if (!_syncing)
+            if (!_syncing && Value != _bar.Value)
                 Value = _bar.Value;
         };
         _editor.Submitted += (_, _) =>
@@ -250,14 +253,12 @@ public partial class ValueTextBox : ContainerControl
     [StyleProperty(Category = "Behavior")]
     public float Value
     {
-        get => _Value.Value;
+        get => NormalizeValue(_Value.Value);
         set
         {
             if (!float.IsFinite(value))
                 throw new ArgumentOutOfRangeException(nameof(value));
-            if (!float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum < Minimum)
-                throw new InvalidOperationException("Invalid value range.");
-            bool changed = _Value.SetLocal(Math.Clamp(value, Minimum, Maximum));
+            bool changed = _Value.SetLocal(NormalizeValue(value));
             if (changed)
                 NotifyPropertyChanged(ValueArgs);
             if (!_syncing)
@@ -270,16 +271,16 @@ public partial class ValueTextBox : ContainerControl
     /// </summary>
     public void BeginEdit()
     {
-        if (IsEditing || !IsAvailable())
+        if (IsEditing || Workspace is not { } workspace || !IsAvailable() || !workspace.IsInActiveScope(this))
             return;
         _editor.Prepare();
-        if (!_editor.IsEnabled || !_editor.IsFocusable)
+        if (!_editor.IsEnabled || !_editor.IsFocusable || _editor.IsReadOnly)
             return;
         ResetText();
         SetNotify(ref _isEditing, true, EditingArgs);
         _bar.IsVisible = false;
         _editor.IsVisible = true;
-        Workspace!.Focus(_editor);
+        workspace.Focus(_editor);
         _editor.SelectAll();
     }
 
@@ -288,6 +289,8 @@ public partial class ValueTextBox : ContainerControl
     /// </summary>
     public void CancelEdit()
     {
+        if (!IsEditing)
+            return;
         ResetText();
         EndEdit(_editor.IsFocused);
     }
@@ -295,9 +298,21 @@ public partial class ValueTextBox : ContainerControl
     /// <summary>
     /// Commits numeric text using the selected culture or a dot/comma decimal separator, without thousands separators.
     /// </summary>
-    /// <returns>True after a finite value is committed; false keeps invalid focused input editable.</returns>
+    /// <returns>True when no edit is pending or a finite value is committed. False rejects invalid or read-only input.</returns>
     public bool CommitEdit()
     {
+        if (!IsEditing)
+            return true;
+        if (_editor.IsReadOnly)
+        {
+            ResetText();
+            return false;
+        }
+        if (_editor.Text == _initialDraft)
+        {
+            ResetText();
+            return true;
+        }
         var culture = System.Globalization.CultureInfo.GetCultureInfo(CultureName);
         bool parsed = float.TryParse(_editor.Text, System.Globalization.NumberStyles.Float, culture, out float value);
         if (!parsed)
@@ -309,9 +324,10 @@ public partial class ValueTextBox : ContainerControl
             return false;
         }
 
-        Value = Math.Clamp(value, Minimum, Maximum);
-        _editor.HasError = false;
-        Sync(true, true);
+        float next = NormalizeValue(value);
+        if (next != Value)
+            Value = next;
+        ResetText();
         return true;
     }
 
@@ -402,8 +418,10 @@ public partial class ValueTextBox : ContainerControl
         }
         else if (args.Input.Type == ControlInputEventType.PointerWheel)
         {
-            Change(Math.Sign(args.Input.WheelDelta));
-            args.Handled = true;
+            float previous = Value;
+            if (args.Input.WheelDelta != 0)
+                Change(Math.Sign(args.Input.WheelDelta));
+            args.Handled = Value != previous;
         }
         else
             base.OnInput(context, args);
@@ -497,8 +515,8 @@ public partial class ValueTextBox : ContainerControl
         SetNotify(ref _isEditing, false, EditingArgs);
         _editor.IsVisible = false;
         _bar.IsVisible = true;
-        if (focusBar && _bar.IsAvailable() && _bar.IsFocusable)
-            Workspace?.Focus(_bar);
+        if (focusBar && Workspace is { } workspace && _bar.IsAvailable() && _bar.IsFocusable && workspace.IsInActiveScope(_bar))
+            workspace.Focus(_bar);
     }
 
     /// <summary>Restores the latest committed numeric value and clears the text validation error.</summary>
@@ -506,6 +524,7 @@ public partial class ValueTextBox : ContainerControl
     {
         _editor.HasError = false;
         Sync(true, true);
+        _initialDraft = _editor.Text;
     }
 
     /// <summary>Commits a pending draft and moves the value by one configured step.</summary>
@@ -520,7 +539,19 @@ public partial class ValueTextBox : ContainerControl
         }
 
         double change = Step > 0 ? Step : ((double)Maximum - Minimum) / 100;
-        Value = (float)Math.Clamp(Value + direction * change, Minimum, Maximum);
+        float next = NormalizeValue((float)Math.Clamp(Value + direction * change, Minimum, Maximum));
+        if (next != Value)
+            Value = next;
+    }
+
+    /// <summary>Resolves the effective value without creating a local style assignment.</summary>
+    /// <param name="value">The requested value.</param>
+    /// <returns>The clamped and step-aligned value.</returns>
+    private float NormalizeValue(float value)
+    {
+        if (!float.IsFinite(value) || !float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum < Minimum || !float.IsFinite(Step) || Step < 0)
+            throw new InvalidOperationException("Invalid value range.");
+        return RangeControlBase.NormalizeValue(value, Minimum, Maximum, Step);
     }
 
     /// <summary>Synchronizes range state while preserving active drafts during external value updates.</summary>
@@ -528,14 +559,12 @@ public partial class ValueTextBox : ContainerControl
     /// <param name="overwriteEdit">Whether an explicit commit or reset may replace the active draft.</param>
     private void Sync(bool force = false, bool overwriteEdit = false)
     {
-        if (!float.IsFinite(ButtonWidth) || ButtonWidth <= 0 || !float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum < Minimum || !float.IsFinite(Value) || !float.IsFinite(Step) || Step < 0)
-            throw new InvalidOperationException("Invalid value range.");
+        if (!float.IsFinite(ButtonWidth) || ButtonWidth <= 0)
+            throw new InvalidOperationException("Invalid button width.");
+        float value = Value;
         _syncing = true;
         try
         {
-            float next = Math.Clamp(Value, Minimum, Maximum);
-            if (next != Value)
-                Value = next;
             _bar.NumberFormat = NumberFormat;
             _bar.CultureName = CultureName;
             _bar.Minimum = Minimum;
@@ -543,9 +572,7 @@ public partial class ValueTextBox : ContainerControl
             _bar.Step = Step;
             _bar.SmallChange = Step > 0 ? Step : (float)(((double)Maximum - Minimum) / 100);
             _bar.LargeChange = (float)(((double)Maximum - Minimum) / 10);
-            _bar.Value = Value;
-            if (_bar.Value != Value)
-                Value = _bar.Value;
+            _bar.Value = value;
             if (_lastValue != Value)
             {
                 _lastValue = Value;

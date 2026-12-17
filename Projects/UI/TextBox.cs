@@ -181,13 +181,13 @@ public partial class TextBox : Control
     protected override string DefaultStyleName => "TextBox";
 
     /// <summary>
-    /// Gets or replaces the text, enforcing the configured maximum length.
+    /// Gets or replaces the text, enforcing the configured maximum length. A different assigned text clears editing history.
     /// </summary>
     [StyleProperty(Category = "Typography")]
     public string Text
     {
         get => ConfigText;
-        set => ReplaceAll(value, false);
+        set => ReplaceAll(value);
     }
 
     /// <summary>
@@ -465,6 +465,10 @@ public partial class TextBox : Control
     {
         if (IsReadOnly || from.Count == 0)
             return;
+        while (from.Count > 0 && from.Peek().Text.Length > MaxLength)
+            from.Pop();
+        if (from.Count == 0)
+            return;
         to.Push((Text, _caret, _anchor));
         var saved = from.Pop();
         ConfigText = saved.Text;
@@ -478,8 +482,7 @@ public partial class TextBox : Control
 
     /// <summary>Replaces the complete text, validates its length and updates both selection endpoints.</summary>
     /// <param name="value">The complete replacement text.</param>
-    /// <param name="record">Whether to save an undo state before replacement.</param>
-    private void ReplaceAll(string value, bool record)
+    private void ReplaceAll(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
         value = Normalize(value);
@@ -488,9 +491,12 @@ public partial class TextBox : Control
         if (value.Length > MaxLength)
             throw new ArgumentException("Text exceeds MaxLength.", nameof(value));
         if (Text == value)
+        {
+            ConfigText = value;
             return;
-        if (record)
-            SaveUndo();
+        }
+        _undo.Clear();
+        _redo.Clear();
         ConfigText = value;
         _observed = value;
         _caret = Math.Min(_caret, value.Length);
@@ -519,9 +525,15 @@ public partial class TextBox : Control
         int available = Math.Max(0, MaxLength - (Text.Length - SelectionLength));
         if (value.Length > available)
         {
-            int end = available;
-            if (end > 0 && end < value.Length && char.IsHighSurrogate(value[end - 1]))
-                end--;
+            int end = 0;
+            foreach (int elementStart in StringInfo.ParseCombiningCharacters(value))
+            {
+                if (elementStart > available)
+                    break;
+                end = elementStart;
+            }
+            if (end == 0)
+                return;
             value = value[..end];
         }
 
@@ -532,7 +544,9 @@ public partial class TextBox : Control
         SaveUndo();
         ConfigText = next;
         _observed = next;
-        _caret = _anchor = start + value.Length;
+        int insertionEnd = start + value.Length;
+        int boundary = Snap(insertionEnd);
+        _caret = _anchor = boundary == insertionEnd ? boundary : Next(boundary);
         _blink = 0;
         EnsureCaret();
         TextChanged?.Invoke(this, EventArgs.Empty);
@@ -749,8 +763,9 @@ public partial class TextBox : Control
         if (e.Type == ControlInputEventType.PointerWheel && AcceptsReturn)
         {
             float max = MathF.Max(0, _displayLines.Length * _lineHeight - ContentBounds.Height);
+            float previous = _scrollY;
             _scrollY = Math.Clamp(_scrollY - e.WheelDelta / 120f * _lineHeight * 3, 0, max);
-            args.Handled = true;
+            args.Handled = previous != _scrollY;
             return;
         }
 
@@ -776,6 +791,7 @@ public partial class TextBox : Control
 
         if (e.Type == ControlInputEventType.PointerUp && e.Button == MouseButton.Left && _dragging)
         {
+            Move(Hit(e.Position.X, e.Position.Y), true);
             context.ReleasePointer(this);
             args.Handled = true;
             return;
@@ -786,6 +802,12 @@ public partial class TextBox : Control
             if (e.Control && !e.Alt)
                 return;
             char c = e.Character;
+            if (char.IsControl(c))
+            {
+                _pendingSurrogate = null;
+                args.Handled = true;
+                return;
+            }
             if (char.IsHighSurrogate(c))
             {
                 _pendingSurrogate = c;
@@ -798,7 +820,7 @@ public partial class TextBox : Control
                 _pendingSurrogate = null;
                 InsertText(char.IsLowSurrogate(c) ? new string (new[] { high, c }) : "�" + c);
             }
-            else if (!char.IsControl(c))
+            else
                 InsertText(char.IsLowSurrogate(c) ? "�" : c.ToString());
             args.Handled = true;
             return;
@@ -910,6 +932,23 @@ public partial class TextBox : Control
     {
         base.OnPropertyChanged(notification);
 
+        if (notification.PropertyName == nameof(Text))
+        {
+            _caret = Snap(_caret);
+            _anchor = Snap(_anchor);
+            if (!_styleText.HasLocalValue)
+            {
+                _undo.Clear();
+                _redo.Clear();
+            }
+        }
+        else if (notification.PropertyName == nameof(MaxLength))
+        {
+            _undo.Clear();
+            _redo.Clear();
+        }
+        else if (notification.PropertyName == nameof(IsReadOnly))
+            _pendingSurrogate = null;
         if (notification.PropertyName == nameof(AcceptsReturn) && _styleTextVerticalAlignment.Value is null)
             NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
     }

@@ -3,7 +3,7 @@ using System;
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>
-/// A dedicated masked editor. Passwords are normal managed strings; copy/cut are disabled.
+/// A dedicated masked editor. Passwords are normal managed strings. Clipboard copy and cut are disabled.
 /// </summary>
 public partial class PasswordBox : TextBox
 {
@@ -21,6 +21,8 @@ public partial class PasswordBox : TextBox
     /// </summary>
     public PasswordBox() : base()
     {
+        ConfigIsPassword = true;
+        ConfigAcceptsReturn = false;
     }
 
     /// <summary>

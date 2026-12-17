@@ -167,14 +167,22 @@ public abstract partial class RangeControlBase : Control
     /// <summary>Clamps and quantizes a finite value using the configured bounds and step.</summary>
     /// <param name="value">The value to normalize.</param>
     /// <returns>The clamped and optionally snapped value.</returns>
-    protected float NormalizeValue(float value)
+    protected float NormalizeValue(float value) => NormalizeValue(value, Minimum, Maximum, ConfigStep);
+
+    /// <summary>Clamps and quantizes a finite value using explicitly supplied range settings.</summary>
+    /// <param name="value">The value to normalize.</param>
+    /// <param name="minimum">The validated lower bound.</param>
+    /// <param name="maximum">The validated upper bound.</param>
+    /// <param name="step">The validated nonnegative quantization step.</param>
+    /// <returns>The clamped and optionally snapped value.</returns>
+    internal static float NormalizeValue(float value, float minimum, float maximum, float step)
     {
-        float next = Math.Clamp(value, Minimum, Maximum), step = ConfigStep;
-        if (step <= 0 || next == Minimum || next == Maximum)
+        float next = Math.Clamp(value, minimum, maximum);
+        if (step <= 0 || next == minimum || next == maximum)
             return next;
 
-        double snapped = Math.Clamp(Minimum + Math.Round(((double)next - Minimum) / step, MidpointRounding.AwayFromZero) * step, Minimum, Maximum);
-        return (float)(Maximum - (double)next < Math.Abs(snapped - next) ? Maximum : snapped);
+        double snapped = Math.Clamp(minimum + Math.Round(((double)next - minimum) / step, MidpointRounding.AwayFromZero) * step, minimum, maximum);
+        return (float)(maximum - (double)next < Math.Abs(snapped - next) ? maximum : snapped);
     }
 
     /// <summary>

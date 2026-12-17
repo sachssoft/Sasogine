@@ -91,6 +91,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed DataTable row selection remapping and guarded cell edits against source changes.
 * [Bug] Fixed range snapping, input increments, thumb dragging and repeated RangeSlider thumb switching.
 * [Bug] Fixed NumericSpinner read-only commits and preserved valid typed input during increments.
+* [Bug] Preserved ValueTextBox style values during range normalization and guarded numeric edit sessions.
+* [Bug] Fixed text selection, Unicode insertion limits, undo history, password initialization and read-only Tab navigation.
 
 
 ### Platforms
