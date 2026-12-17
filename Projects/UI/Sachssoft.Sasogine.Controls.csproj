@@ -41,6 +41,21 @@
 		<Compile Update="Layouts\WrapPanel.Properties.cs">
 			<DependentUpon>WrapPanel.cs</DependentUpon>
 		</Compile>
+		<Compile Update="ProgressBar.Properties.cs">
+			<DependentUpon>ProgressBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ValueBar.Properties.cs">
+			<DependentUpon>ValueBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="IconValueDisplay.Properties.cs">
+			<DependentUpon>IconValueDisplay.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TextBlock.Properties.cs">
+			<DependentUpon>TextBlock.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Image.Properties.cs">
+			<DependentUpon>Image.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>

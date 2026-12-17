@@ -2,90 +2,79 @@ using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// A numeric range bar that distinguishes a click to edit from a captured drag.
 /// </summary>
-public class ValueBar : RangeControl
+public partial class ValueBar : RangeControl
 {
-    /// <summary>Identifies changes to <see cref="NumberFormat"/>.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberFormatArgs = new(nameof(NumberFormat));
     /// <summary>Identifies changes to <see cref="CultureName"/>.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameArgs = new(nameof(CultureName));
-    /// <summary>Stores the style value and local override for <see cref="NumberFormat"/>.</summary>
-    private StyleProperty<string> _styleNumberFormat = new("0.###");
+
+    /// <summary>Identifies changes to DragThreshold.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs DragThresholdArgs = new(nameof(DragThreshold));
+
+    /// <summary>Identifies changes to IsDragging.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs DraggingArgs = new(nameof(IsDragging));
+
+    /// <summary>Identifies changes to <see cref="NumberFormat"/>.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberFormatArgs = new(nameof(NumberFormat));
+
+    /// <summary>Identifies changes to ThumbWidth.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbWidthArgs = new(nameof(ThumbWidth));
+
+    /// <summary>Stores the pointer captured by the active gesture.</summary>
+    private ControlPointer _pointer;
+
+    /// <summary>Stores the measured size of the cached display text.</summary>
+    private Size2 _textSize;
+
+    /// <summary>Stores the styled or locally assigned pointer movement threshold.</summary>
+    private StyleProperty<float> _DragThreshold = new(4);
+
+    /// <summary>Stores the styled or locally assigned horizontal thumb width.</summary>
+    private StyleProperty<float> _ThumbWidth = new(18);
+
     /// <summary>Stores the style value and local override for <see cref="CultureName"/>.</summary>
     private StyleProperty<string> _styleCultureName = new(string.Empty);
 
-    private bool _armed, _isDragging;
-    private ControlPointer _pointer;
+    /// <summary>Stores the style value and local override for <see cref="NumberFormat"/>.</summary>
+    private StyleProperty<string> _styleNumberFormat = new("0.###");
+
+    /// <summary>Stores the initial workspace position of the active pointer gesture.</summary>
     private Vector2 _pressPosition;
+
+    /// <summary>Stores the arranged text origin in control-local coordinates.</summary>
+    private Vector2 _textPosition;
+
+    /// <summary>Indicates that a pointer gesture is active and may become a drag.</summary>
+    private bool _armed;
+
+    /// <summary>Stores whether the active pointer gesture has exceeded the drag threshold.</summary>
+    private bool _isDragging;
+
+    /// <summary>Stores the value used to generate the cached numeric text.</summary>
+    private float _displayValue = float.NaN;
+
+    /// <summary>Stores the range value at the beginning of the pointer gesture.</summary>
     private float _pressValue;
-    /// <summary>Stores the format used by the cached label.</summary>
-    private string? _displayFormat;
+
+    /// <summary>Stores the formatted numeric display text.</summary>
+    private string _text = string.Empty;
+
     /// <summary>Stores the culture used by the cached label.</summary>
     private string? _displayCulture;
-    private float _displayValue = float.NaN;
-    private string _text = string.Empty;
-    private Size2 _textSize;
-    private Vector2 _textPosition;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs DraggingArgs = new(nameof(IsDragging));
-    /// <summary>
-    /// Gets whether the current pointer gesture exceeded the drag threshold.
-    /// </summary>
-    public bool IsDragging { get => _isDragging; private set => SetNotify(ref _isDragging, value, DraggingArgs); }
+
+    /// <summary>Stores the format used by the cached label.</summary>
+    private string? _displayFormat;
 
     /// <summary>
     /// Occurs after a click without dragging, or an Enter/F2 keyboard activation.
     /// </summary>
     public event EventHandler? EditRequested;
-    /// <summary>
-    /// Gets or sets the standard or custom numeric display format. Formatting does not change the stored value.
-    /// </summary>
-    public string NumberFormat
-    {
-        get => _styleNumberFormat.Value;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (value != NumberFormat)
-                _ = 0f.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
-            if (_styleNumberFormat.SetLocal(value))
-                NotifyPropertyChanged(NumberFormatArgs);
-        }
-    }
 
-    /// <summary>
-    /// Gets or sets the numeric culture name. An empty name selects the invariant culture.
-    /// </summary>
-    public string CultureName
-    {
-        get => _styleCultureName.Value;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (value != CultureName)
-                _ = System.Globalization.CultureInfo.GetCultureInfo(value);
-            if (_styleCultureName.SetLocal(value))
-                NotifyPropertyChanged(CultureNameArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ValueBar";
-
-    /// <summary>
-    /// Gets the draggable thumb in root-logical coordinates.
-    /// </summary>
-    public Bounds2 ThumbBounds
-    {
-        get
-        {
-            Bounds2 b = ContentBounds;
-            float width = MathF.Min(ThumbWidth, b.Width);
-            return new Bounds2(b.X + MathF.Max(0, b.Width - width) * Fraction, b.Y + 3, width, MathF.Max(0, b.Height - 6));
-        }
-    }
-
+    /// <summary>Updates the numeric value from the active horizontal pointer gesture after its threshold is exceeded.</summary>
+    /// <param name="point">The current pointer position in workspace coordinates.</param>
     private void UpdateDrag(Vector2 point)
     {
         Vector2 delta = point - _pressPosition;
@@ -199,6 +188,7 @@ public class ValueBar : RangeControl
 
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 b) => _textPosition = new Vector2(b.X - Bounds.X + (b.Width - _textSize.Width) / 2, b.Y - Bounds.Y + (b.Height - _textSize.Height) / 2);
+
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
@@ -220,36 +210,6 @@ public class ValueBar : RangeControl
         context.DrawText(GetFont(context), _text, _textPosition, IsAvailable() ? TextColor : DisabledTextColor);
     }
 
-    private StyleProperty<float> _DragThreshold = new(4);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs DragThresholdArgs = new(nameof(DragThreshold));
-    /// <summary>
-    /// Gets the effective DragThreshold value or assigns a local override.
-    /// </summary>
-    public float DragThreshold
-    {
-        get => _DragThreshold.Value;
-        set
-        {
-            if (_DragThreshold.SetLocal(value))
-                NotifyPropertyChanged(DragThresholdArgs);
-        }
-    }
-
-    private StyleProperty<float> _ThumbWidth = new(18);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbWidthArgs = new(nameof(ThumbWidth));
-    /// <summary>
-    /// Gets the effective ThumbWidth value or assigns a local override.
-    /// </summary>
-    public float ThumbWidth
-    {
-        get => _ThumbWidth.Value;
-        set
-        {
-            if (_ThumbWidth.SetLocal(value))
-                NotifyPropertyChanged(ThumbWidthArgs);
-        }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -265,24 +225,27 @@ public class ValueBar : RangeControl
                     if (_styleCultureName.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(CultureNameArgs);
                     break;
-                case "DragThreshold":
+                case nameof(DragThreshold):
                     if (_DragThreshold.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(DragThresholdArgs);
                     break;
-                case "ThumbWidth":
+                case nameof(ThumbWidth):
                     if (_ThumbWidth.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ThumbWidthArgs);
                     break;
             }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
         nameof(NumberFormat) => _styleNumberFormat.HasLocalValue,
         nameof(CultureName) => _styleCultureName.HasLocalValue,
-        "DragThreshold" => _DragThreshold.HasLocalValue,
-        "ThumbWidth" => _ThumbWidth.HasLocalValue,
-        _ => base.IsStyleLocal(property)};
+        nameof(DragThreshold) => _DragThreshold.HasLocalValue,
+        nameof(ThumbWidth) => _ThumbWidth.HasLocalValue,
+        _ => base.IsStyleLocal(property)
+    };
+
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
@@ -296,11 +259,11 @@ public class ValueBar : RangeControl
                 if (_styleCultureName.ClearLocal())
                     NotifyPropertyChanged(CultureNameArgs);
                 return;
-            case "DragThreshold":
+            case nameof(DragThreshold):
                 if (_DragThreshold.ClearLocal())
                     NotifyPropertyChanged(DragThresholdArgs);
                 break;
-            case "ThumbWidth":
+            case nameof(ThumbWidth):
                 if (_ThumbWidth.ClearLocal())
                     NotifyPropertyChanged(ThumbWidthArgs);
                 break;
