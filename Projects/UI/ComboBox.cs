@@ -7,113 +7,115 @@ using System.Collections.ObjectModel;
 using System.Linq;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// A compact selector whose list is hosted in the root popup layer.
 /// </summary>
-public sealed class ComboBox : ContainerControl
+public sealed partial class ComboBox : ContainerControl
 {
-    private ItemsProjection<SelectorItem>? _dataItems;
-    private Func<object?, string>? _itemTextSelector;
-    private object? _pendingSelectedValue;
-    private bool _hasPendingSelectedValue;
-    private SelectorItem? _notifiedSelectedItem;
-    private IRecyclingItemTemplate? _itemTemplate;
-    private ITemplate<ItemsControl, ContainerControl>? _itemsPanel;
-    private Control? _selectedPresenter;
-    private ITemplate<object?, Control>? _selectedContentTemplate;
-    private ITemplate<object?, Control>? _appliedSelectedContentTemplate;
-    private ITemplate<object?, string>? _selectedTextTemplate;
-    private ITemplate<object?, string>? _appliedSelectedTextTemplate;
-    private SelectorItem? _presentedSelection;
-    private string? _selectedCaption;
+    /// <summary>Identifies changes to ItemHeight.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
+
+    /// <summary>Identifies changes to the items collection.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsCollectionArgs = new(nameof(Items));
+
+    /// <summary>Identifies changes to ItemsSource.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsSourceArgs = new(nameof(ItemsSource));
+
+    /// <summary>Identifies changes to MaxDropDownHeight.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MaxDropDownHeightChangedArgs = new(nameof(MaxDropDownHeight));
+
+    /// <summary>Identifies changes to Placeholder.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs PlaceholderChangedArgs = new(nameof(Placeholder));
+
+    /// <summary>Identifies changes to SelectedIndex.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
+
+    /// <summary>Identifies changes to the selected content presenter.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedPresenterArgs = new("SelectedPresenter");
 
-    private ItemsProjection<SelectorItem> DataItems => _dataItems ??= new ItemsProjection<SelectorItem>(InvalidateMeasure);
-
-    /// <summary>Gets or sets the observable source of selectable entries.</summary>
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => _dataItems?.Source;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataItems?.Source, value))
-                return;
-            DataItems.SetSource(value, Items.Count != 0);
-            if (Workspace is not null)
-                DataItems.Attach();
-            OnItemPresentationChanged();
-            NotifyPropertyChanged(ItemsSourceArgs);
-        }
-    }
-
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsSourceArgs = new(nameof(ItemsSource));
+    /// <summary>Identifies changes to SelectedValue.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedValueArgs = new(nameof(SelectedValue));
 
-    /// <summary>Gets or sets the optional caption selector for data items.</summary>
-    public Func<object?, string>? ItemTextSelector
-    {
-        get => _itemTextSelector;
-        set
-        {
-            if (ReferenceEquals(_itemTextSelector, value))
-                return;
-            _itemTextSelector = value;
-            DataItems.Refresh(recreate: true);
-            OnItemPresentationChanged();
-        }
-    }
+    /// <summary>Stores the control presenting the selected item.</summary>
+    private Control? _selectedPresenter;
 
-    /// <summary>Gets or sets the reusable control template for data items.</summary>
-    public IRecyclingItemTemplate? ItemTemplate
-    {
-        get => _itemTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemTemplate, value))
-                return;
-            _itemTemplate = value;
-            OnItemPresentationChanged();
-        }
-    }
+    /// <summary>Stores the lazily created item collection owned by this control.</summary>
+    private ElementCollection<SelectorItem>? _ownedItems;
 
-    /// <summary>Gets or sets the panel factory for templated items.</summary>
-    public ITemplate<ItemsControl, ContainerControl>? ItemsPanel
-    {
-        get => _itemsPanel;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemsPanel, value))
-                return;
-            _itemsPanel = value;
-            OnItemPresentationChanged();
-        }
-    }
+    /// <summary>Stores the optional caption selector for application data.</summary>
+    private Func<object?, string>? _itemTextSelector;
 
-    /// <summary>Gets or sets the primary selection by its application data.</summary>
-    public object? SelectedValue
+    /// <summary>Stores the font resolved during measurement.</summary>
+    private IFont? _font;
+
+    /// <summary>Caches the read-only view of the projected collection.</summary>
+    private IList<SelectorItem>? _readOnlyItems;
+
+    /// <summary>Stores the recyclable template used for item presentation.</summary>
+    private IRecyclingItemTemplate? _itemTemplate;
+
+    /// <summary>Stores the factory for the templated items panel.</summary>
+    private ITemplate<ItemsControl, ContainerControl>? _itemsPanel;
+
+    /// <summary>Tracks the content template used for the current selection presentation.</summary>
+    private ITemplate<object?, Control>? _appliedSelectedContentTemplate;
+
+    /// <summary>Stores the factory for selected-item content.</summary>
+    private ITemplate<object?, Control>? _selectedContentTemplate;
+
+    /// <summary>Tracks the text template used for the current selection presentation.</summary>
+    private ITemplate<object?, string>? _appliedSelectedTextTemplate;
+
+    /// <summary>Stores the optional selected-item caption factory.</summary>
+    private ITemplate<object?, string>? _selectedTextTemplate;
+
+    /// <summary>Stores the lazily initialized projection of the external items source.</summary>
+    private ItemsProjection<SelectorItem>? _dataItems;
+
+    /// <summary>Stores the open dropdown list, or null when closed.</summary>
+    private ListBox? _popup;
+
+    /// <summary>Stores the item identity reported by the most recent selection notification.</summary>
+    private SelectorItem? _notifiedSelectedItem;
+
+    /// <summary>Stores the item represented by the current selected presentation.</summary>
+    private SelectorItem? _presentedSelection;
+
+    /// <summary>Stores the styled or locally assigned item height.</summary>
+    private StyleProperty<float> _styleItemHeight = new(30f);
+
+    /// <summary>Stores the styled or locally assigned max drop down height.</summary>
+    private StyleProperty<float> _styleMaxDropDownHeight = new(240f);
+
+    /// <summary>Stores the styled or locally assigned selected index.</summary>
+    private StyleProperty<int> _styleSelectedIndex = new(-1);
+
+    /// <summary>Stores the styled or locally assigned placeholder.</summary>
+    private StyleProperty<string> _stylePlaceholder = new(string.Empty);
+
+    /// <summary>Distinguishes a deferred selection request from an absent request, including null values.</summary>
+    private bool _hasPendingSelectedValue;
+
+    /// <summary>Stores the last reported selected index.</summary>
+    private int _last = -1;
+
+    /// <summary>Stores a requested selection until the items source is synchronized.</summary>
+    private object? _pendingSelectedValue;
+
+    /// <summary>Caches the caption produced for the selected item.</summary>
+    private string? _selectedCaption;
+
+    /// <summary>
+    /// Occurs when selection changed.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Initializes a new combo box instance.
+    /// </summary>
+    public ComboBox() : base()
     {
-        get => _hasPendingSelectedValue ? _pendingSelectedValue : SelectedItem?.Value;
-        set
-        {
-            if (_dataItems is { NeedsSynchronization: true })
-            {
-                _pendingSelectedValue = value;
-                _hasPendingSelectedValue = true;
-                return;
-            }
-            int index = -1;
-            if (value is not null)
-                for (int i = 0; i < Items.Count; i++)
-                    if (ReferenceEquals(Items[i].Value, value) || Equals(Items[i].Value, value))
-                    {
-                        index = i;
-                        break;
-                    }
-            SelectedIndex = index;
-        }
     }
 
     /// <summary>Refreshes a data source without collection-change notifications.</summary>
@@ -151,6 +153,7 @@ public sealed class ComboBox : ContainerControl
             else if (index != SelectedIndex)
                 SelectedIndex = index;
         }
+
         if (_hasPendingSelectedValue && _dataItems?.NeedsSynchronization != true)
         {
             object? requested = _pendingSelectedValue;
@@ -172,33 +175,6 @@ public sealed class ComboBox : ContainerControl
     {
         CloseDropDown();
         InvalidateMeasure();
-    }
-
-    /// <summary>Formats the selected data item independently from the popup row.</summary>
-    public ITemplate<object?, string>? SelectedTextTemplate
-    {
-        get => _selectedTextTemplate;
-        set
-        {
-            if (ReferenceEquals(_selectedTextTemplate, value))
-                return;
-            _selectedTextTemplate = value;
-            InvalidateMeasure();
-        }
-    }
-
-    /// <summary>Gets or sets the control template displayed while the dropdown is closed.</summary>
-    public ITemplate<object?, Control>? SelectedContentTemplate
-    {
-        get => _selectedContentTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_selectedContentTemplate, value))
-                return;
-            _selectedContentTemplate = value;
-            InvalidateMeasure();
-        }
     }
 
     /// <summary>Refreshes the selected item display during update, outside drawing.</summary>
@@ -226,62 +202,7 @@ public sealed class ComboBox : ContainerControl
         _appliedSelectedTextTemplate = SelectedTextTemplate;
     }
 
-    private ListBox? _popup;
-    private IFont? _font;
-    private int _last = -1;
-    /// <summary>
-    /// Initializes a new combo box instance.
-    /// </summary>
-    public ComboBox() : base()
-    {
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ComboBox";
-    /// <summary>
-    /// Gets items.
-    /// </summary>
-    public IList<SelectorItem> Items => _dataItems?.OwnsItems == true
-        ? _readOnlyItems ??= new System.Collections.ObjectModel.ReadOnlyCollection<SelectorItem>(ConfigItems)
-        : ConfigItems;
-
-    private IList<SelectorItem>? _readOnlyItems;
-    /// <summary>
-    /// Gets is drop down open.
-    /// </summary>
-    public bool IsDropDownOpen => _popup is not null;
-
-    /// <summary>
-    /// Gets or sets selected index.
-    /// </summary>
-    public int SelectedIndex
-    {
-        get
-        {
-            int i = ConfigSelectedIndex;
-            return i >= 0 && i < Items.Count && Items[i].IsEnabled ? i : -1;
-        }
-
-        set
-        {
-            if (value < -1 || value >= Items.Count)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (value >= 0 && !Items[value].IsEnabled)
-                return;
-            ConfigSelectedIndex = value;
-            Notify();
-        }
-    }
-
-    /// <summary>
-    /// Gets selected item.
-    /// </summary>
-    public SelectorItem? SelectedItem => SelectedIndex < 0 ? null : Items[SelectedIndex];
-
-    /// <summary>
-    /// Occurs when selection changed.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
+    /// <summary>Raises selection notifications when the effective selection changes.</summary>
     private void Notify()
     {
         SelectorItem? selected = SelectedItem;
@@ -414,76 +335,10 @@ public sealed class ComboBox : ContainerControl
             context.DrawText(font, text, new Vector2(Padding.Left, (Bounds.Height - font.Measure(text).Height) / 2), IsAvailable() ? ConfigTextColor : ConfigDisabledTextColor);
     }
 
-    private StyleProperty<string> _stylePlaceholder = new(string.Empty);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs PlaceholderChangedArgs = new(nameof(Placeholder));
-    internal string ConfigPlaceholder
-    {
-        get => _stylePlaceholder.Value;
-        set
-        {
-            if (_stylePlaceholder.SetLocal(value))
-                NotifyPropertyChanged(PlaceholderChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Placeholder; a local assignment overrides the style.
-    /// </summary>
-    public string Placeholder { get => ConfigPlaceholder; set => ConfigPlaceholder = value; }
-
-    private StyleProperty<float> _styleItemHeight = new(30f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
-    internal float ConfigItemHeight
-    {
-        get => _styleItemHeight.Value;
-        set
-        {
-            if (_styleItemHeight.SetLocal(value))
-                NotifyPropertyChanged(ItemHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ItemHeight; a local assignment overrides the style.
-    /// </summary>
-    public float ItemHeight { get => ConfigItemHeight; set => ConfigItemHeight = value; }
-
-    private StyleProperty<int> _styleSelectedIndex = new(-1);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
-    internal int ConfigSelectedIndex
-    {
-        get => _styleSelectedIndex.Value;
-        set
-        {
-            if (_styleSelectedIndex.SetLocal(value))
-                NotifyPropertyChanged(SelectedIndexChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleMaxDropDownHeight = new(240f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MaxDropDownHeightChangedArgs = new(nameof(MaxDropDownHeight));
-    internal float ConfigMaxDropDownHeight
-    {
-        get => _styleMaxDropDownHeight.Value;
-        set
-        {
-            if (_styleMaxDropDownHeight.SetLocal(value))
-                NotifyPropertyChanged(MaxDropDownHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets MaxDropDownHeight; a local assignment overrides the style.
-    /// </summary>
-    public  float MaxDropDownHeight
-    {
-        get => ConfigMaxDropDownHeight;
-        set => ConfigMaxDropDownHeight = value;
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -491,19 +346,19 @@ public sealed class ComboBox : ContainerControl
         {
             switch (entry.Key)
             {
-                case "Placeholder":
+                case nameof(Placeholder):
                     if (_stylePlaceholder.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(PlaceholderChangedArgs);
                     break;
-                case "ItemHeight":
+                case nameof(ItemHeight):
                     if (_styleItemHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ItemHeightChangedArgs);
                     break;
-                case "SelectedIndex":
+                case nameof(SelectedIndex):
                     if (_styleSelectedIndex.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(SelectedIndexChangedArgs);
                     break;
-                case "MaxDropDownHeight":
+                case nameof(MaxDropDownHeight):
                     if (_styleMaxDropDownHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MaxDropDownHeightChangedArgs);
                     break;
@@ -511,17 +366,18 @@ public sealed class ComboBox : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "Placeholder":
+            case nameof(Placeholder):
                 return _stylePlaceholder.HasLocalValue;
-            case "ItemHeight":
+            case nameof(ItemHeight):
                 return _styleItemHeight.HasLocalValue;
-            case "SelectedIndex":
+            case nameof(SelectedIndex):
                 return _styleSelectedIndex.HasLocalValue;
-            case "MaxDropDownHeight":
+            case nameof(MaxDropDownHeight):
                 return _styleMaxDropDownHeight.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -531,23 +387,24 @@ public sealed class ComboBox : ContainerControl
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "Placeholder":
+            case nameof(Placeholder):
                 if (_stylePlaceholder.ClearLocal())
                     NotifyPropertyChanged(PlaceholderChangedArgs);
                 return;
-            case "ItemHeight":
+            case nameof(ItemHeight):
                 if (_styleItemHeight.ClearLocal())
                     NotifyPropertyChanged(ItemHeightChangedArgs);
                 return;
-            case "SelectedIndex":
+            case nameof(SelectedIndex):
                 if (_styleSelectedIndex.ClearLocal())
                     NotifyPropertyChanged(SelectedIndexChangedArgs);
                 return;
-            case "MaxDropDownHeight":
+            case nameof(MaxDropDownHeight):
                 if (_styleMaxDropDownHeight.ClearLocal())
                     NotifyPropertyChanged(MaxDropDownHeightChangedArgs);
                 return;
@@ -570,10 +427,6 @@ public sealed class ComboBox : ContainerControl
         if (_styleMaxDropDownHeight.BeginStyle(240f))
             NotifyPropertyChanged(MaxDropDownHeightChangedArgs);
     }
-
-    private ElementCollection<SelectorItem>? _ownedItems;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsCollectionArgs = new("Items");
-    internal IList<SelectorItem> ConfigItems => _ownedItems ??= new(this, ItemsCollectionArgs);
 
     /// <summary>
     /// Commits final style values and notifies once per effective property change.

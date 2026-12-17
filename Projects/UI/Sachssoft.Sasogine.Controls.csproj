@@ -17,6 +17,15 @@
 		<PackageReference Remove="Sachssoft.Sasogine.DesktopGL" />
 		<Compile Remove="Validation\**\*.cs" />
 		<Compile Remove="Examples\**\*.cs" />
+		<Compile Update="ListBox.Properties.cs">
+			<DependentUpon>ListBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ComboBox.Properties.cs">
+			<DependentUpon>ComboBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TreeView.Properties.cs">
+			<DependentUpon>TreeView.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>
