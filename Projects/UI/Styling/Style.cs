@@ -667,10 +667,10 @@ public sealed class Style
     /// <summary>
     /// Typed shorthand for the string value Orientation.
     /// </summary>
-    public  Orientation Orientation
+    public Orientation Orientation
     {
-        get => _values.TryGetValue("Orientation", out string? text) ? ShorthandConverters.Convert<Orientation>("Orientation", text) : Orientation.Vertical;
-        set => this["Orientation"] = ShorthandConverters.Format("Orientation", value);
+        get => _values.TryGetValue(nameof(Orientation), out string? text) ? ShorthandConverters.Convert<Orientation>("Orientation", text) : Orientation.Vertical;
+        set => this[nameof(Orientation)] = ShorthandConverters.Format("Orientation", value);
     }
     /// <summary>
     /// Typed shorthand for the string value Spacing.
@@ -735,14 +735,6 @@ public sealed class Style
     {
         get => _values.TryGetValue("TextSpacing", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 8f;
         set => this["TextSpacing"] = ShorthandConverters.Format("Single", value);
-    }
-    /// <summary>
-    /// Typed shorthand for the string value Axis.
-    /// </summary>
-    public  Orientation Axis
-    {
-        get => _values.TryGetValue("Axis", out string? text) ? ShorthandConverters.Convert<Orientation>("Orientation", text) : Orientation.Horizontal;
-        set => this["Axis"] = ShorthandConverters.Format("Orientation", value);
     }
     /// <summary>
     /// Typed shorthand for the string value Minimum.

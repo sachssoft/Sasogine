@@ -43,12 +43,15 @@ All notable changes to this project will be documented in this file.
 * [Change] Breaking change: Renamed the ShapeBatch brush API to `ShapePaint` and the `Graphics.Paints` types; use `Pen.Paint` and update brush-named arguments.
 * [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
 * [Change] **Controls**: Breaking change: introduced `ToggleButtonBase` with nullable `IsChecked`; `RadioButton` now derives from `SelectorButton`, and `Switch` and its skin key are renamed to `ToggleSwitch`.
+* [Change] **Controls**: Breaking change: replaced the duplicate `Axis` property and style key with `Orientation` throughout range controls and WrapPanel.
 * [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
 * [Improve] **Controls**: Separated container, content and items properties into nested project files and removed redundant container style overrides.
 * [Improve] **Controls**: Separated base control and header content properties into nested project files and organized their fields.
 * [Improve] **Controls**: Organized toggle, check, radio, repeat and selector button properties and removed redundant selector style overrides.
 * [Improve] **Controls**: Separated list, combo and tree control properties into nested project files and added editor metadata for their public style properties.
 * [Improve] **Controls**: Separated scroll viewer, scrollbar and slider properties into nested project files and added editor metadata for their style properties.
+* [Improve] **Controls**: Separated range and wrap panel properties into nested project files and added editor metadata.
+* [Bug] **Controls**: Resolved compile-time style metadata for range values whose getters also read style-backed bounds.
 * [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.
 * [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.
 * [Bug] **Controls**: Preserved registered and custom skin property keys instead of filtering them through a fixed allowlist.

@@ -3,7 +3,9 @@
 The generator lives in `Sachssoft.Sasogine.Analyzers` and runs at compile time. It
 recognizes public Control subclasses, public properties backed by a
 `StyleProperty<T>` (including same-class forwarding getters), and explicit
-`ApplyStyle` switch keys and converter names. It does not modify control behavior.
+`ApplyStyle` switch keys and converter names. When a getter reads multiple style fields,
+the generator resolves the field uniquely applied by the matching style key,
+provided that the getter also reads it. It does not modify control behavior.
 
 Use the optional `StylePropertyAttribute` on public style properties; it is
 recommended even though recognition does not require the attribute. Only supply

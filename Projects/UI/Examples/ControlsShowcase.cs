@@ -107,7 +107,7 @@ public sealed class ControlsShowcase
         };
         slider.ValueChanged += (_, _) => _status.Text = $"Slider: {slider.Value:0}";
         values.Add(slider);
-        values.Add(new ScrollBar() { Axis = Orientation.Horizontal, ViewportSize = 30, Value = 32, Height = 18 });
+        values.Add(new ScrollBar() { Orientation = Orientation.Horizontal, ViewportSize = 30, Value = 32, Height = 18 });
         var list = new ListBox()
         {
             Height = 166,

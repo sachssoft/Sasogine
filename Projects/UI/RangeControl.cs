@@ -5,12 +5,62 @@ using Sachssoft.Engine.Input;
 using System;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// Common finite range configuration and clamped, live value state.
 /// </summary>
-public abstract class RangeControl : Control
+public abstract partial class RangeControl : Control
 {
+    /// <summary>Identifies changes to LargeChange.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs LargeChangeChangedArgs = new(nameof(LargeChange));
+
+    /// <summary>Identifies changes to Maximum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumChangedArgs = new(nameof(Maximum));
+
+    /// <summary>Identifies changes to Minimum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumChangedArgs = new(nameof(Minimum));
+
+    /// <summary>Identifies changes to Orientation.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
+
+    /// <summary>Identifies changes to SmallChange.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SmallChangeChangedArgs = new(nameof(SmallChange));
+
+    /// <summary>Identifies changes to Step.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs StepChangedArgs = new(nameof(Step));
+
+    /// <summary>Identifies changes to Value.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ValueChangedArgs = new(nameof(Value));
+
+    /// <summary>Stores the styled or locally assigned orientation.</summary>
+    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Horizontal);
+
+    /// <summary>Stores the styled or locally assigned large change.</summary>
+    private StyleProperty<float> _styleLargeChange = new(10f);
+
+    /// <summary>Stores the styled or locally assigned maximum.</summary>
+    private StyleProperty<float> _styleMaximum = new(100f);
+
+    /// <summary>Stores the styled or locally assigned minimum.</summary>
+    private StyleProperty<float> _styleMinimum = new(0f);
+
+    /// <summary>Stores the styled or locally assigned small change.</summary>
+    private StyleProperty<float> _styleSmallChange = new(1f);
+
+    /// <summary>Stores the styled or locally assigned step.</summary>
+    private StyleProperty<float> _styleStep = new(0f);
+
+    /// <summary>Stores the styled or locally assigned value.</summary>
+    private StyleProperty<float> _styleValue = new(0f);
+
+    /// <summary>Stores the most recent effective value reported to listeners.</summary>
     private float _notifiedValue;
+
+    /// <summary>
+    /// Occurs when the effective clamped value changes.
+    /// </summary>
+    public event EventHandler? ValueChanged;
+
     /// <summary>
     /// Initializes a new range control instance.
     /// </summary>
@@ -19,57 +69,9 @@ public abstract class RangeControl : Control
     }
 
     /// <summary>
-    /// Gets or sets minimum.
+    /// Validates the finite range, nonnegative increments, step and supported orientation.
     /// </summary>
-    public float Minimum { get => ConfigMinimum; set => ConfigMinimum = value; }
-    /// <summary>
-    /// Gets or sets maximum.
-    /// </summary>
-    public float Maximum { get => ConfigMaximum; set => ConfigMaximum = value; }
-    /// <summary>
-    /// Gets or sets small change.
-    /// </summary>
-    public float SmallChange { get => ConfigSmallChange; set => ConfigSmallChange = value; }
-    /// <summary>
-    /// Gets or sets large change.
-    /// </summary>
-    public float LargeChange { get => ConfigLargeChange; set => ConfigLargeChange = value; }
-    /// <summary>
-    /// Gets or sets orientation.
-    /// </summary>
-    public Orientation Orientation { get => ConfigAxis; set => ConfigAxis = value; }
-
-    /// <summary>
-    /// Gets or sets value.
-    /// </summary>
-    public float Value
-    {
-        get
-        {
-            ValidateRange();
-            return Math.Clamp(ConfigValue, Minimum, Maximum);
-        }
-
-        set
-        {
-            if (!float.IsFinite(value))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            ValidateRange();
-            float next = Math.Clamp(value, Minimum, Maximum), step = ConfigStep;
-            if (step > 0)
-                next = (float)Math.Clamp(Minimum + Math.Round(((double)next - Minimum) / step, MidpointRounding.AwayFromZero) * step, Minimum, Maximum);
-            ConfigValue = next;
-            Notify();
-        }
-    }
-
-    /// <summary>
-    /// Occurs when value changed.
-    /// </summary>
-    public event EventHandler? ValueChanged;
-    /// <summary>
-    /// Performs validate range using the current control state.
-    /// </summary>
+    /// <exception cref="InvalidOperationException">The configured range, value, increments, step or orientation is invalid.</exception>
     protected void ValidateRange()
     {
         float step = ConfigStep;
@@ -77,6 +79,7 @@ public abstract class RangeControl : Control
             throw new InvalidOperationException("Invalid control range.");
     }
 
+    /// <summary>Raises a value change notification only when the effective value differs from the last notification.</summary>
     private void Notify()
     {
         float value = Value;
@@ -129,111 +132,15 @@ public abstract class RangeControl : Control
     }
 
     /// <summary>
-    /// Gets fraction.
+    /// Sets the value represented by a normalized position in the range.
     /// </summary>
-    protected float Fraction => Maximum == Minimum ? 0 : (float)(((double)Value - Minimum) / ((double)Maximum - Minimum));
-
-    /// <summary>
-    /// Performs set fraction using the current control state.
-    /// </summary>
+    /// <param name="fraction">The normalized position; values outside zero to one are clamped.</param>
     protected void SetFraction(double fraction) => Value = (float)(Minimum + Math.Clamp(fraction, 0, 1) * ((double)Maximum - Minimum));
-    private StyleProperty<Orientation> _styleAxis = new(Orientation.Horizontal);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs AxisChangedArgs = new(nameof(Axis));
-    internal Orientation ConfigAxis
-    {
-        get => _styleAxis.Value;
-        set
-        {
-            if (_styleAxis.SetLocal(value))
-                NotifyPropertyChanged(AxisChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Axis; a local assignment overrides the style.
-    /// </summary>
-    public Orientation Axis { get => ConfigAxis; set => ConfigAxis = value; }
-
-    private StyleProperty<float> _styleMinimum = new(0f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumChangedArgs = new(nameof(Minimum));
-    internal float ConfigMinimum
-    {
-        get => _styleMinimum.Value;
-        set
-        {
-            if (_styleMinimum.SetLocal(value))
-                NotifyPropertyChanged(MinimumChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleMaximum = new(100f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumChangedArgs = new(nameof(Maximum));
-    internal float ConfigMaximum
-    {
-        get => _styleMaximum.Value;
-        set
-        {
-            if (_styleMaximum.SetLocal(value))
-                NotifyPropertyChanged(MaximumChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleValue = new(0f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ValueChangedArgs = new(nameof(Value));
-    internal float ConfigValue
-    {
-        get => _styleValue.Value;
-        set
-        {
-            if (_styleValue.SetLocal(value))
-                NotifyPropertyChanged(ValueChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleSmallChange = new(1f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SmallChangeChangedArgs = new(nameof(SmallChange));
-    internal float ConfigSmallChange
-    {
-        get => _styleSmallChange.Value;
-        set
-        {
-            if (_styleSmallChange.SetLocal(value))
-                NotifyPropertyChanged(SmallChangeChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleLargeChange = new(10f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs LargeChangeChangedArgs = new(nameof(LargeChange));
-    internal float ConfigLargeChange
-    {
-        get => _styleLargeChange.Value;
-        set
-        {
-            if (_styleLargeChange.SetLocal(value))
-                NotifyPropertyChanged(LargeChangeChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleStep = new(0f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs StepChangedArgs = new(nameof(Step));
-    internal float ConfigStep
-    {
-        get => _styleStep.Value;
-        set
-        {
-            if (_styleStep.SetLocal(value))
-                NotifyPropertyChanged(StepChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Step; a local assignment overrides the style.
-    /// </summary>
-    public float Step { get => ConfigStep; set => ConfigStep = value; }
 
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -241,31 +148,31 @@ public abstract class RangeControl : Control
         {
             switch (entry.Key)
             {
-                case "Axis":
-                    if (_styleAxis.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
-                        NotifyPropertyChanged(AxisChangedArgs);
+                case nameof(Orientation):
+                    if (_styleOrientation.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
+                        NotifyPropertyChanged(OrientationChangedArgs);
                     break;
-                case "Minimum":
+                case nameof(Minimum):
                     if (_styleMinimum.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MinimumChangedArgs);
                     break;
-                case "Maximum":
+                case nameof(Maximum):
                     if (_styleMaximum.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MaximumChangedArgs);
                     break;
-                case "Value":
+                case nameof(Value):
                     if (_styleValue.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ValueChangedArgs);
                     break;
-                case "SmallChange":
+                case nameof(SmallChange):
                     if (_styleSmallChange.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SmallChangeChangedArgs);
                     break;
-                case "LargeChange":
+                case nameof(LargeChange):
                     if (_styleLargeChange.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(LargeChangeChangedArgs);
                     break;
-                case "Step":
+                case nameof(Step):
                     if (_styleStep.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(StepChangedArgs);
                     break;
@@ -273,23 +180,24 @@ public abstract class RangeControl : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "Axis":
-                return _styleAxis.HasLocalValue;
-            case "Minimum":
+            case nameof(Orientation):
+                return _styleOrientation.HasLocalValue;
+            case nameof(Minimum):
                 return _styleMinimum.HasLocalValue;
-            case "Maximum":
+            case nameof(Maximum):
                 return _styleMaximum.HasLocalValue;
-            case "Value":
+            case nameof(Value):
                 return _styleValue.HasLocalValue;
-            case "SmallChange":
+            case nameof(SmallChange):
                 return _styleSmallChange.HasLocalValue;
-            case "LargeChange":
+            case nameof(LargeChange):
                 return _styleLargeChange.HasLocalValue;
-            case "Step":
+            case nameof(Step):
                 return _styleStep.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -299,35 +207,36 @@ public abstract class RangeControl : Control
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "Axis":
-                if (_styleAxis.ClearLocal())
-                    NotifyPropertyChanged(AxisChangedArgs);
+            case nameof(Orientation):
+                if (_styleOrientation.ClearLocal())
+                    NotifyPropertyChanged(OrientationChangedArgs);
                 return;
-            case "Minimum":
+            case nameof(Minimum):
                 if (_styleMinimum.ClearLocal())
                     NotifyPropertyChanged(MinimumChangedArgs);
                 return;
-            case "Maximum":
+            case nameof(Maximum):
                 if (_styleMaximum.ClearLocal())
                     NotifyPropertyChanged(MaximumChangedArgs);
                 return;
-            case "Value":
+            case nameof(Value):
                 if (_styleValue.ClearLocal())
                     NotifyPropertyChanged(ValueChangedArgs);
                 return;
-            case "SmallChange":
+            case nameof(SmallChange):
                 if (_styleSmallChange.ClearLocal())
                     NotifyPropertyChanged(SmallChangeChangedArgs);
                 return;
-            case "LargeChange":
+            case nameof(LargeChange):
                 if (_styleLargeChange.ClearLocal())
                     NotifyPropertyChanged(LargeChangeChangedArgs);
                 return;
-            case "Step":
+            case nameof(Step):
                 if (_styleStep.ClearLocal())
                     NotifyPropertyChanged(StepChangedArgs);
                 return;
@@ -341,8 +250,8 @@ public abstract class RangeControl : Control
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        if (_styleAxis.BeginStyle(Orientation.Horizontal))
-            NotifyPropertyChanged(AxisChangedArgs);
+        if (_styleOrientation.BeginStyle(Orientation.Horizontal))
+            NotifyPropertyChanged(OrientationChangedArgs);
         if (_styleMinimum.BeginStyle(0f))
             NotifyPropertyChanged(MinimumChangedArgs);
         if (_styleMaximum.BeginStyle(100f))
@@ -363,8 +272,8 @@ public abstract class RangeControl : Control
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
-        if (_styleAxis.CommitStyle())
-            NotifyPropertyChanged(AxisChangedArgs);
+        if (_styleOrientation.CommitStyle())
+            NotifyPropertyChanged(OrientationChangedArgs);
         if (_styleMinimum.CommitStyle())
             NotifyPropertyChanged(MinimumChangedArgs);
         if (_styleMaximum.CommitStyle())

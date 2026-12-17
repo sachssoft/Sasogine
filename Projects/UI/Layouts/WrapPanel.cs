@@ -2,11 +2,30 @@ using Sachssoft.Engine;
 using System;
 
 namespace Sachssoft.Engine.Controls.Layouts;
+
 /// <summary>
 /// Wraps children into successive rows or columns in stable insertion order.
 /// </summary>
-public class WrapPanel : ContainerControl
+public partial class WrapPanel : ContainerControl
 {
+    /// <summary>Identifies changes to LineSpacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs LineSpacingChangedArgs = new(nameof(LineSpacing));
+
+    /// <summary>Identifies changes to Orientation.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
+
+    /// <summary>Identifies changes to Spacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
+
+    /// <summary>Stores the styled or locally assigned orientation.</summary>
+    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Horizontal);
+
+    /// <summary>Stores the styled or locally assigned line spacing.</summary>
+    private StyleProperty<float> _styleLineSpacing = new(8f);
+
+    /// <summary>Stores the styled or locally assigned spacing.</summary>
+    private StyleProperty<float> _styleSpacing = new(8f);
+
     /// <summary>
     /// Initializes a new wrap panel instance.
     /// </summary>
@@ -14,24 +33,10 @@ public class WrapPanel : ContainerControl
     {
     }
 
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
-    /// <summary>
-    /// Gets or sets orientation.
-    /// </summary>
-    public Orientation Orientation { get => ConfigAxis; set => ConfigAxis = value; }
-    /// <summary>
-    /// Gets or sets spacing.
-    /// </summary>
-    public float Spacing { get => ConfigSpacing; set => ConfigSpacing = value; }
-    /// <summary>
-    /// Gets or sets line spacing.
-    /// </summary>
-    public float LineSpacing { get => ConfigLineSpacing; set => ConfigLineSpacing = value; }
-
+    /// <summary>Measures the wrapped child geometry and optionally arranges children within the supplied bounds.</summary>
+    /// <param name="size">The available size for wrapping the children.</param>
+    /// <param name="bounds">The arrangement bounds, or null to measure only.</param>
+    /// <returns>The total extent required by visible wrapped children.</returns>
     private Size2 LayoutChildren(Size2 size, Bounds2? bounds)
     {
         if (!float.IsFinite(Spacing) || Spacing < 0 || !float.IsFinite(LineSpacing) || LineSpacing < 0)
@@ -82,50 +87,11 @@ public class WrapPanel : ContainerControl
 
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 contentBounds) => LayoutChildren(contentBounds.Size, contentBounds);
-    private StyleProperty<float> _styleSpacing = new(8f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
-    internal float ConfigSpacing
-    {
-        get => _styleSpacing.Value;
-        set
-        {
-            if (_styleSpacing.SetLocal(value))
-                NotifyPropertyChanged(SpacingChangedArgs);
-        }
-    }
-
-    private StyleProperty<Orientation> _styleAxis = new(Orientation.Horizontal);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs AxisChangedArgs = new(nameof(Axis));
-    internal Orientation ConfigAxis
-    {
-        get => _styleAxis.Value;
-        set
-        {
-            if (_styleAxis.SetLocal(value))
-                NotifyPropertyChanged(AxisChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Axis; a local assignment overrides the style.
-    /// </summary>
-    public Orientation Axis { get => ConfigAxis; set => ConfigAxis = value; }
-
-    private StyleProperty<float> _styleLineSpacing = new(8f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs LineSpacingChangedArgs = new(nameof(LineSpacing));
-    internal float ConfigLineSpacing
-    {
-        get => _styleLineSpacing.Value;
-        set
-        {
-            if (_styleLineSpacing.SetLocal(value))
-                NotifyPropertyChanged(LineSpacingChangedArgs);
-        }
-    }
 
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -133,15 +99,15 @@ public class WrapPanel : ContainerControl
         {
             switch (entry.Key)
             {
-                case "Spacing":
+                case nameof(Spacing):
                     if (_styleSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SpacingChangedArgs);
                     break;
-                case "Axis":
-                    if (_styleAxis.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
-                        NotifyPropertyChanged(AxisChangedArgs);
+                case nameof(Orientation):
+                    if (_styleOrientation.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
+                        NotifyPropertyChanged(OrientationChangedArgs);
                     break;
-                case "LineSpacing":
+                case nameof(LineSpacing):
                     if (_styleLineSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(LineSpacingChangedArgs);
                     break;
@@ -149,15 +115,16 @@ public class WrapPanel : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "Spacing":
+            case nameof(Spacing):
                 return _styleSpacing.HasLocalValue;
-            case "Axis":
-                return _styleAxis.HasLocalValue;
-            case "LineSpacing":
+            case nameof(Orientation):
+                return _styleOrientation.HasLocalValue;
+            case nameof(LineSpacing):
                 return _styleLineSpacing.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -167,19 +134,20 @@ public class WrapPanel : ContainerControl
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "Spacing":
+            case nameof(Spacing):
                 if (_styleSpacing.ClearLocal())
                     NotifyPropertyChanged(SpacingChangedArgs);
                 return;
-            case "Axis":
-                if (_styleAxis.ClearLocal())
-                    NotifyPropertyChanged(AxisChangedArgs);
+            case nameof(Orientation):
+                if (_styleOrientation.ClearLocal())
+                    NotifyPropertyChanged(OrientationChangedArgs);
                 return;
-            case "LineSpacing":
+            case nameof(LineSpacing):
                 if (_styleLineSpacing.ClearLocal())
                     NotifyPropertyChanged(LineSpacingChangedArgs);
                 return;
@@ -195,8 +163,8 @@ public class WrapPanel : ContainerControl
         base.ResetStyledValues();
         if (_styleSpacing.BeginStyle(8f))
             NotifyPropertyChanged(SpacingChangedArgs);
-        if (_styleAxis.BeginStyle(Orientation.Horizontal))
-            NotifyPropertyChanged(AxisChangedArgs);
+        if (_styleOrientation.BeginStyle(Orientation.Horizontal))
+            NotifyPropertyChanged(OrientationChangedArgs);
         if (_styleLineSpacing.BeginStyle(8f))
             NotifyPropertyChanged(LineSpacingChangedArgs);
     }
@@ -209,8 +177,8 @@ public class WrapPanel : ContainerControl
         base.CommitStyledValues();
         if (_styleSpacing.CommitStyle())
             NotifyPropertyChanged(SpacingChangedArgs);
-        if (_styleAxis.CommitStyle())
-            NotifyPropertyChanged(AxisChangedArgs);
+        if (_styleOrientation.CommitStyle())
+            NotifyPropertyChanged(OrientationChangedArgs);
         if (_styleLineSpacing.CommitStyle())
             NotifyPropertyChanged(LineSpacingChangedArgs);
     }

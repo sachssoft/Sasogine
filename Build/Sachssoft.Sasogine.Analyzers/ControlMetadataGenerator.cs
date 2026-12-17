@@ -78,12 +78,13 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
                 .Append(typeName).Append("), ").Append(baseName)
                 .AppendLine(", new global::Sachssoft.Engine.Controls.Styling.ControlPropertyMetadata[]\n        {");
 
-            var keys = StyleKeys(compilation, type, context.CancellationToken);
+            var keys = StyleKeys(compilation, type, styleProperty, context.CancellationToken);
             foreach (var property in type.GetMembers().OfType<IPropertySymbol>().OrderBy(static p => p.Name, StringComparer.Ordinal))
             {
                 var hints = property.GetAttributes().FirstOrDefault(a => SymbolEqualityComparer.Default.Equals(a.AttributeClass, attribute));
-                var field = FindField(compilation, property, styleProperty, context.CancellationToken);
-                if (field is null || !keys.TryGetValue(property.Name, out string? converter))
+                bool hasKey = keys.TryGetValue(property.Name, out var key);
+                var field = hasKey ? FindField(compilation, property, styleProperty, key.Field, context.CancellationToken) : null;
+                if (field is null)
                 {
                     if (hints is not null)
                         context.ReportDiagnostic(Diagnostic.Create(InvalidProperty, property.Locations.FirstOrDefault(),
@@ -92,7 +93,7 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
                     continue;
                 }
 
-                AppendProperty(context, compilation, code, property, field, converter, hints);
+                AppendProperty(context, compilation, code, property, field, key.Converter, hints);
             }
 
             bool factory = !type.IsAbstract && type.InstanceConstructors.Any(static c =>
@@ -122,14 +123,16 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
         return false;
     }
 
-    /// <summary>Finds explicit style keys and converter names in the existing ApplyStyle implementation.</summary>
+    /// <summary>Finds explicit style keys, converter names and uniquely applied style fields in ApplyStyle.</summary>
     /// <param name="compilation">The current compilation.</param>
     /// <param name="type">The declaring control.</param>
+    /// <param name="styleProperty">The generic style field definition.</param>
     /// <param name="token">The cancellation token.</param>
-    /// <returns>The recognized key and converter pairs.</returns>
-    private static Dictionary<string, string?> StyleKeys(Compilation compilation, INamedTypeSymbol type, CancellationToken token)
+    /// <returns>The recognized keys with converter names and unambiguous applied fields.</returns>
+    private static Dictionary<string, (string? Converter, IFieldSymbol? Field)> StyleKeys(Compilation compilation,
+        INamedTypeSymbol type, INamedTypeSymbol styleProperty, CancellationToken token)
     {
-        var keys = new Dictionary<string, string?>(StringComparer.Ordinal);
+        var keys = new Dictionary<string, (string? Converter, IFieldSymbol? Field)>(StringComparer.Ordinal);
         foreach (var method in type.GetMembers("ApplyStyle").OfType<IMethodSymbol>())
         foreach (var reference in method.DeclaringSyntaxReferences)
         {
@@ -138,18 +141,22 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
             foreach (var section in syntax.DescendantNodes().OfType<SwitchSectionSyntax>())
             {
                 string? converter = null;
+                var appliedFields = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
                 foreach (var invocation in section.DescendantNodes().OfType<InvocationExpressionSyntax>())
                 {
-                    if (model.GetSymbolInfo(invocation, token).Symbol is not IMethodSymbol symbol ||
-                        symbol.Name != "Convert" || symbol.ContainingType.Name != "ValueConverterRegistry" ||
-                        invocation.ArgumentList.Arguments.Count == 0)
+                    if (model.GetSymbolInfo(invocation, token).Symbol is not IMethodSymbol symbol)
                         continue;
 
-                    var constant = model.GetConstantValue(invocation.ArgumentList.Arguments[0].Expression, token);
-                    if (constant.HasValue && constant.Value is string value)
+                    if (symbol.Name == "Apply" && SymbolEqualityComparer.Default.Equals(symbol.ContainingType.OriginalDefinition, styleProperty) &&
+                        model.GetOperation(invocation, token) is IInvocationOperation { Instance: IFieldReferenceOperation applied })
+                        appliedFields.Add(applied.Field);
+
+                    if (converter is null && symbol.Name == "Convert" && symbol.ContainingType.Name == "ValueConverterRegistry" &&
+                        invocation.ArgumentList.Arguments.Count > 0)
                     {
-                        converter = value;
-                        break;
+                        var constant = model.GetConstantValue(invocation.ArgumentList.Arguments[0].Expression, token);
+                        if (constant.HasValue && constant.Value is string value)
+                            converter = value;
                     }
                 }
 
@@ -157,7 +164,7 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
                 {
                     var constant = model.GetConstantValue(label.Value, token);
                     if (constant.HasValue && constant.Value is string key)
-                        keys[key] = converter;
+                        keys[key] = (converter, appliedFields.Count == 1 ? (IFieldSymbol)appliedFields.Single() : null);
                 }
             }
         }
@@ -165,13 +172,15 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
         return keys;
     }
 
-    /// <summary>Resolves the style field from actual property symbol references.</summary>
+    /// <summary>Resolves the style field from property symbol references and the field applied by its matching style key.</summary>
     /// <param name="compilation">The current compilation.</param>
     /// <param name="property">The candidate property.</param>
     /// <param name="styleProperty">The generic style field definition.</param>
+    /// <param name="appliedField">The unique field applied by this property's style key, if available.</param>
     /// <param name="token">The cancellation token.</param>
-    /// <returns>The unique field, or null.</returns>
-    private static IFieldSymbol? FindField(Compilation compilation, IPropertySymbol property, INamedTypeSymbol styleProperty, CancellationToken token)
+    /// <returns>The unique field, or null if the mapping is ambiguous.</returns>
+    private static IFieldSymbol? FindField(Compilation compilation, IPropertySymbol property, INamedTypeSymbol styleProperty,
+        IFieldSymbol? appliedField, CancellationToken token)
     {
         if (property.IsStatic || property.DeclaredAccessibility != Accessibility.Public || property.GetMethod is null)
             return null;
@@ -179,7 +188,10 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
         var fields = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         var visited = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
         VisitGetter(compilation, property, property, styleProperty, fields, visited, token);
-        return fields.Count == 1 ? (IFieldSymbol)fields.Single() : null;
+        if (fields.Count == 1)
+            return (IFieldSymbol)fields.Single();
+
+        return appliedField is not null && fields.Contains(appliedField) ? appliedField : null;
     }
 
     /// <summary>Follows same-type forwarding getters to their actual style field.</summary>

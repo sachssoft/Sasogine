@@ -237,11 +237,11 @@ public class DataTable : ContainerControl
         _comparison = CompareRows;
         HorizontalScrollBar = new ScrollBar()
         {
-            Axis = Orientation.Horizontal
+            Orientation = Orientation.Horizontal
         };
         VerticalScrollBar = new ScrollBar()
         {
-            Axis = Orientation.Vertical
+            Orientation = Orientation.Vertical
         };
         base.Add(HorizontalScrollBar);
         base.Add(VerticalScrollBar);

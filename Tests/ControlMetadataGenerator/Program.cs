@@ -20,6 +20,16 @@ Require(properties[nameof(ToggleButtonBase.IsChecked)].IsNullable, "The shared c
 Require(registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(SelectorButton.GroupName)), "RadioButton must inherit selector metadata.");
 Require(!registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(ToggleButton.IsThreeState)), "RadioButton must not inherit three-state activation.");
 
+var rangeProperties = registry.GetProperties(typeof(Slider)).ToDictionary(p => p.Name);
+Require(rangeProperties[nameof(RangeControl.Value)].DefaultValue is float rangeValue && rangeValue == 0f,
+    "The clamped range getter did not resolve its own style field.");
+Require(rangeProperties[nameof(RangeControl.Orientation)].DefaultValue is Sachssoft.Engine.Orientation rangeOrientation &&
+    rangeOrientation == Sachssoft.Engine.Orientation.Horizontal, "Range orientation metadata is missing or incorrect.");
+Require(!rangeProperties.ContainsKey("Axis"), "The obsolete range axis key was registered.");
+var wrapProperties = registry.GetProperties(typeof(Sachssoft.Engine.Controls.Layouts.WrapPanel)).ToDictionary(p => p.Name);
+Require(wrapProperties.ContainsKey(nameof(RangeControl.Orientation)) && !wrapProperties.ContainsKey("Axis"),
+    "WrapPanel must register only the unified orientation key.");
+
 const string nativeManifest = """
 <UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
   <Palette><Color name="Accent" value="#81AAE0" /></Palette>

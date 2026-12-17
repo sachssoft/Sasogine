@@ -133,11 +133,11 @@ public partial class TreeView : ContainerControl
     {
         HorizontalScrollBar = new()
         {
-            Axis = Orientation.Horizontal
+            Orientation = Orientation.Horizontal
         };
         VerticalScrollBar = new()
         {
-            Axis = Orientation.Vertical
+            Orientation = Orientation.Vertical
         };
         base.Add(HorizontalScrollBar);
         base.Add(VerticalScrollBar);

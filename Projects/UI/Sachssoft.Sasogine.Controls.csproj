@@ -35,6 +35,12 @@
 		<Compile Update="Slider.Properties.cs">
 			<DependentUpon>Slider.cs</DependentUpon>
 		</Compile>
+		<Compile Update="RangeControl.Properties.cs">
+			<DependentUpon>RangeControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\WrapPanel.Properties.cs">
+			<DependentUpon>WrapPanel.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>
