@@ -480,6 +480,12 @@
         <State name="Disabled" region="{TextureRegion item_disabled}" />
       </Part>
     </Style>
+    <Style key="Popup" basedOn="ContentControl">
+      <Value property="BorderThickness" value="0" />
+      <Part name="Background">
+        <State name="Normal" region="{TextureRegion popup}" />
+      </Part>
+    </Style>
     <Style key="ContextMenu" basedOn="Control">
       <Value property="ItemHeight" value="30" />
       <Value property="Padding" value="6,6,6,6" />

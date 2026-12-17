@@ -1230,12 +1230,19 @@ public sealed class Workspace : Element, IDisposable
             }
         }
 
+        if (scrollCount > 0)
+            LayoutAnchoredPopups();
+
         if (geometryChanged)
             RefreshHover();
     }
 
     private void ValidateInteraction()
     {
+        foreach (ControlOverlay overlay in _overlays)
+            if (overlay.Anchored && overlay.Owner is Control target && (target.Workspace != this || !target.IsAvailable()))
+                ClosePopup(overlay.Control);
+
         if (FocusedControl is Control focus && (focus.Workspace != this || !focus.IsAvailable() || !focus.IsFocusable || !IsInActiveScope(focus)))
             Focus(null);
         foreach (var capture in _captures)
@@ -1330,7 +1337,7 @@ public sealed class Workspace : Element, IDisposable
             return;
         }
 
-        if (input.Type == ControlInputEventType.KeyDown && input.Key == Keys.Escape && ActiveOverlay is Control popup && FindOverlay(popup)is { Popup: true })
+        if (input.Type == ControlInputEventType.KeyDown && input.Key == Keys.Escape && ActiveOverlay is Control popup && FindOverlay(popup) is { Popup: true } && popup is not Popup { CloseOnEscape: false })
         {
             ClosePopup(popup);
             return;
@@ -1667,6 +1674,19 @@ public sealed class Workspace : Element, IDisposable
         Mutate(() => AddOverlay(popup, placement, false, true, owner, closed));
     }
 
+    /// <summary>Reserves an anchored popup using the same overlay queue as other workspace popups.</summary>
+    /// <param name="popup">The unowned popup to display.</param>
+    /// <param name="target">The available anchor in this workspace.</param>
+    /// <exception cref="InvalidOperationException">The anchor is not available in the active scope.</exception>
+    internal void ShowAnchoredPopup(Popup popup, Control target)
+    {
+        if (target.Workspace != this || !target.IsAvailable() || !IsInActiveScope(target))
+            throw new InvalidOperationException("Popup target is unavailable in this workspace.");
+
+        ReserveRoot(popup);
+        Mutate(() => AddOverlay(popup, Bounds2.Zero, false, true, target, null, anchored: true));
+    }
+
     /// <summary>
     /// Performs show window using the current control state.
     /// </summary>
@@ -1711,7 +1731,15 @@ public sealed class Workspace : Element, IDisposable
         return task;
     }
 
-    private void AddOverlay(Control control, Bounds2 placement, bool modal, bool popup, Control? owner, Action? closed)
+    /// <summary>Commits a reserved overlay and initializes its control tree and focus.</summary>
+    /// <param name="control">The reserved overlay root.</param>
+    /// <param name="placement">The explicitly requested workspace bounds.</param>
+    /// <param name="modal">Whether the overlay restricts interaction.</param>
+    /// <param name="popup">Whether the overlay participates in popup dismissal.</param>
+    /// <param name="owner">The optional logical owner or placement anchor.</param>
+    /// <param name="closed">The optional completion callback.</param>
+    /// <param name="anchored">Whether to follow the owner's visual bounds.</param>
+    private void AddOverlay(Control control, Bounds2 placement, bool modal, bool popup, Control? owner, Action? closed, bool anchored = false)
     {
         if (!ReferenceEquals(control.RootOwner, this) || control.Parent is not null)
             throw new InvalidOperationException("Overlay reservation is no longer valid.");
@@ -1726,7 +1754,7 @@ public sealed class Workspace : Element, IDisposable
         control.CommittedParent?.DetachCommittedChild(control);
         Control? old = FocusedControl;
         ReleasePointers(static _ => true);
-        _overlays.Add(new ControlOverlay(control, placement, modal, popup, owner, old, closed));
+        _overlays.Add(new ControlOverlay(control, placement, modal, popup, owner, old, closed, anchored));
         InvalidateControlTree();
         try
         {
@@ -1736,6 +1764,8 @@ public sealed class Workspace : Element, IDisposable
             Control? focus = Walk(control).FirstOrDefault(c => c.IsAvailable() && c.IsFocusable);
             if (focus is not null)
                 Focus(focus);
+            if (popup && control is Popup nativePopup)
+                nativePopup.NotifyOpened();
         }
         catch
         {
@@ -1764,6 +1794,8 @@ public sealed class Workspace : Element, IDisposable
         ReleasePointers(c => Within(c, control));
         if (entry.PreviousFocus is Control previous && previous.Workspace == this && previous.IsAvailable() && previous.IsFocusable && IsInActiveScope(previous))
             Focus(previous);
+        if (entry.Popup && control is Popup nativePopup)
+            nativePopup.NotifyClosed();
         entry.Closed?.Invoke();
         if (control is Window window)
             window.NotifyClosed();
@@ -1772,14 +1804,17 @@ public sealed class Workspace : Element, IDisposable
     private bool DismissOutsidePopup(Vector2 point)
     {
         ControlOverlay? popup = _overlays.LastOrDefault(e => e.Popup);
-        if (popup is null || Control.Contains(popup.Control.Bounds, point.X, point.Y))
+        if (popup is null || popup.Control is Popup { CloseOnOutsideClick: false } ||
+            Control.Contains(popup.Control.Bounds, point.X, point.Y))
             return false;
-        if (popup.Owner is Control owner && Control.Contains(owner.Bounds, point.X, point.Y))
+        if (popup.Owner is Control owner &&
+            Control.Contains(popup.Anchored ? ControlTransforms.TransformBounds(owner.Bounds, ControlTransforms.GetVisualTransform(owner)) : owner.Bounds, point.X, point.Y))
             return false;
         while (popup.Owner is Control parent)
         {
             ControlOverlay? ancestor = _overlays.LastOrDefault(e => e.Popup && Within(parent, e.Control));
-            if (ancestor is null || Control.Contains(ancestor.Control.Bounds, point.X, point.Y))
+            if (ancestor is null || ancestor.Control is Popup { CloseOnOutsideClick: false } ||
+                Control.Contains(ancestor.Control.Bounds, point.X, point.Y))
                 break;
             popup = ancestor;
         }
@@ -1809,6 +1844,12 @@ public sealed class Workspace : Element, IDisposable
     {
         foreach (ControlOverlay e in _overlays)
         {
+            if (e.Anchored)
+            {
+                LayoutAnchoredPopup(e);
+                continue;
+            }
+
             e.Control.Measure(_layout!, Size);
             Bounds2 slot = e.Placement;
             if (e.Control is Window window)
@@ -1825,6 +1866,28 @@ public sealed class Workspace : Element, IDisposable
 
             e.Control.Arrange(slot, true);
         }
+    }
+
+    /// <summary>Repositions anchored popups after scroll-only geometry changes.</summary>
+    private void LayoutAnchoredPopups()
+    {
+        foreach (ControlOverlay overlay in _overlays)
+            if (overlay.Anchored)
+                LayoutAnchoredPopup(overlay);
+    }
+
+    /// <summary>Measures and places an anchored popup using the target's current visual bounds.</summary>
+    /// <param name="overlay">The committed anchored overlay.</param>
+    private void LayoutAnchoredPopup(ControlOverlay overlay)
+    {
+        if (overlay.Control is not Popup popup || overlay.Owner is not Control target)
+            return;
+        if (target.Workspace != this || !target.IsAvailable())
+            return;
+
+        popup.Measure(_layout!, Size);
+        Bounds2 anchor = ControlTransforms.TransformBounds(target.Bounds, ControlTransforms.GetVisualTransform(target));
+        popup.Arrange(popup.GetAnchoredBounds(anchor, Size), true);
     }
 
     private void DrawOverlays(ControlDrawContext context)

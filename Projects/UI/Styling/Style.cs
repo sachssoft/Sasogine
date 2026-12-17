@@ -18,6 +18,34 @@ public sealed class Style
     /// <summary>Tracks mutations across styles so registries can skip unchanged polling.</summary>
     private static long _changeRevision;
 
+    /// <summary>Gets or sets the preferred anchored popup placement.</summary>
+    public Placement Placement
+    {
+        get => _values.TryGetValue(nameof(Placement), out string? text) ? ShorthandConverters.Convert<Placement>("Placement", text) : Sachssoft.Engine.Placement.Bottom;
+        set => this[nameof(Placement)] = ShorthandConverters.Format("Placement", value);
+    }
+
+    /// <summary>Gets or sets the logical anchored popup offset.</summary>
+    public Vector2 Offset
+    {
+        get => _values.TryGetValue(nameof(Offset), out string? text) ? ShorthandConverters.Convert<Vector2>("Vector2", text) : Vector2.Zero;
+        set => this[nameof(Offset)] = ShorthandConverters.Format("Vector2", value);
+    }
+
+    /// <summary>Gets or sets whether Escape dismisses a popup.</summary>
+    public bool CloseOnEscape
+    {
+        get => _values.TryGetValue(nameof(CloseOnEscape), out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
+        set => this[nameof(CloseOnEscape)] = ShorthandConverters.Format("Boolean", value);
+    }
+
+    /// <summary>Gets or sets whether an outside pointer press dismisses a popup.</summary>
+    public bool CloseOnOutsideClick
+    {
+        get => _values.TryGetValue(nameof(CloseOnOutsideClick), out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
+        set => this[nameof(CloseOnOutsideClick)] = ShorthandConverters.Format("Boolean", value);
+    }
+
     /// <summary>Gets or sets the text color while the link is hovered or keyboard-focused.</summary>
     public Color HoverTextColor
     {

@@ -275,6 +275,7 @@ internal static class Program
             Run("Layout styles without background, border or focus decoration", () => LayoutDecorationChecks.Run(Check, Layout));
             Run("Start/end edge panels, ordering and cached layout", () => EdgePanelChecks.Run(Check, Layout));
             Run("Adaptive tile sizing, aspect ratio, styles and cached layout", () => AdaptiveTilePanelChecks.Run(Check, Layout));
+            Run("Popup placement and dismissal", () => PopupChecks.Run(Check, Layout));
             Run("Window content sizing and close-button layout", () => WindowLayoutChecks.Run(Check, Layout));
             Run("Tool groups, uniform button palettes, status content and cached wrapping", () => BarControlChecks.Run(Check, Layout));
             Run("Grid-owned placement, observable rows and columns, and invalidation", () =>

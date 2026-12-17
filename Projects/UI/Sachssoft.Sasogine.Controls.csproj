@@ -248,6 +248,9 @@
 		<Compile Update="MenuBar.Properties.cs">
 			<DependentUpon>MenuBar.cs</DependentUpon>
 		</Compile>
+		<Compile Update="Popup.Properties.cs">
+			<DependentUpon>Popup.cs</DependentUpon>
+		</Compile>
 		<Compile Update="Panel.Properties.cs">
 			<DependentUpon>Panel.cs</DependentUpon>
 		</Compile>

@@ -215,6 +215,7 @@ public sealed class UIRegistry
         Register(nameof(AdaptiveTilePanel), static () => new AdaptiveTilePanel());
         Register("MenuBar", static () => new MenuBar());
         Register("ContextMenu", static () => new ContextMenu());
+        Register(nameof(Popup), static () => new Popup());
         Register("Window", static () => new Window());
         Register("Dialog", static () => new Dialog());
         Register("OpenFileDialog", static () => new OpenFileDialog());
@@ -310,6 +311,7 @@ public sealed class UIRegistry
         styles.Register(nameof(AdaptiveTilePanel), new Style { BasedOn = "Panel", Padding = Insets2.Zero, Spacing = 8 });
         styles.Register("MenuBar", new Style { BasedOn = "Control", IsFocusable = true, Height = 36, Padding = Insets2.Zero, BorderColor = new Color(56, 71, 92) });
         styles.Register("ContextMenu", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(6) });
+        styles.Register(nameof(Popup), new Style { BasedOn = nameof(ContentControl), Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1, Padding = new Insets2(6), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("Window", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch, Width = 560, Height = 360, MinWidth = 220, MinHeight = 120, Padding = new Insets2(16), TitlebarHeight = 36 });
         styles.Register("Dialog", new Style { BasedOn = "Window" });
         styles.Register("FileDialog.ConfirmButton", new Style { BasedOn = "Button", Width = 90, Height = 32 });

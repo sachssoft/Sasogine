@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 * [Change] Reorganized all six project templates into consistent source and platform target layouts with solutions and shared version settings.
 
 ### Controls
+* [Feature] Added a reusable Popup control with anchored positioning, viewport-aware placement and configurable dismissal.
 * [Feature] Added named texture regions with local overrides and skin fallback.
 * [Feature] Added typed XML texture regions, multiple atlases, pixel bounds and manifest read/write support.
 * [Feature] Added solid color and texture brushes with independent opacity and named skin resources.
