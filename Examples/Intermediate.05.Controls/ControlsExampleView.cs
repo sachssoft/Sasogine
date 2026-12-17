@@ -41,6 +41,7 @@ internal sealed class ControlsExampleView
         tabs.Items.Add(new TabItem() { HeaderContent = "Tools & scripts", Content = new ControlsToolsPage(), Padding = Insets2.Zero });
         tabs.Items.Add(new TabItem() { HeaderContent = "Bars & toolbox", Content = new ControlsBarsPage(), Padding = Insets2.Zero });
         tabs.Items.Add(new TabItem() { HeaderContent = "Fonts", Content = new ControlsFontsPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem { HeaderContent = "Buttons, display & progress", Content = new ControlsNativePage(), Padding = Insets2.Zero });
         var menu = new MenuBar();
         var file = new MenuItem
         {

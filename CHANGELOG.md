@@ -78,6 +78,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Aligned tab captions and framed only the selected page.
 * [Bug] Added fallback message box icons when skin resources are unavailable.
 
+* [Improve] Extended the native Controls gallery with switches, repeat buttons, progress indicators and formatted icon values.
+
 ### Platforms
 * [Bug] Fixed Windows clipboard reads and active-window ownership.
 
