@@ -2,7 +2,7 @@
   "$schema": "http://json.schemastore.org/template",
   "author": "Sachssoft",
   "name": "Sasogine Crossplatform",
-  "description": "Single DesktopGL game project for Windows, Linux, and macOS.",
+  "description": "Shared game with separate DesktopGL, WindowsDX, Android and iOS targets.",
   "identity": "Sachssoft.Sasogine.Templates.CrossPlatform",
   "shortName": "sasogine-crossplatform",
   "sourceName": "SasogineTemplate",
@@ -77,29 +77,26 @@
         "fallbackVariableName": "DefaultRootNamespace"
       },
       "replaces": "SASOGINE_ROOT_NAMESPACE"
-    },
-    "Backend": {
-      "type": "parameter",
-      "datatype": "choice",
-      "displayName": "Graphics Backend",
-      "description": "Choose a rendering backend supported by the selected desktop platform.",
-      "defaultValue": "DesktopGL",
-      "replaces": "SASOGINE_BACKEND",
-      "choices": [
-        {
-          "choice": "DesktopGL",
-          "description": "OpenGL (Windows, Linux, macOS)"
-        },
-        {
-          "choice": "DesktopVK",
-          "description": "Vulkan (desktop; experimental)"
-        }
-      ]
     }
   },
   "primaryOutputs": [
     {
-      "path": "SasogineTemplate.csproj"
+      "path": "SasogineTemplate.slnx"
+    },
+    {
+      "path": "src/SasogineTemplate.csproj"
+    },
+    {
+      "path": "targets/DesktopGL/SasogineTemplate.DesktopGL.csproj"
+    },
+    {
+      "path": "targets/WindowsDX/SasogineTemplate.WindowsDX.csproj"
+    },
+    {
+      "path": "targets/Android/SasogineTemplate.Android.csproj"
+    },
+    {
+      "path": "targets/iOS/SasogineTemplate.iOS.csproj"
     }
   ]
 }

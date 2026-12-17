@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="Sasogine.TemplateVersions.props" />
+  <Import Project="SasogineTemplate.props" />
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>SASOGINE_TARGET_FRAMEWORK</TargetFramework>
+    <AssemblyName>SasogineTemplate</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Sachssoft.Sasogine" Version="$(SasogineVersion)" />
+    <PackageReference Include="MonoGame.Framework.Native" Version="$(SasogineMonoGameVersion)" PrivateAssets="all" />
+    <PackageReference Include="Sachssoft.Sasogine.Controls" Version="$(SasogineVersion)" />
+  </ItemGroup>
+</Project>

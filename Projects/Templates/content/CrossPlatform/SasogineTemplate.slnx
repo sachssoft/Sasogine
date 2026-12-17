@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/SasogineTemplate.csproj" />
+  <Project Path="targets/DesktopGL/SasogineTemplate.DesktopGL.csproj" />
+  <Project Path="targets/WindowsDX/SasogineTemplate.WindowsDX.csproj" />
+  <Project Path="targets/Android/SasogineTemplate.Android.csproj" />
+  <Project Path="targets/iOS/SasogineTemplate.iOS.csproj" />
+</Solution>

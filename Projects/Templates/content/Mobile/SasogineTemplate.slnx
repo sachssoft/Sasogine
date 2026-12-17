@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="src/SasogineTemplate.csproj" />
+  <Project Path="targets/Android/SasogineTemplate.Android.csproj" />
+  <Project Path="targets/iOS/SasogineTemplate.iOS.csproj" />
+</Solution>

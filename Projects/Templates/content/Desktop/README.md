@@ -1,4 +1,7 @@
-# Sasogine Desktop
+# SasogineTemplate
 
-Choose a backend with `--Backend DesktopGL`, `WindowsDX`, `WindowsDX12`, or `DesktopVK`.
-WindowsDX(12) requires Windows. DesktopVK may require additional platform runtime prerequisites.
+Desktop game starter with configurable graphics backend.
+
+Shared source is located in `src/`. Executable platform projects are located in `targets/`. Original content belongs in `assets/`.
+
+Build the desired project using `dotnet build targets/SASOGINE_BACKEND/SasogineTemplate.SASOGINE_BACKEND.csproj`.

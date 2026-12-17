@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../src/Sasogine.TemplateVersions.props" />
+  <Import Project="../../src/SasogineTemplate.props" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>SASOGINE_TARGET_FRAMEWORK</TargetFramework>
+    <AssemblyName>SasogineTemplate.DesktopGL</AssemblyName>
+    <SasogineBackend>DesktopGL</SasogineBackend>
+    <MonoGamePlatform Condition="'$(SasogineBackend)' == 'WindowsDX'">Windows</MonoGamePlatform>
+    <MonoGamePlatform Condition="'$(SasogineBackend)' != 'WindowsDX'">$(SasogineBackend)</MonoGamePlatform>
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SasogineTemplate.csproj" />
+    <PackageReference Include="Sachssoft.Sasogine.$(SasogineBackend)" Version="$(SasogineVersion)" />
+  </ItemGroup>
+</Project>

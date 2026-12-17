@@ -8,14 +8,14 @@ Six project templates for Sasogine. The shown template names do not use the `(Sa
 | Sasogine Empty with Scene | `sasogine-scene` | DesktopGL, WindowsDX, WindowsDX12, DesktopVK |
 | Sasogine Desktop | `sasogine-desktop` | DesktopGL, WindowsDX, WindowsDX12, DesktopVK |
 | Sasogine Editor Desktop | `sasogine-editor` | DesktopGL, WindowsDX, WindowsDX12, DesktopVK |
-| Sasogine Crossplatform | `sasogine-crossplatform` | DesktopGL, DesktopVK (experimental) |
+| Sasogine Crossplatform | `sasogine-crossplatform` | DesktopGL, WindowsDX, Android, iOS |
 | Sasogine Mobile | `sasogine-mobile` | OpenGL ES only (current Android/iOS support) |
 
 - **Project name:** `-n` determines the project filename and assembly name.
 - **Root Namespace:** optional textbox (`--RootNamespace`). When omitted, automatically uses the project name, converted to a valid C# namespace.
-- **Sasogine Version:** `current` is imported from `Sachssoft.Sasogine.Package.props` when packing; `0.14.1-alpha` is the oldest supported choice. No 0.14.0 option.
-- **Desktop graphics:** `--Backend` chooses a Sasogine NuGet backend, not just a runtime flag. `MonoGamePlatform` is set to `Windows` for WindowsDX and to the matching name for others.
-- **Mobile:** `--MobilePlatform` selects Android, iOS, or both; `--MobileGraphics OpenGLES` is the currently available option. `DesktopVK` is not a substitute for an Android Vulkan package.
+- **Sasogine Version:** `current` is imported from `Sachssoft.Sasogine.Package.props` when packing. `0.14.1-alpha` is the oldest supported choice. No 0.14.0 option.
+- **Desktop graphics:** `--Backend` chooses a Sasogine NuGet backend for the single-target desktop templates, not just a runtime flag. `MonoGamePlatform` is set to `Windows` for WindowsDX and to the matching name for others.
+- **Mobile:** Android and iOS are separate target projects. `DesktopVK` is not a substitute for an Android Vulkan package.
 
 ## Build and test locally (without uploading to NuGet.org)
 
@@ -27,7 +27,7 @@ dotnet new uninstall Sachssoft.Sasogine.Templates
 dotnet new install .\Packages\Sachssoft.Sasogine.Templates.0.14.1-alpha.nupkg
 dotnet new list sasogine
 dotnet new sasogine-scene -n TestGame -o .\TemplateTests\TestGame --RootNamespace Demo.TestGame --Framework net10.0 --Backend DesktopGL --SasogineVersion current
-dotnet build .\TemplateTests\TestGame\TestGame.csproj -c Release
+dotnet build .\TemplateTests\TestGame\src\TestGame.csproj -c Release
 ```
 
 The `uninstall` step above is optional if the package was not installed yet. When updating from an older local package install, uninstall the old package first (or install the new file directly and follow CLI instructions).

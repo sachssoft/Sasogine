@@ -1,6 +1,7 @@
-# Sasogine Crossplatform
+# SasogineTemplate
 
-Single configurable OpenGL/Vulkan desktop game project for Windows, Linux and macOS. No separate bootstraps are necessary for this template.
-Build and run with `dotnet run`. Native dependencies and Native AOT publish must be validated per OS/RID.
+Shared game with separate DesktopGL, WindowsDX, Android and iOS targets.
 
-Use `--Backend DesktopGL` or experimental `--Backend DesktopVK`.
+Shared source is located in `src/`. Executable platform projects are located in `targets/`. Original content belongs in `assets/`.
+
+Build the desired project using `dotnet build targets/DesktopGL/SasogineTemplate.DesktopGL.csproj`. Android and iOS require the corresponding .NET 10 workloads and iOS requires an Apple toolchain. Build individual targets when other workloads are unavailable.

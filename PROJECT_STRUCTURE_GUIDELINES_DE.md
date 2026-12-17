@@ -183,3 +183,7 @@ Einheitliche Fachbegriffe in Definitions, Objects, Inspector und Serialization v
 6. Geänderte Dateien, Einschränkungen und vorgeschlagene Änderungen an anderen Repositories zusammenfassen. Sasogine oder andere Repositories niemals ohne ausdrückliche Zustimmung zur konkreten Änderung bearbeiten.
 
 Bei neuen Projekten unterstützt diese Richtlinie die Wahl einer geeigneten Struktur. Bei bestehenden Projekten hat die etablierte Architektur Vorrang, sofern der Eigentümer nicht ausdrücklich eine Migration beauftragt.
+
+## Template-Struktur
+
+Alle generierten Templates verwenden `src/`, eine Solution und eine README im Stammverzeichnis. Empty und EmptyScene bleiben ausführbare Einzelprojekte. Desktop, EditorDesktop, CrossPlatform und Mobile verwenden eine gemeinsame Library in `src/` und ausführbare Projekte in `targets/<Platform>/`. Originalressourcen liegen in `assets/`. Gemeinsame Versionsdateien liegen in `src/`. Weitere Quellordner nur bei Bedarf anlegen.

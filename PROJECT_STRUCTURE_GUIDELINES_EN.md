@@ -183,3 +183,7 @@ Use consistent domain names across Definitions, Objects, Inspector and Serializa
 6. Summarize changed files, limitations and any proposed changes to other repositories. Never modify Sasogine or another repository without explicit approval for that specific change.
 
 For a new project, this guide helps select a suitable structure. For an existing project, its established architecture comes first unless the owner explicitly requests a migration.
+
+## Template layout
+
+All generated templates use `src/`, a root solution and README. Empty and EmptyScene remain executable single projects. Desktop, EditorDesktop, CrossPlatform and Mobile use a shared library in `src/` and executable projects in `targets/<Platform>/`. Original assets belong in `assets/`. Shared version properties reside in `src/`. Create further source folders only when needed.

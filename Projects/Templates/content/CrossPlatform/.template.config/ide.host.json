@@ -17,13 +17,6 @@
       "isVisible": true
     },
     {
-      "id": "Backend",
-      "name": {
-        "text": "Graphics Backend"
-      },
-      "isVisible": true
-    },
-    {
       "id": "SasogineVersion",
       "name": {
         "text": "Sasogine Version"

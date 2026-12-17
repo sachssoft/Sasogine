@@ -10,20 +10,6 @@
       "isVisible": true
     },
     {
-      "id": "MobilePlatform",
-      "name": {
-        "text": "Mobile Platform"
-      },
-      "isVisible": true
-    },
-    {
-      "id": "MobileGraphics",
-      "name": {
-        "text": "Mobile Graphics"
-      },
-      "isVisible": true
-    },
-    {
       "id": "SasogineVersion",
       "name": {
         "text": "Sasogine Version"

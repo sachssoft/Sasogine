@@ -2,7 +2,7 @@
   "$schema": "http://json.schemastore.org/template",
   "author": "Sachssoft",
   "name": "Sasogine Mobile",
-  "description": "Experimental mobile starter for Android and iOS.",
+  "description": "Shared mobile game with separate Android and iOS targets.",
   "identity": "Sachssoft.Sasogine.Templates.Mobile",
   "shortName": "sasogine-mobile",
   "sourceName": "SasogineTemplate",
@@ -42,28 +42,6 @@
         }
       ]
     },
-    "MobilePlatform": {
-      "type": "parameter",
-      "datatype": "choice",
-      "displayName": "Mobile Platform",
-      "description": "Target Android, iOS, or both. iOS requires an Apple toolchain.",
-      "defaultValue": "net10.0-android",
-      "replaces": "SASOGINE_MOBILE_FRAMEWORKS",
-      "choices": [
-        {
-          "choice": "net10.0-android",
-          "description": "Android (.NET 10)"
-        },
-        {
-          "choice": "net10.0-ios",
-          "description": "iOS (.NET 10)"
-        },
-        {
-          "choice": "net10.0-android;net10.0-ios",
-          "description": "Android + iOS (.NET 10)"
-        }
-      ]
-    },
     "DefaultRootNamespace": {
       "type": "derived",
       "valueSource": "name",
@@ -77,25 +55,20 @@
         "fallbackVariableName": "DefaultRootNamespace"
       },
       "replaces": "SASOGINE_ROOT_NAMESPACE"
-    },
-    "MobileGraphics": {
-      "type": "parameter",
-      "datatype": "choice",
-      "displayName": "Mobile Graphics",
-      "description": "Currently supported: OpenGL ES. Android Vulkan requires a new mobile backend.",
-      "defaultValue": "OpenGLES",
-      "replaces": "SASOGINE_MOBILE_GRAPHICS",
-      "choices": [
-        {
-          "choice": "OpenGLES",
-          "description": "OpenGL ES (Android and iOS)"
-        }
-      ]
     }
   },
   "primaryOutputs": [
     {
-      "path": "SasogineTemplate.csproj"
+      "path": "SasogineTemplate.slnx"
+    },
+    {
+      "path": "src/SasogineTemplate.csproj"
+    },
+    {
+      "path": "targets/Android/SasogineTemplate.Android.csproj"
+    },
+    {
+      "path": "targets/iOS/SasogineTemplate.iOS.csproj"
     }
   ]
 }

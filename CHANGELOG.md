@@ -39,6 +39,9 @@ All notable changes to this project will be documented in this file.
 * [Change] Breaking change: Renamed ShapeBatch brushes to `ShapePaint` and `Graphics.Paints`. Use `Pen.Paint`.
 * [Bug] Fixed PackageContextService compilation and introduced typed PackageChangedEventArgs.
 
+### Templates
+* [Change] Reorganized all six project templates into consistent source and platform target layouts with solutions and shared version settings.
+
 ### Controls
 * [Feature] Added named texture regions with local overrides and skin fallback.
 * [Feature] Added typed XML texture regions, multiple atlases, pixel bounds and manifest read/write support.

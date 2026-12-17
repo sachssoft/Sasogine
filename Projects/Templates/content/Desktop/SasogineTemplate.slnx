@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/SasogineTemplate.csproj" />
+  <Project Path="targets/SASOGINE_BACKEND/SasogineTemplate.SASOGINE_BACKEND.csproj" />
+</Solution>
