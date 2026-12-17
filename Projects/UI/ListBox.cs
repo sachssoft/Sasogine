@@ -778,6 +778,9 @@ public partial class ListBox : ContainerControl
             return;
         if (e.Key == Keys.Enter)
         {
+            args.Handled = true;
+            if (e.IsRepeat || SelectedItem is null)
+                return;
             IsKeyboardActivation = true;
             try
             {
@@ -788,7 +791,6 @@ public partial class ListBox : ContainerControl
                 IsKeyboardActivation = false;
             }
 
-            args.Handled = true;
             return;
         }
 
@@ -804,12 +806,13 @@ public partial class ListBox : ContainerControl
             case Keys.Right:
                 if (_columns == 1)
                     return;
-                index = index < 0 ? 0 : index + direction;
+                index = index < 0 ? (direction > 0 ? 0 : Items.Count - 1) : index + direction;
                 break;
             case Keys.PageUp:
             case Keys.PageDown:
                 float stride = (ItemsPresenter?.ItemsPanelRoot as VirtualizingPanel)?.ArrangedRowStride ?? 0;
-                index += direction * Math.Max(1, (int)(_viewport.Height / (stride > 0 ? stride : ItemExtent + ItemSpacing)) * _columns);
+                index = index < 0 ? (direction > 0 ? 0 : Items.Count - 1)
+                    : index + direction * Math.Max(1, (int)(_viewport.Height / (stride > 0 ? stride : ItemExtent + ItemSpacing)) * _columns);
                 break;
             case Keys.Home:
                 index = 0;
@@ -826,7 +829,8 @@ public partial class ListBox : ContainerControl
         index = Math.Clamp(index, 0, Math.Max(0, Items.Count - 1));
         while (index >= 0 && index < Items.Count && !Items[index].IsEnabled)
             index += direction;
-        Choose(index, e.Shift, e.Control);
+        if (index != SelectedIndex)
+            Choose(index, e.Shift, e.Control);
         args.Handled = true;
     }
 

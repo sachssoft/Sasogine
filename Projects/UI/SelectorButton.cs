@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework.Input;
+
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>
@@ -28,14 +30,51 @@ public partial class SelectorButton : ToggleButtonBase
     }
 
     /// <inheritdoc/>
+    protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
+    {
+        var input = args.Input;
+        if (input.Type != ControlInputEventType.KeyDown || !IsFocused || input.Key is not (Keys.Left or Keys.Right or Keys.Up or Keys.Down))
+        {
+            base.OnInput(context, args);
+            return;
+        }
+
+        Workspace workspace = context.Workspace;
+        var controls = workspace.EnumerateControls();
+        int start = controls.IndexOf(this);
+        int direction = input.Key is Keys.Left or Keys.Up ? -1 : 1;
+        if (start >= 0)
+        {
+            for (int step = 1; step < controls.Count; step++)
+            {
+                int index = (start + direction * step + controls.Count) % controls.Count;
+                if (controls[index] is not SelectorButton other || !SharesGroup(other) || other.Workspace != workspace ||
+                    !other.IsAvailable() || !other.IsFocusable || !other.CanExecute || !workspace.IsInActiveScope(other))
+                    continue;
+
+                workspace.Focus(other);
+                other.PerformClick();
+                break;
+            }
+        }
+        args.Handled = true;
+    }
+
+    /// <inheritdoc/>
     protected override void OnCheckedChanged()
     {
         if (IsChecked != true || Workspace is null)
             return;
         foreach (Control node in Workspace.EnumerateControls())
-            if (node is SelectorButton other && other != this && other.IsChecked == true && (GroupName.Length > 0 ? other.GroupName == GroupName : other.GroupName.Length == 0 && other.Parent == Parent))
+            if (node is SelectorButton other && other != this && other.IsChecked == true && SharesGroup(other))
                 other.IsChecked = false;
     }
+
+    /// <summary>Determines whether another selector participates in the same exclusive group.</summary>
+    /// <param name="other">The selector to compare.</param>
+    /// <returns>True when both selectors use the same named group or unnamed parent group.</returns>
+    private bool SharesGroup(SelectorButton other) =>
+        GroupName.Length > 0 ? other.GroupName == GroupName : other.GroupName.Length == 0 && other.Parent == Parent;
 
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.

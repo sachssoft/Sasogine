@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 * [Change] Reorganized all six project templates into consistent source and platform target layouts with solutions and shared version settings.
 
 ### Controls
+* [Feature] Added arrow-key navigation within exclusive selector groups.
 * [Feature] Added a TimePicker with nullable time-of-day selection, validated text entry and an anchored time selection popup.
 * [Feature] Added a standalone PageIndicator and reused it for existing Carousel navigation.
 * [Feature] Added a SegmentedControl with exclusive item selection, equal-size layout, and data templates.
@@ -83,6 +84,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Aligned tab captions and framed only the selected page.
 * [Bug] Added fallback message box icons when skin resources are unavailable.
 * [Bug] Fixed ComboBox and DatePicker popup placement, owner lifetime and read-only date editing.
+* [Bug] Fixed list keyboard activation, ComboBox dropdown shortcuts and Tab navigation.
 
 
 ### Platforms

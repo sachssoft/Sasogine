@@ -1343,6 +1343,32 @@ public sealed class Workspace : Element, IDisposable
             return;
         }
 
+        if (input.Type == ControlInputEventType.KeyDown && ActiveOverlay is ListBox list &&
+            FindOverlay(list) is { Popup: true, Owner: ComboBox combo })
+        {
+            if (input.Key == Keys.F4 || input.Alt && (input.Key is Keys.Up or Keys.Down))
+            {
+                if (!input.IsRepeat)
+                    ClosePopup(list);
+                return;
+            }
+            if (input.Key == Keys.Tab && !input.Control)
+            {
+                if (!input.IsRepeat)
+                {
+                    bool reverse = input.Shift;
+                    ClosePopup(list);
+                    Mutate(() =>
+                    {
+                        if (combo.Workspace == this && combo.IsAvailable() && combo.IsFocusable && IsInActiveScope(combo))
+                            Focus(combo);
+                        MoveFocus(reverse);
+                    });
+                }
+                return;
+            }
+        }
+
         bool pointer = input.Type is ControlInputEventType.PointerMove or ControlInputEventType.PointerDown or ControlInputEventType.PointerUp or ControlInputEventType.PointerWheel;
         Control? target;
         if (pointer)
@@ -1425,7 +1451,8 @@ public sealed class Workspace : Element, IDisposable
 
     private void MoveFocus(bool reverse)
     {
-        Control[] controls = EnumerateControls().Where(c => c.IsAvailable() && c.IsFocusable && IsInActiveScope(c)).OrderBy(c => c.TabIndex).ToArray();
+        RebuildControls();
+        Control[] controls = EnumerateControls().Where(c => c.Workspace == this && c.IsAvailable() && c.IsFocusable && IsInActiveScope(c)).OrderBy(c => c.TabIndex).ToArray();
         if (controls.Length == 0)
         {
             Focus(null);

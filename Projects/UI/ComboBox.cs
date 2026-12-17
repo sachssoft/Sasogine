@@ -230,6 +230,8 @@ public sealed partial class ComboBox : ContainerControl
             Width = null,
             HorizontalAlignment = LayoutAlignment.Stretch,
             ItemHeight = ConfigItemHeight,
+            IsFocusable = true,
+            MultiSelect = false,
             Padding = new Insets2(2)
         };
         if (ItemsSource is not null)
@@ -309,7 +311,13 @@ public sealed partial class ComboBox : ContainerControl
             return;
         if (e.Key is Keys.F4 or Keys.Space or Keys.Enter || e.Alt && e.Key == Keys.Down)
         {
-            OpenDropDown();
+            if (!e.IsRepeat)
+            {
+                if (IsDropDownOpen && e.Key == Keys.F4)
+                    CloseDropDown();
+                else
+                    OpenDropDown();
+            }
             args.Handled = true;
             return;
         }
@@ -317,6 +325,8 @@ public sealed partial class ComboBox : ContainerControl
         if (e.Key is Keys.Up or Keys.Down)
         {
             int direction = e.Key == Keys.Down ? 1 : -1, index = SelectedIndex;
+            if (index < 0 && direction < 0)
+                index = Items.Count;
             do
             {
                 index += direction;
