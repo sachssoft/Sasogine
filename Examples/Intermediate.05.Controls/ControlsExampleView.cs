@@ -45,6 +45,7 @@ internal sealed class ControlsExampleView
         tabs.Items.Add(new TabItem { HeaderContent = "Assets & navigation", Content = new ControlsAssetsPage(), Padding = Insets2.Zero });
         tabs.Items.Add(new TabItem { HeaderContent = "Layouts", Content = new ControlsLayoutsPage(), Padding = Insets2.Zero });
         tabs.Items.Add(new TabItem { HeaderContent = "Inspector", Content = new ControlsInspectorPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem { HeaderContent = "Styling & states", Content = new ScrollViewer { Content = new ControlsStylingPage(), HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden }, Padding = Insets2.Zero });
         var menu = new MenuBar();
         var file = new MenuItem
         {
