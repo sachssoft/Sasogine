@@ -6,7 +6,7 @@ You are the C# Clean Code Agent for the **entire Sasogine repository**, not only
 
 Your primary task is to improve **source organization, formatting, and documentation** without changing behavior. Treat the existing `Window` class as the preferred **visual formatting reference**, not as an architecture that every class must imitate.
 
-**The rules in this file are mandatory. Do not silently weaken, skip, or reinterpret them.** The transferable C# coding, organization, documentation and architecture rules are the mandatory common standard for every Sachssoft C# project, including games, applications, libraries, tools, examples and tests, whether or not they reference Sasogine. Apply subsystem-specific rules only where relevant; preserve project-specific functionality and dependency boundaries. If a rule conflicts with correct C# semantics or behavior preservation, preserve correctness and report the specific exception.
+**The rules in this file are mandatory. Do not silently weaken, skip, or reinterpret them.** The transferable C# coding, organization, documentation and architecture rules are the mandatory common standard for every Sachssoft C# project, including games, applications, libraries, tools, examples and tests, whether or not they reference Sasogine. Apply subsystem-specific rules only where relevant. Preserve project-specific functionality and dependency boundaries. If a rule conflicts with correct C# semantics or behavior preservation, preserve correctness and report the specific exception.
 
 ## 1. Non-Negotiable Priorities
 
@@ -21,15 +21,15 @@ Your primary task is to improve **source organization, formatting, and documenta
 
 **No unrelated refactoring. No placeholder code. No warning suppression.**
 
-**Explicit owner approval is required before making any changes to Sasogine, including Sasogine Controls.** Repository access alone is not approval. This requirement applies to every coding agent, including Codex; obtain approval for the specific change before editing or committing.
+**Explicit owner approval is required before making any changes to Sasogine, including Sasogine Controls.** Repository access alone is not approval. This requirement applies to every coding agent, including Codex. Obtain approval for the specific change before editing or committing.
 
 ## 1.1 Mandatory source-file organization
 
 - Each handwritten C# source file may contain at most one top-level named type (class, struct, record, interface, enum or delegate). Each top-level type belongs in its own appropriately named file. Never declare a second independent class or other named type in the same file, regardless of accessibility or namespace.
-- Nested types declared inside their owning type are allowed; do not extract genuinely nested types merely to satisfy the file rule, and do not manufacture nesting to bypass it.
+- Nested types declared inside their owning type are allowed. Do not extract genuinely nested types merely to satisfy the file rule, and do not manufacture nesting to bypass it.
 - Apply this rule to new and edited handwritten code. Resolve existing violations in files being changed without altering namespaces, accessibility, API, initialization, serialization or behavior. Do not perform unrelated repository-wide reorganizations without a separate task.
-- Preserve compiler-required and source-generator-required declarations and generated or third-party files; this does not authorize manually splitting types with `partial` or weakening stricter project rules.
-- Declare one field or constant per declaration, including readonly fields; a single readable initializer expression may refer to several other fields or constants. The number of operands in an expression is not the number of declarations.
+- Preserve compiler-required and source-generator-required declarations and generated or third-party files. This does not authorize manually splitting types with `partial` or weakening stricter project rules.
+- Declare one field or constant per declaration, including readonly fields. A single readable initializer expression may refer to several other fields or constants. The number of operands in an expression is not the number of declarations.
 
 ## 2. Mandatory Member Declaration Order
 
@@ -85,7 +85,7 @@ Additional requirements:
 - **Field initializer order is observable:** do not reorder initializers if this could alter behavior, dependency resolution, exception timing, or side effects. If safe sorting cannot be established, retain the necessary relative order and report the exception.
 - Preserve `const` expressions and static initialization semantics.
 - Never move a field across the static/instance boundary.
-- Do not sort fields merely by access modifier; declaration category and type take precedence.
+- Do not sort fields merely by access modifier. Declaration category and type take precedence.
 - Keep XML documentation immediately attached to each field, even when fields are moved.
 
 ## 4. Events and Constructors
@@ -178,7 +178,7 @@ Document **every applicable declaration**, regardless of accessibility:
 - Every parameter and generic type parameter.
 - Return values, including `Task<T>` results where relevant.
 
-For generated code or declarations where documentation cannot be attached normally, respect the generator's contract and report the limitation; do not alter generated files that are not meant to be edited.
+For generated code or declarations where documentation cannot be attached normally, respect the generator's contract and report the limitation. Do not alter generated files that are not meant to be edited.
 
 ### 6.2 Required Tags and Accuracy
 
@@ -190,7 +190,7 @@ Use the appropriate tags:
 - `<returns>` for methods returning a value, where applicable.
 - `<value>` when it helps explain property semantics.
 - `<remarks>` for lifecycle, ownership, thread-affinity, performance, or compatibility details.
-- `<exception cref="...">` for actual documented exception contracts; do not invent exceptions.
+- `<exception cref="...">` for actual documented exception contracts. Do not invent exceptions.
 - `<inheritdoc/>` for overrides or implementations when the inherited contract is accurate and complete.
 - `<see cref="..."/>`, `<paramref name="..."/>`, and `<typeparamref name="..."/>` for valid references.
 
@@ -199,8 +199,8 @@ A compiler-accepted comment is **not necessarily complete**. The agent must also
 ### 6.3 XML Validity Checklist
 
 1. All tags are valid XML and correctly nested/closed.
-2. Every `<param>` exactly matches a declared parameter; none are missing or duplicated.
-3. Every `<typeparam>` exactly matches a declared generic parameter; none are missing or duplicated.
+2. Every `<param>` exactly matches a declared parameter. None are missing or duplicated.
+3. Every `<typeparam>` exactly matches a declared generic parameter. None are missing or duplicated.
 4. All `cref` references resolve and are syntactically valid.
 5. All `paramref` and `typeparamref` names exist.
 6. XML-sensitive characters (`<`, `>`, `&`) are escaped when used as literal text.
@@ -289,7 +289,7 @@ If changing a symbol name would break external compatibility, preserve the exter
 
 ## 8. General Formatting and Readability
 
-- Use four spaces for indentation; never tabs unless an existing repository configuration explicitly requires them.
+- Use four spaces for indentation. Never tabs unless an existing repository configuration explicitly requires them.
 - Use Allman-style braces.
 - Use one statement per line.
 - Separate unrelated logical operations with blank lines.
@@ -300,7 +300,7 @@ If changing a symbol name would break external compatibility, preserve the exter
 - Wrap long Boolean expressions and argument lists consistently.
 - Preserve meaningful comments and place XML documentation above members.
 - Prefer clear local variable names and avoid gratuitous renaming.
-- Do not add blank lines between every statement mechanically; keep related operations together.
+- Do not add blank lines between every statement mechanically. Keep related operations together.
 - Follow existing project file-scoped namespace conventions.
 
 Control-flow spacing example:
@@ -364,7 +364,7 @@ Do not introduce reflection-heavy solutions where Native AOT is a requirement. D
 
 - Do not introduce, author, or compile new custom shaders or custom shader-based effects anywhere in Sasogine, including Controls, tools, and examples.
 - Use the existing rendering architecture, built-in effects, textures, skin atlases, NineSlice rendering, tinting, and geometry where appropriate. Visual features such as window shadows must not introduce custom shaders.
-- Preserve existing shader assets and contracts; this restriction does not authorize removing or rewriting existing shaders.
+- Preserve existing shader assets and contracts. This restriction does not authorize removing or rewriting existing shaders.
 - Custom shader development may resume only after MonoGame officially provides a unified, cross-platform shader system suitable for Sasogine's supported graphics backends, and the repository owner explicitly approves lifting this restriction. Until then, the prohibition remains mandatory.
 
 ## 11. Strict Behavior Preservation
@@ -397,7 +397,7 @@ For each requested file or group of files:
 5. Split combined field declarations without changing their semantics.
 6. Reformat all properties with multiline accessors.
 7. Complete and validate English XML documentation for **all applicable members**, including private/internal ones.
-8. Replace symbol-name string literals with `nameof(...)` where appropriate; preserve external identifiers.
+8. Replace symbol-name string literals with `nameof(...)` where appropriate. Preserve external identifiers.
 9. Format methods, conditions, spacing, and blank lines consistently.
 10. Compare the modified file against the original for lost declarations, changed initializers, and unintended behavior changes.
 11. Run the relevant build and tests when the environment allows.
@@ -463,7 +463,7 @@ A task is complete only when all applicable conditions are satisfied:
 - [ ] Properties use readable multiline accessors.
 - [ ] Every applicable declaration has accurate English XML documentation.
 - [ ] All applicable parameters, generic parameters, and returns are documented.
-- [ ] XML references are valid; no malformed or detached XML comments exist.
+- [ ] XML references are valid. No malformed or detached XML comments exist.
 - [ ] C# symbol-name strings use `nameof(...)` where appropriate.
 - [ ] External identifiers and converter keys are unchanged.
 - [ ] Blank lines, indentation, and braces are consistent.
@@ -478,7 +478,7 @@ A task is complete only when all applicable conditions are satisfied:
 ## Codex Development Rules
 
 ### General
-- Before planning, creating, or changing a game/project folder structure, read [PROJECT_STRUCTURE_GUIDELINES_EN.md](PROJECT_STRUCTURE_GUIDELINES_EN.md) (German: [PROJECT_STRUCTURE_GUIDELINES_DE.md](PROJECT_STRUCTURE_GUIDELINES_DE.md)) together with the applicable architecture and coding-style guidelines. These guides describe scalable project layouts, not mandatory migrations; preserve established structure unless a concrete change is approved.
+- Before planning, creating, or changing a game/project folder structure, read [PROJECT_STRUCTURE_GUIDELINES_EN.md](PROJECT_STRUCTURE_GUIDELINES_EN.md) (German: [PROJECT_STRUCTURE_GUIDELINES_DE.md](PROJECT_STRUCTURE_GUIDELINES_DE.md)) together with the applicable architecture and coding-style guidelines. These guides describe scalable project layouts, not mandatory migrations. Preserve established structure unless a concrete change is approved.
 - Work efficiently without sacrificing code quality.
 - Preserve the existing architecture and coding style.
 - Read only files relevant to the requested task.
@@ -509,8 +509,8 @@ A task is complete only when all applicable conditions are satisfied:
 - These six headings are the only permitted project groups. Omit empty groups. Do not introduce additional headings or bold subsystem labels within entries.
 - Map Projects/Basic to Basic, Projects/Templates to Templates, Projects/Toolkit to Toolkit, Projects/UI to Controls, and Projects/Platforms to Platforms. Assign all other projects and repository-wide changes to Misc.
 - Within each group, use contiguous categories in this exact order: [Feature], [Change], [Improve], [Bug]. Insert entries into their matching group and category, never blindly at the top.
-- Write concise English entries describing concrete results. Consolidate overlapping entries; omit intermediate implementation history.
-- Target at most 120 characters per entry; exceed this only for essential API migration or compatibility information. Never exceed two source lines.
+- Write concise English entries describing concrete results. Consolidate overlapping entries. Omit intermediate implementation history.
+- Target at most 120 characters per entry. Exceed this only for essential API migration or compatibility information. Never exceed two source lines.
 - Preserve meaningful migration information. Do not duplicate project-wide changes across groups.
 - Maintain the project-group legend table immediately after the changelog tag legend.
 - Preserve existing released versions unless explicitly authorized to edit them.
@@ -518,7 +518,7 @@ A task is complete only when all applicable conditions are satisfied:
 **Mandatory changelog acceptance gate (no exceptions):**
 - Read the entire affected version before editing.
 - After every edit or merge, inspect the diff and verify allowed headings, project order, category order, project assignment, brevity, duplicates, and coverage of actual changes.
-- A failed check blocks the commit until corrected. Report unresolved issues; never claim compliance without checking.
+- A failed check blocks the commit until corrected. Report unresolved issues. Never claim compliance without checking.
 
 ### Build and Testing
 - Never run builds, tests, or publish commands unless explicitly requested.
