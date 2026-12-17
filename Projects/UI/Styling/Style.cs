@@ -785,6 +785,20 @@ public sealed class Style
         get => _values.TryGetValue(nameof(Value), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
         set => this[nameof(Value)] = ShorthandConverters.Format("Single", value);
     }
+    /// <summary>Gets or sets the requested lower endpoint of a range slider.</summary>
+    public float LowerValue
+    {
+        get => _values.TryGetValue(nameof(LowerValue), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
+        set => this[nameof(LowerValue)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>Gets or sets the requested upper endpoint of a range slider.</summary>
+    public float UpperValue
+    {
+        get => _values.TryGetValue(nameof(UpperValue), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 100f;
+        set => this[nameof(UpperValue)] = ShorthandConverters.Format("Single", value);
+    }
+
     /// <summary>
     /// Typed shorthand for the string value SmallChange.
     /// </summary>

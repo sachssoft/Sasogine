@@ -32,6 +32,12 @@
 		<Compile Update="ScrollBar.Properties.cs">
 			<DependentUpon>ScrollBar.cs</DependentUpon>
 		</Compile>
+		<Compile Update="RangeSlider.Properties.cs">
+			<DependentUpon>RangeSlider.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RangeControlBase.Properties.cs">
+			<DependentUpon>RangeControlBase.cs</DependentUpon>
+		</Compile>
 		<Compile Update="Slider.Properties.cs">
 			<DependentUpon>Slider.cs</DependentUpon>
 		</Compile>

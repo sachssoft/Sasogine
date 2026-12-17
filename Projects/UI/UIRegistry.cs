@@ -202,6 +202,7 @@ public sealed class UIRegistry
         Register(nameof(ProgressBar), static () => new ProgressBar());
         Register(nameof(Separator), static () => new Separator());
         Register("Slider", static () => new Slider());
+        Register(nameof(RangeSlider), static () => new RangeSlider());
         Register("ScrollBar", static () => new ScrollBar());
         Register("ScrollViewer", static () => new ScrollViewer());
         Register("TextBox", static () => new TextBox());
@@ -296,6 +297,9 @@ public sealed class UIRegistry
         styles.Register(nameof(GridSplitter), new Style { BasedOn = nameof(Control), IsFocusable = true, Padding = Insets2.Zero, BorderThickness = 0 });
         styles.Register("TextBlock", new Style { BasedOn = "Label" });
         styles.Register("Slider", new Style { BasedOn = "Slider.Horizontal" });
+        styles.Register("RangeSlider.Horizontal", new Style { BasedOn = "Slider.Horizontal" });
+        styles.Register("RangeSlider.Vertical", new Style { BasedOn = "Slider.Vertical" });
+        styles.Register(nameof(RangeSlider), new Style { BasedOn = "RangeSlider.Horizontal" });
         styles.Register("ScrollBar.Horizontal", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Horizontal });
         styles.Register("ScrollBar.Vertical", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Vertical });
         styles.Register("ScrollBar", new Style { BasedOn = "ScrollBar.Vertical" });

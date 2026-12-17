@@ -439,7 +439,7 @@ public sealed partial class ScrollViewer : ContainerControl
     internal static bool IsDirectManipulationTarget(Control source, Control boundary)
     {
         for (Control? node = source; node is not null && node != boundary; node = node.Parent)
-            if (node is RangeControl or TextBox or ValueTextBox or VirtualJoystick or CurveControl or RotationControl or SceneViewport)
+            if (node is RangeControlBase or TextBox or ValueTextBox or VirtualJoystick or CurveControl or RotationControl or SceneViewport)
                 return true;
         return false;
     }

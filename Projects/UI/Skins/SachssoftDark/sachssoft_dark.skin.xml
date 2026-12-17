@@ -326,6 +326,9 @@
       </Part>
     </Style>
     <Style key="Slider" basedOn="Slider.Horizontal" />
+    <Style key="RangeSlider.Horizontal" basedOn="Slider.Horizontal" />
+    <Style key="RangeSlider.Vertical" basedOn="Slider.Vertical" />
+    <Style key="RangeSlider" basedOn="RangeSlider.Horizontal" />
     <Style key="ScrollBar.Horizontal" basedOn="Control">
       <Value property="Thickness" value="20" />
       <Value property="ButtonExtent" value="20" />
