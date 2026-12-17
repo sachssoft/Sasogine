@@ -543,8 +543,19 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// <summary>
     /// Draws text using the current local origin and composed opacity.
     /// </summary>
-    public void DrawText(IFont font, string text, Vector2 position, Color color)
+    public void DrawText(IFont font, string text, Vector2 position, Color color) => DrawText(font, text, position, color, 1f);
+
+    /// <summary>Draws text with independent horizontal compression.</summary>
+    /// <param name="font">The font to draw.</param>
+    /// <param name="text">The text to draw.</param>
+    /// <param name="position">The local text origin.</param>
+    /// <param name="color">The text tint.</param>
+    /// <param name="scaleX">The horizontal scale between zero and one.</param>
+    public void DrawText(IFont font, string text, Vector2 position, Color color, float scaleX)
     {
+        if (!float.IsFinite(scaleX) || scaleX < 0 || scaleX > 1)
+            throw new ArgumentOutOfRangeException(nameof(scaleX));
+        if (scaleX == 0) return;
         EnsureDrawing();
         ArgumentNullException.ThrowIfNull(font);
         ArgumentNullException.ThrowIfNull(text);
@@ -565,7 +576,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
             _frameBatch.GlyphSamplerOverride = sampler;
             try
             {
-                font.DrawGlyphs(_frameBatch, text, new TextTransform(new Point2(position.X, position.Y)), color * _opacity);
+                font.DrawGlyphs(_frameBatch, text, new TextTransform(new Point2(position.X, position.Y), scale: new Vector2(scaleX, 1)), color * _opacity);
             }
             finally
             {
@@ -576,7 +587,24 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
         {
             _legacyControl = true;
             EnsureLegacy(sampler: sampler);
-            font.Draw(_batch!, text, position, color * _opacity);
+            if (scaleX == 1f)
+                font.Draw(_batch!, text, position, color * _opacity);
+            else
+            {
+                EndLegacy();
+                Matrix previous = _visualTransform;
+                try
+                {
+                    _visualTransform = Matrix.CreateTranslation(-position.X - _currentBounds.X, 0, 0) * Matrix.CreateScale(scaleX, 1, 1) * Matrix.CreateTranslation(position.X + _currentBounds.X, 0, 0) * previous;
+                    EnsureLegacy(sampler: sampler);
+                    font.Draw(_batch!, text, position, color * _opacity);
+                }
+                finally
+                {
+                    EndLegacy();
+                    _visualTransform = previous;
+                }
+            }
         }
     }
 

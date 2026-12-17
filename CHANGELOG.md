@@ -43,6 +43,7 @@ All notable changes to this project will be documented in this file.
 * [Change] All six templates share consistent source, platform target, solution and version settings.
 
 ### Controls
+* [Feature] TextBlock supports horizontal AutoFitWidth compression. Generated button captions fit without wrapping.
 * [Feature] Exclusive selector groups support arrow keys. SegmentedControl offers equal-size items and data templates.
 * [Feature] Popup offers reusable anchored placement, viewport awareness and configurable dismissal.
 * [Feature] TimePicker supports nullable time selection, validated text entry and an anchored popup.

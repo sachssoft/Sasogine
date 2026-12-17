@@ -203,6 +203,13 @@ public abstract partial class ButtonBase : ContentControl
     }
 
     /// <inheritdoc/>
+    protected override TextBlock CreateTextPresenter(string text) => new TextBlock
+    {
+        Text = text, AutoFitWidth = true, WrapText = false,
+        TextHorizontalAlignment = LayoutAlignment.Center, TextVerticalAlignment = LayoutAlignment.Center
+    };
+
+    /// <inheritdoc/>
     protected override string DefaultStyleName => "Button";
 
     /// <summary>

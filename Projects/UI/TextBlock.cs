@@ -34,6 +34,9 @@ public partial class TextBlock : Control
     private StyleProperty<LayoutAlignment> _styleTextVerticalAlignment = new(LayoutAlignment.Center);
 
     /// <summary>Stores the styled or locally assigned wrap text.</summary>
+    private StyleProperty<bool> _styleAutoFitWidth = new(false);
+    private float _textScaleX = 1f;
+
     private StyleProperty<bool> _styleWrapText = new(false);
 
     /// <summary>Stores the styled or locally assigned text.</summary>
@@ -115,6 +118,20 @@ public partial class TextBlock : Control
         get => ConfigWrapText;
         set => ConfigWrapText = value;
     }
+
+    /// <summary>Gets or sets whether unwrapped text is compressed horizontally to fit the arranged content width.</summary>
+    [StyleProperty(Category = "Layout")]
+    public bool AutoFitWidth
+    {
+        get => _styleAutoFitWidth.Value;
+        set
+        {
+            if (_styleAutoFitWidth.SetLocal(value))
+                NotifyPropertyChanged(AutoFitWidthChangedArgs);
+        }
+    }
+
+    private static readonly System.ComponentModel.PropertyChangedEventArgs AutoFitWidthChangedArgs = new(nameof(AutoFitWidth));
 
     /// <summary>Gets or sets the text stored in the style property.</summary>
     internal string ConfigText
@@ -244,7 +261,7 @@ public partial class TextBlock : Control
             _metricsValid = true;
         }
 
-        return _textSize;
+        return AutoFitWidth && !WrapText ? new Size2(MathF.Min(_textSize.Width, available.Width), _textSize.Height) : _textSize;
     }
 
     /// <inheritdoc/>
@@ -267,7 +284,7 @@ public partial class TextBlock : Control
     /// <param name="context">The current drawing context.</param>
     /// <param name="color">The resolved text color.</param>
     protected void DrawText(ControlDrawContext context, Color color) =>
-        context.DrawText(_measuredFont!, _displayText, _textPosition, color);
+        context.DrawText(_measuredFont!, _displayText, _textPosition, color, _textScaleX);
 
     /// <summary>
     /// Caches the local text position when layout assigns new content bounds.
@@ -278,7 +295,8 @@ public partial class TextBlock : Control
         if (!IsAlignment(TextHorizontalAlignment) || !IsAlignment(TextVerticalAlignment))
             throw new InvalidOperationException("Invalid text alignment.");
         base.ArrangeOverride(contentBounds);
-        _textPosition = new Vector2(Padding.Left + Offset(contentBounds.Width - _textSize.Width, TextHorizontalAlignment), Padding.Top + Offset(contentBounds.Height - _textSize.Height, TextVerticalAlignment));
+        _textScaleX = AutoFitWidth && !WrapText && _textSize.Width > 0 ? Math.Clamp(contentBounds.Width / _textSize.Width, 0f, 1f) : 1f;
+        _textPosition = new Vector2(Padding.Left + Offset(contentBounds.Width - _textSize.Width * _textScaleX, TextHorizontalAlignment), Padding.Top + Offset(contentBounds.Height - _textSize.Height, TextVerticalAlignment));
     }
 
     /// <summary>Calculates a text alignment offset within the available spare space.</summary>
@@ -315,6 +333,10 @@ public partial class TextBlock : Control
                     if (_styleTextVerticalAlignment.Apply(Converters.Convert<LayoutAlignment>("LayoutAlignment", entry.Value)))
                         NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
                     break;
+                case nameof(AutoFitWidth):
+                    if (_styleAutoFitWidth.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
+                        NotifyPropertyChanged(AutoFitWidthChangedArgs);
+                    break;
                 case nameof(WrapText):
                     if (_styleWrapText.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(WrapTextChangedArgs);
@@ -334,6 +356,8 @@ public partial class TextBlock : Control
                 return _styleTextHorizontalAlignment.HasLocalValue;
             case nameof(TextVerticalAlignment):
                 return _styleTextVerticalAlignment.HasLocalValue;
+            case nameof(AutoFitWidth):
+                return _styleAutoFitWidth.HasLocalValue;
             case nameof(WrapText):
                 return _styleWrapText.HasLocalValue;
             default:
@@ -361,6 +385,10 @@ public partial class TextBlock : Control
                 if (_styleTextVerticalAlignment.ClearLocal())
                     NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
                 return;
+            case nameof(AutoFitWidth):
+                if (_styleAutoFitWidth.ClearLocal())
+                    NotifyPropertyChanged(AutoFitWidthChangedArgs);
+                return;
             case nameof(WrapText):
                 if (_styleWrapText.ClearLocal())
                     NotifyPropertyChanged(WrapTextChangedArgs);
@@ -381,6 +409,8 @@ public partial class TextBlock : Control
             NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
         if (_styleTextVerticalAlignment.BeginStyle(LayoutAlignment.Center))
             NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
+        if (_styleAutoFitWidth.BeginStyle(false))
+            NotifyPropertyChanged(AutoFitWidthChangedArgs);
         if (_styleWrapText.BeginStyle(false))
             NotifyPropertyChanged(WrapTextChangedArgs);
     }
@@ -397,6 +427,8 @@ public partial class TextBlock : Control
             NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
         if (_styleTextVerticalAlignment.CommitStyle())
             NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
+        if (_styleAutoFitWidth.CommitStyle())
+            NotifyPropertyChanged(AutoFitWidthChangedArgs);
         if (_styleWrapText.CommitStyle())
             NotifyPropertyChanged(WrapTextChangedArgs);
     }
