@@ -1,6 +1,13 @@
 namespace Sachssoft.Engine.Controls.Examples;
+
+/// <summary>Stores the command-line options for the gallery.</summary>
 internal sealed class ExampleOptions
 {
+    /// <summary>Creates the resolved gallery options.</summary>
+    /// <param name="fontPath">The font path.</param>
+    /// <param name="snapshotPath">The optional screenshot path.</param>
+    /// <param name="pageIndex">The selected page index.</param>
+    /// <param name="skinId">The selected skin identifier.</param>
     private ExampleOptions(string fontPath, string? snapshotPath, int pageIndex, string skinId)
     {
         FontPath = fontPath;
@@ -9,11 +16,18 @@ internal sealed class ExampleOptions
         SkinId = skinId;
     }
 
+    /// <summary>Gets the font path.</summary>
     internal string FontPath { get; }
+    /// <summary>Gets the optional screenshot path.</summary>
     internal string? SnapshotPath { get; }
+    /// <summary>Gets the selected page index.</summary>
     internal int PageIndex { get; }
+    /// <summary>Gets the selected skin identifier.</summary>
     internal string SkinId { get; }
 
+    /// <summary>Parses and resolves the command-line options.</summary>
+    /// <param name="args">The command-line arguments.</param>
+    /// <returns>The resolved options.</returns>
     internal static ExampleOptions Parse(string[] args)
     {
         string? font = null, snapshot = null;
@@ -42,7 +56,15 @@ internal sealed class ExampleOptions
                     "tools" => 4,
                     "bars" => 5,
                     "fonts" => 6,
-                    _ => throw new ArgumentException("Page must be controls, layout, advanced, curve, tools, bars or fonts.")};
+                    "native" => 7,
+                    "assets" => 8,
+                    "layouts" => 9,
+                    "inspector" => 10,
+                    "styling" => 11,
+                    "canvas" => 12,
+                    "viewport" => 13,
+                    _ => throw new ArgumentException("Unknown gallery page. Use --help.")
+                };
         }
 
         return new ExampleOptions(ExampleFont.Resolve(font), snapshot, page, skin);

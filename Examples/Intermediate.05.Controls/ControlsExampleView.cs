@@ -9,16 +9,20 @@ namespace Sachssoft.Engine.Controls.Examples;
 /// <summary>A working atlas-backed gallery. The host supplies device snapshots, font and skin.</summary>
 internal sealed class ControlsExampleView
 {
+    /// <summary>Stores the editable gallery model.</summary>
     private readonly GalleryViewModel _model = new();
-    private Button _openFile = null!;
+
+    /// <summary>Displays the latest interaction feedback.</summary>
     private readonly TextBlock _status = new()
     {
-        Text = "Ready. Tab navigates; Escape closes popups."
+        Text = "Ready. Tab navigates. Escape closes popups."
     };
-    /// <summary>Gets the input and rendering root.</summary>
-    public Workspace Workspace { get; }
+
+    /// <summary>Stores the file dialog activation button.</summary>
+    private readonly Button _openFile;
 
     /// <summary>Creates all controls with central styles and commands for each dialog.</summary>
+    /// <param name="changeSkin">Optional callback to select a built-in skin.</param>
     public ControlsExampleView(Action<string>? changeSkin = null)
     {
         var tabs = new TabControl()
@@ -47,6 +51,7 @@ internal sealed class ControlsExampleView
         tabs.Items.Add(new TabItem { HeaderContent = "Inspector", Content = new ControlsInspectorPage(), Padding = Insets2.Zero });
         tabs.Items.Add(new TabItem { HeaderContent = "Styling & states", Content = new ScrollViewer { Content = new ControlsStylingPage(), HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden }, Padding = Insets2.Zero });
         tabs.Items.Add(new TabItem { HeaderContent = "Canvas & splitters", Content = new ControlsCanvasPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem { HeaderContent = "Scene & timeline", Content = new ControlsViewportPage(), Padding = Insets2.Zero });
         var menu = new MenuBar();
         var file = new MenuItem
         {
@@ -211,7 +216,11 @@ internal sealed class ControlsExampleView
         page.Add(_status);
     }
 
+    /// <summary>Gets the input and rendering root.</summary>
+    public Workspace Workspace { get; }
+
     /// <summary>Applies the active palette to application-specific gallery decorations.</summary>
+    /// <param name="skin">The active skin.</param>
     public void ApplyPalette(ControlSkin skin)
     {
         Workspace.Registry.Styles["Gallery.Page"].Background = skin.GetColor("canvas");
@@ -226,6 +235,7 @@ internal sealed class ControlsExampleView
             OpenFile();
     }
 
+    /// <summary>Opens the file selection dialog.</summary>
     private async void OpenFile()
     {
         var dialog = new OpenFileDialog()
@@ -237,6 +247,7 @@ internal sealed class ControlsExampleView
             Workspace.Post(() => _status.Text = dialog.SelectedPath ?? "");
     }
 
+    /// <summary>Opens the folder selection dialog.</summary>
     private async void OpenFolder()
     {
         var dialog = new FolderSelectorDialog()
@@ -247,6 +258,7 @@ internal sealed class ControlsExampleView
             Workspace.Post(() => _status.Text = dialog.SelectedPath ?? "");
     }
 
+    /// <summary>Opens the color selection dialog.</summary>
     private async void PickColor()
     {
         var dialog = new ColorPickerDialog()
@@ -257,5 +269,6 @@ internal sealed class ControlsExampleView
             Workspace.Post(() => _status.Text = $"Color: {dialog.SelectedColor}");
     }
 
+    /// <summary>Displays the example message box.</summary>
     private void ShowMessage() => _ = MessageBox.ShowAsync(Workspace, "All controls share the same atlas, style registry and input lifecycle.", "Sasogine Controls", MessageBoxButtons.OKCancel);
 }
