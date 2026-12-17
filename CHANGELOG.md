@@ -111,6 +111,11 @@ All notable changes to this project will be documented in this file.
 * [Bug] Validated asset view geometry, pointer ownership and drag payloads after source changes.
 * [Bug] Validated asset preview crops and refreshed disposed borrowed textures without loading during drawing.
 * [Bug] Kept reference picker dialogs synchronized with current assets and filters and prevented stale dialog results.
+* [Bug] Validated repeat timing and limited catch-up activations after stalled frames.
+* [Bug] Preserved grid sizing modes for splitter gestures without displacement.
+* [Bug] Cleared stale directory contents and navigation state when reopening file dialogs.
+* [Bug] Reset joystick output when its custom axis or inactive centering mode changes.
+* [Bug] Aligned loading spinners within padded content and corrected carousel navigation from an empty selection.
 
 
 ### Platforms

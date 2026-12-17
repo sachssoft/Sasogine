@@ -27,6 +27,9 @@ namespace Sachssoft.Engine.Controls;
 /// </remarks>
 public partial class RepeatButton : ButtonBase
 {
+    /// <summary>Limits catch-up activations after a stalled frame.</summary>
+    private const int MaximumRepeatsPerFrame = 32;
+
     /// <summary>Identifies changes to RepeatDelay.</summary>
     private static readonly PropertyChangedEventArgs RepeatDelayChangedArgs = new(nameof(RepeatDelay));
 
@@ -92,9 +95,9 @@ public partial class RepeatButton : ButtonBase
     /// </summary>
     /// <remarks>
     /// The default value is 0.075 seconds.
-    /// The value must be finite and at least 0.01 seconds.
+    /// The value must be finite and at least 0.01 seconds. Catch-up activations are limited per frame.
     /// </remarks>
-    [StyleProperty(Category = "Animation", Min = 0, Unit = "s")]
+    [StyleProperty(Category = "Animation", Min = 0.01, Unit = "s")]
     public float RepeatInterval
     {
         get => ConfigRepeatInterval;
@@ -113,6 +116,7 @@ public partial class RepeatButton : ButtonBase
         get => _styleRepeatDelay.Value;
         set
         {
+            ValidateTiming(value, 0);
             if (_styleRepeatDelay.SetLocal(value))
                 NotifyPropertyChanged(RepeatDelayChangedArgs);
         }
@@ -124,9 +128,19 @@ public partial class RepeatButton : ButtonBase
         get => _styleRepeatInterval.Value;
         set
         {
+            ValidateTiming(value, 0.01f);
             if (_styleRepeatInterval.SetLocal(value))
                 NotifyPropertyChanged(RepeatIntervalChangedArgs);
         }
+    }
+
+    /// <summary>Rejects invalid timing before committing a local or styled value.</summary>
+    /// <param name="value">The requested delay or interval in seconds.</param>
+    /// <param name="minimum">The smallest supported timing value.</param>
+    private static void ValidateTiming(float value, float minimum)
+    {
+        if (!float.IsFinite(value) || value < minimum)
+            throw new ArgumentOutOfRangeException(nameof(value));
     }
 
     /// <inheritdoc/>
@@ -150,7 +164,7 @@ public partial class RepeatButton : ButtonBase
         ControlInputEvent input = args.Input;
 
         if (input.Type == ControlInputEventType.PointerDown &&
-            input.Button == MouseButton.Left && !_held)
+            input.Button == MouseButton.Left && !_held && CanExecute)
         {
             _held = true;
             _inside = true;
@@ -179,7 +193,7 @@ public partial class RepeatButton : ButtonBase
         else if (input.Type == ControlInputEventType.KeyDown &&
                  IsFocused && input.Key is Keys.Space or Keys.Enter)
         {
-            if (!_held && !input.IsRepeat)
+            if (!_held && !input.IsRepeat && CanExecute)
             {
                 _held = true;
                 _keyboard = true;
@@ -214,25 +228,41 @@ public partial class RepeatButton : ButtonBase
     {
         base.OnUpdate(elapsed);
 
-        if (!_held || !IsAvailable() || !CanExecute)
+        if (!_held)
+            return;
+        if (!IsAvailable() || !CanExecute)
         {
-            _held = false;
+            StopRepeating();
             return;
         }
 
         if (!_keyboard && !_inside)
             return;
 
-        _elapsed += elapsed.TotalSeconds;
+        _elapsed += Math.Max(0, elapsed.TotalSeconds);
 
-        while (_held && _elapsed >= _next)
+        for (int count = 0; count < MaximumRepeatsPerFrame && _held && _elapsed >= _next; count++)
         {
             _next += ConfigRepeatInterval;
             PerformClick();
 
             if (!IsAvailable() || !CanExecute)
-                _held = false;
+                StopRepeating();
         }
+
+        if (_held && _elapsed >= _next)
+            _next = _elapsed + ConfigRepeatInterval;
+    }
+
+    /// <summary>Stops a repeat sequence and releases only its own pointer capture.</summary>
+    private void StopRepeating()
+    {
+        bool pointerHeld = _held && !_keyboard;
+        _held = false;
+        _keyboard = false;
+        _inside = false;
+        if (pointerHeld)
+            Workspace?.ReleasePointer(this, _pointer);
     }
 
     /// <inheritdoc/>
@@ -268,12 +298,16 @@ public partial class RepeatButton : ButtonBase
             switch (entry.Key)
             {
                 case nameof(RepeatDelay):
-                    if (_styleRepeatDelay.Apply(Converters.Convert<float>("Single", entry.Value)))
+                    float delay = Converters.Convert<float>("Single", entry.Value);
+                    ValidateTiming(delay, 0);
+                    if (_styleRepeatDelay.Apply(delay))
                         NotifyPropertyChanged(RepeatDelayChangedArgs);
                     break;
 
                 case nameof(RepeatInterval):
-                    if (_styleRepeatInterval.Apply(Converters.Convert<float>("Single", entry.Value)))
+                    float interval = Converters.Convert<float>("Single", entry.Value);
+                    ValidateTiming(interval, 0.01f);
+                    if (_styleRepeatInterval.Apply(interval))
                         NotifyPropertyChanged(RepeatIntervalChangedArgs);
                     break;
             }

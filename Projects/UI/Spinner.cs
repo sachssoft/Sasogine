@@ -64,6 +64,7 @@ public partial class Spinner : Control
         get => _styleAnimationSpeed.Value;
         set
         {
+            ValidateSpeed(value);
             if (_styleAnimationSpeed.SetLocal(value))
                 NotifyPropertyChanged(AnimationSpeedChangedArgs);
         }
@@ -72,8 +73,16 @@ public partial class Spinner : Control
     /// <summary>
     /// Gets or sets AnimationSpeed; a local assignment overrides the style.
     /// </summary>
-    [StyleProperty(Category = "Animation")]
+    [StyleProperty(Category = "Animation", Min = 0)]
     public float AnimationSpeed { get => ConfigAnimationSpeed; set => ConfigAnimationSpeed = value; }
+
+    /// <summary>Rejects negative or nonfinite animation speeds.</summary>
+    /// <param name="value">The requested rotations per second.</param>
+    private static void ValidateSpeed(float value)
+    {
+        if (!float.IsFinite(value) || value < 0)
+            throw new ArgumentOutOfRangeException(nameof(value));
+    }
 
     /// <inheritdoc/>
     internal override void Prepare()
@@ -93,7 +102,7 @@ public partial class Spinner : Control
     {
         if (_active.NewValue && IsAvailable())
         {
-            double next = (_phase + elapsed.TotalSeconds * _speed.NewValue) % 1;
+            double next = (_phase + Math.Max(0, elapsed.TotalSeconds) * _speed.NewValue) % 1;
             if (_phase != next)
             {
                 _phase = next;
@@ -106,8 +115,10 @@ public partial class Spinner : Control
     protected override void OnDraw(ControlDrawContext context)
     {
         base.OnDraw(context);
-        Vector2 center = new(Bounds.Width / 2, Bounds.Height / 2);
+        Vector2 center = new(Padding.Left + ContentBounds.Width / 2, Padding.Top + ContentBounds.Height / 2);
         float radius = MathF.Max(0, MathF.Min(ContentBounds.Width, ContentBounds.Height) / 2 - 2);
+        if (radius <= 0)
+            return;
         for (int i = 0; i < 12; i++)
         {
             float angle = (i / 12f + (float)_phase) * MathF.Tau;
@@ -131,7 +142,9 @@ public partial class Spinner : Control
                         NotifyPropertyChanged(IsSpinningChangedArgs);
                     break;
                 case nameof(AnimationSpeed):
-                    if (_styleAnimationSpeed.Apply(Converters.Convert<float>("Single", entry.Value)))
+                    float speed = Converters.Convert<float>("Single", entry.Value);
+                    ValidateSpeed(speed);
+                    if (_styleAnimationSpeed.Apply(speed))
                         NotifyPropertyChanged(AnimationSpeedChangedArgs);
                     break;
             }

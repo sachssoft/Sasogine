@@ -281,11 +281,16 @@ public sealed partial class GridSplitter : Control
         float maximum = MathF.Min(_first.Maximum, total - MathF.Max(MinimumPaneSize, _second.Minimum));
         if (!float.IsFinite(delta) || !float.IsFinite(minimum) || !float.IsFinite(maximum) || minimum > maximum)
             return;
-        float firstSize = Math.Clamp(_firstSize + delta, minimum, maximum);
+        float firstSize = delta == 0 ? _firstSize : Math.Clamp(_firstSize + delta, minimum, maximum);
         float secondSize = total - firstSize;
         GridLength first = new(firstSize);
         GridLength second = new(secondSize);
-        if (_firstLength.Unit == GridUnitType.Proportion && _secondLength.Unit == GridUnitType.Proportion)
+        if (firstSize == _firstSize)
+        {
+            first = _firstLength;
+            second = _secondLength;
+        }
+        else if (_firstLength.Unit == GridUnitType.Proportion && _secondLength.Unit == GridUnitType.Proportion)
         {
             double weight = Math.Min(float.MaxValue, (double)_firstLength.Value + _secondLength.Value);
             first = GridLength.Proportion((float)(weight * firstSize / total));

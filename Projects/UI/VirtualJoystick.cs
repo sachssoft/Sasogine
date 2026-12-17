@@ -418,7 +418,10 @@ public partial class VirtualJoystick : Control
         if (!float.IsFinite(d.ConfigCustomAxis.X) || !float.IsFinite(d.ConfigCustomAxis.Y) || (d.ConfigMovementMode == JoystickMovementMode.CustomAxis && d.ConfigCustomAxis == Vector2.Zero))
             throw new InvalidOperationException("Custom joystick axis must be finite and nonzero.");
         var next = new VirtualJoystickSettings(d.ConfigMovementMode, d.ConfigPlacementMode, d.ConfigCustomAxis, d.ConfigRadius, d.ConfigThumbSize, d.ConfigDeadZone, d.ConfigReturnToCenter, d.ConfigInvertX, d.ConfigInvertY, d.ConfigResponseCurve);
-        bool cancel = _settings.WasEnsured && (next.MovementMode != _settings.NewValue.MovementMode || next.PlacementMode != _settings.NewValue.PlacementMode);
+        bool cancel = _settings.WasEnsured && (next.MovementMode != _settings.NewValue.MovementMode ||
+            next.PlacementMode != _settings.NewValue.PlacementMode ||
+            next.MovementMode == JoystickMovementMode.CustomAxis && next.CustomAxis != _settings.NewValue.CustomAxis ||
+            !IsActive && next.ReturnToCenter && !_settings.NewValue.ReturnToCenter);
         if (_settings.EnsureChange(next) && cancel)
             Reset();
         if (!IsAvailable())

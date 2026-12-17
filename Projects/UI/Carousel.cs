@@ -716,7 +716,7 @@ public partial class Carousel : ContainerControl
     {
         bool arrows = (NavigationMode & CarouselNavigationMode.Arrows) != 0 && Items.Count > 1;
         _previous.IsVisible = _next.IsVisible = arrows;
-        _previous.IsEnabled = Items.Count > 0 && (IsLooping || _selectedIndex > 0);
+        _previous.IsEnabled = Items.Count > 0 && (IsLooping || _selectedIndex != 0);
         _next.IsEnabled = Items.Count > 0 && (IsLooping || _selectedIndex < Items.Count - 1);
         _previous.Content = Orientation == Orientation.Horizontal ? "‹" : "↑";
         _next.Content = Orientation == Orientation.Horizontal ? "›" : "↓";

@@ -295,13 +295,15 @@ public abstract partial class FileDialog : Dialog
     /// <inheritdoc/>
     protected override void OnOpening()
     {
-        RefreshLocations();
-
         SelectedPath = null;
         _directory = null;
         _history.Clear();
         _historyIndex = -1;
         _name.Text = string.Empty;
+        _path.Text = string.Empty;
+        _status.Text = string.Empty;
+        RefreshItems();
+        RefreshLocations();
 
         _updating = true;
 
@@ -610,7 +612,10 @@ public abstract partial class FileDialog : Dialog
         _list.Items.Clear();
 
         if (_directory is null)
+        {
+            _up.IsEnabled = _back.IsEnabled = false;
             return;
+        }
 
         var filter = _filter.SelectedItem?.Value as FileDialogFilter;
 
