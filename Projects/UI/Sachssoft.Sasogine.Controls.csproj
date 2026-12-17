@@ -35,6 +35,9 @@
 		<Compile Update="Slider.Properties.cs">
 			<DependentUpon>Slider.cs</DependentUpon>
 		</Compile>
+		<Compile Update="OrientedRangeControl.Properties.cs">
+			<DependentUpon>OrientedRangeControl.cs</DependentUpon>
+		</Compile>
 		<Compile Update="RangeControl.Properties.cs">
 			<DependentUpon>RangeControl.cs</DependentUpon>
 		</Compile>

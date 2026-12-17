@@ -9,7 +9,7 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// An independent scrollbar with arrow, page and thumb interaction.
 /// </summary>
-public sealed partial class ScrollBar : RangeControl
+public sealed partial class ScrollBar : OrientedRangeControl
 {
     /// <summary>Identifies changes to MinimumThumbExtent.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumThumbExtentChangedArgs = new(nameof(MinimumThumbExtent));

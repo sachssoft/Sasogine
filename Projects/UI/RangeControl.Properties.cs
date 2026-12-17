@@ -49,16 +49,6 @@ public abstract partial class RangeControl
     }
 
     /// <summary>
-    /// Gets or sets the horizontal or vertical direction of the control; defaults to horizontal.
-    /// </summary>
-    [StyleProperty(Category = "Layout")]
-    public Orientation Orientation
-    {
-        get => ConfigOrientation;
-        set => ConfigOrientation = value;
-    }
-
-    /// <summary>
     /// Gets the clamped current value or sets a finite value, clamped to the range and snapped to the configured step when positive.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The assigned value is not finite.</exception>
@@ -89,17 +79,6 @@ public abstract partial class RangeControl
     /// Gets the normalized position of the current value in the range, or zero when the bounds are equal.
     /// </summary>
     protected float Fraction => Maximum == Minimum ? 0 : (float)(((double)Value - Minimum) / ((double)Maximum - Minimum));
-
-    /// <summary>Gets or sets the orientation stored in the style property.</summary>
-    internal Orientation ConfigOrientation
-    {
-        get => _styleOrientation.Value;
-        set
-        {
-            if (_styleOrientation.SetLocal(value))
-                NotifyPropertyChanged(OrientationChangedArgs);
-        }
-    }
 
     /// <summary>Gets or sets the minimum stored in the style property.</summary>
     internal float ConfigMinimum

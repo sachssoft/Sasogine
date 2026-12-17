@@ -20,9 +20,6 @@ public abstract partial class RangeControl : Control
     /// <summary>Identifies changes to Minimum.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumChangedArgs = new(nameof(Minimum));
 
-    /// <summary>Identifies changes to Orientation.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
-
     /// <summary>Identifies changes to SmallChange.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SmallChangeChangedArgs = new(nameof(SmallChange));
 
@@ -31,9 +28,6 @@ public abstract partial class RangeControl : Control
 
     /// <summary>Identifies changes to Value.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ValueChangedArgs = new(nameof(Value));
-
-    /// <summary>Stores the styled or locally assigned orientation.</summary>
-    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Horizontal);
 
     /// <summary>Stores the styled or locally assigned large change.</summary>
     private StyleProperty<float> _styleLargeChange = new(10f);
@@ -69,13 +63,13 @@ public abstract partial class RangeControl : Control
     }
 
     /// <summary>
-    /// Validates the finite range, nonnegative increments, step and supported orientation.
+    /// Validates the finite range, nonnegative increments and step.
     /// </summary>
-    /// <exception cref="InvalidOperationException">The configured range, value, increments, step or orientation is invalid.</exception>
-    protected void ValidateRange()
+    /// <exception cref="InvalidOperationException">The configured range, value, increments or step is invalid.</exception>
+    protected virtual void ValidateRange()
     {
         float step = ConfigStep;
-        if (!float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum < Minimum || !float.IsFinite(ConfigValue) || !float.IsFinite(SmallChange) || SmallChange < 0 || !float.IsFinite(LargeChange) || LargeChange < 0 || !float.IsFinite(step) || step < 0 || Orientation is not (Orientation.Horizontal or Orientation.Vertical))
+        if (!float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum < Minimum || !float.IsFinite(ConfigValue) || !float.IsFinite(SmallChange) || SmallChange < 0 || !float.IsFinite(LargeChange) || LargeChange < 0 || !float.IsFinite(step) || step < 0)
             throw new InvalidOperationException("Invalid control range.");
     }
 
@@ -148,10 +142,6 @@ public abstract partial class RangeControl : Control
         {
             switch (entry.Key)
             {
-                case nameof(Orientation):
-                    if (_styleOrientation.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
-                        NotifyPropertyChanged(OrientationChangedArgs);
-                    break;
                 case nameof(Minimum):
                     if (_styleMinimum.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MinimumChangedArgs);
@@ -185,8 +175,6 @@ public abstract partial class RangeControl : Control
     {
         switch (property)
         {
-            case nameof(Orientation):
-                return _styleOrientation.HasLocalValue;
             case nameof(Minimum):
                 return _styleMinimum.HasLocalValue;
             case nameof(Maximum):
@@ -212,10 +200,6 @@ public abstract partial class RangeControl : Control
     {
         switch (property)
         {
-            case nameof(Orientation):
-                if (_styleOrientation.ClearLocal())
-                    NotifyPropertyChanged(OrientationChangedArgs);
-                return;
             case nameof(Minimum):
                 if (_styleMinimum.ClearLocal())
                     NotifyPropertyChanged(MinimumChangedArgs);
@@ -250,8 +234,6 @@ public abstract partial class RangeControl : Control
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        if (_styleOrientation.BeginStyle(Orientation.Horizontal))
-            NotifyPropertyChanged(OrientationChangedArgs);
         if (_styleMinimum.BeginStyle(0f))
             NotifyPropertyChanged(MinimumChangedArgs);
         if (_styleMaximum.BeginStyle(100f))
@@ -272,8 +254,6 @@ public abstract partial class RangeControl : Control
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
-        if (_styleOrientation.CommitStyle())
-            NotifyPropertyChanged(OrientationChangedArgs);
         if (_styleMinimum.CommitStyle())
             NotifyPropertyChanged(MinimumChangedArgs);
         if (_styleMaximum.CommitStyle())

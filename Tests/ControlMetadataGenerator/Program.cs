@@ -23,11 +23,17 @@ Require(!registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(T
 var rangeProperties = registry.GetProperties(typeof(Slider)).ToDictionary(p => p.Name);
 Require(rangeProperties[nameof(RangeControl.Value)].DefaultValue is float rangeValue && rangeValue == 0f,
     "The clamped range getter did not resolve its own style field.");
-Require(rangeProperties[nameof(RangeControl.Orientation)].DefaultValue is Sachssoft.Engine.Orientation rangeOrientation &&
+Require(rangeProperties[nameof(OrientedRangeControl.Orientation)].DefaultValue is Sachssoft.Engine.Orientation rangeOrientation &&
     rangeOrientation == Sachssoft.Engine.Orientation.Horizontal, "Range orientation metadata is missing or incorrect.");
 Require(!rangeProperties.ContainsKey("Axis"), "The obsolete range axis key was registered.");
+Require(!registry.GetProperties(typeof(ValueBar)).Any(p => p.Name == nameof(OrientedRangeControl.Orientation)),
+    "ValueBar must not expose orientation metadata.");
+Require(registry.Find(typeof(OrientedRangeControl))?.Factory is null, "The oriented range base must remain abstract.");
+Require(registry.GetProperties(typeof(ProgressBar)).Any(p => p.Name == nameof(OrientedRangeControl.Orientation)) &&
+    registry.GetProperties(typeof(ScrollBar)).Any(p => p.Name == nameof(OrientedRangeControl.Orientation)),
+    "ProgressBar and ScrollBar must retain orientation metadata.");
 var wrapProperties = registry.GetProperties(typeof(Sachssoft.Engine.Controls.Layouts.WrapPanel)).ToDictionary(p => p.Name);
-Require(wrapProperties.ContainsKey(nameof(RangeControl.Orientation)) && !wrapProperties.ContainsKey("Axis"),
+Require(wrapProperties.ContainsKey(nameof(OrientedRangeControl.Orientation)) && !wrapProperties.ContainsKey("Axis"),
     "WrapPanel must register only the unified orientation key.");
 
 const string nativeManifest = """

@@ -9,7 +9,7 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A draggable horizontal or vertical scalar slider.
 /// </summary>
-public sealed partial class Slider : RangeControl
+public sealed partial class Slider : OrientedRangeControl
 {
     /// <summary>Identifies changes to ThumbSize.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeChangedArgs = new(nameof(ThumbSize));

@@ -6,7 +6,7 @@ using System.ComponentModel;
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>Displays progress without accepting user input.</summary>
-public sealed partial class ProgressBar : RangeControl
+public sealed partial class ProgressBar : OrientedRangeControl
 {
     /// <summary>Identifies changes to AnimationSpeed.</summary>
     private static readonly PropertyChangedEventArgs AnimationSpeedArgs = new(nameof(AnimationSpeed));
