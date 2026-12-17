@@ -2,11 +2,30 @@ using Microsoft.Xna.Framework;
 using System;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// A checkbox with an optional indeterminate state.
 /// </summary>
-public class CheckBox : ToggleButton
+public partial class CheckBox : ToggleButton
 {
+    /// <summary>Identifies changes to GlyphSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs GlyphSizeChangedArgs = new(nameof(GlyphSize));
+
+    /// <summary>Identifies changes to IsThreeState.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IsThreeStateChangedArgs = new(nameof(IsThreeState));
+
+    /// <summary>Identifies changes to TextSpacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextSpacingChangedArgs = new(nameof(TextSpacing));
+
+    /// <summary>Stores the styled or locally assigned selection glyph size.</summary>
+    private StyleProperty<Size2> _styleGlyphSize = new(new Size2(24));
+
+    /// <summary>Stores whether interactive activation cycles through three states.</summary>
+    private StyleProperty<bool> _styleIsThreeState = new(false);
+
+    /// <summary>Stores the styled or locally assigned gap between the selection glyph and content.</summary>
+    private StyleProperty<float> _styleTextSpacing = new(8f);
+
     /// <summary>
     /// Initializes a new check box instance.
     /// </summary>
@@ -15,22 +34,7 @@ public class CheckBox : ToggleButton
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "CheckBox";
-    /// <summary>
-    /// Gets or sets is checked.
-    /// </summary>
-    public new bool? IsChecked { get => ConfigIsChecked; set => SetChecked(value); }
-    /// <summary>
-    /// Gets or sets is three state.
-    /// </summary>
-    public bool IsThreeState { get => ConfigIsThreeState; set => ConfigIsThreeState = value; }
-
-    /// <inheritdoc/>
     protected override void ChangeCheckedState() => IsChecked = IsThreeState ? IsChecked is false ? true : IsChecked is true ? null : false : IsChecked != true;
-    /// <summary>
-    /// Gets whether layout reserves space for the selection glyph.
-    /// </summary>
-    protected virtual bool HasGlyph => true;
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
@@ -66,55 +70,10 @@ public class CheckBox : ToggleButton
         }
     }
 
-    private StyleProperty<bool> _styleIsThreeState = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs IsThreeStateChangedArgs = new(nameof(IsThreeState));
-    internal bool ConfigIsThreeState
-    {
-        get => _styleIsThreeState.Value;
-        set
-        {
-            if (_styleIsThreeState.SetLocal(value))
-                NotifyPropertyChanged(IsThreeStateChangedArgs);
-        }
-    }
-
-    private StyleProperty<Size2> _styleGlyphSize = new(new Size2(24));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs GlyphSizeChangedArgs = new(nameof(GlyphSize));
-    internal Size2 ConfigGlyphSize
-    {
-        get => _styleGlyphSize.Value;
-        set
-        {
-            if (_styleGlyphSize.SetLocal(value))
-                NotifyPropertyChanged(GlyphSizeChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets GlyphSize; a local assignment overrides the style.
-    /// </summary>
-    public Size2 GlyphSize { get => ConfigGlyphSize; set => ConfigGlyphSize = value; }
-
-    private StyleProperty<float> _styleTextSpacing = new(8f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TextSpacingChangedArgs = new(nameof(TextSpacing));
-    internal float ConfigTextSpacing
-    {
-        get => _styleTextSpacing.Value;
-        set
-        {
-            if (_styleTextSpacing.SetLocal(value))
-                NotifyPropertyChanged(TextSpacingChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets TextSpacing; a local assignment overrides the style.
-    /// </summary>
-    public float TextSpacing { get => ConfigTextSpacing; set => ConfigTextSpacing = value; }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The style containing the values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -122,15 +81,15 @@ public class CheckBox : ToggleButton
         {
             switch (entry.Key)
             {
-                case "IsThreeState":
+                case nameof(IsThreeState):
                     if (_styleIsThreeState.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(IsThreeStateChangedArgs);
                     break;
-                case "GlyphSize":
+                case nameof(GlyphSize):
                     if (_styleGlyphSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
                         NotifyPropertyChanged(GlyphSizeChangedArgs);
                     break;
-                case "TextSpacing":
+                case nameof(TextSpacing):
                     if (_styleTextSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(TextSpacingChangedArgs);
                     break;
@@ -138,15 +97,16 @@ public class CheckBox : ToggleButton
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "IsThreeState":
+            case nameof(IsThreeState):
                 return _styleIsThreeState.HasLocalValue;
-            case "GlyphSize":
+            case nameof(GlyphSize):
                 return _styleGlyphSize.HasLocalValue;
-            case "TextSpacing":
+            case nameof(TextSpacing):
                 return _styleTextSpacing.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -156,19 +116,20 @@ public class CheckBox : ToggleButton
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The style property whose local value is cleared.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "IsThreeState":
+            case nameof(IsThreeState):
                 if (_styleIsThreeState.ClearLocal())
                     NotifyPropertyChanged(IsThreeStateChangedArgs);
                 return;
-            case "GlyphSize":
+            case nameof(GlyphSize):
                 if (_styleGlyphSize.ClearLocal())
                     NotifyPropertyChanged(GlyphSizeChangedArgs);
                 return;
-            case "TextSpacing":
+            case nameof(TextSpacing):
                 if (_styleTextSpacing.ClearLocal())
                     NotifyPropertyChanged(TextSpacingChangedArgs);
                 return;

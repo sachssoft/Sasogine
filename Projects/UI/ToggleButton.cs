@@ -23,32 +23,13 @@ namespace Sachssoft.Engine.Controls;
 /// derived controls to represent checked, unchecked, and mixed states.
 /// </para>
 /// </remarks>
-public class ToggleButton : ButtonBase
+public partial class ToggleButton : ButtonBase
 {
-    private StyleProperty<bool?> _styleIsChecked = new(false);
-
+    /// <summary>Identifies changes to IsChecked.</summary>
     private static readonly PropertyChangedEventArgs IsCheckedChangedArgs = new(nameof(IsChecked));
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="ToggleButton"/> class.
-    /// </summary>
-    public ToggleButton()
-    {
-    }
-
-    /// <summary>
-    /// Gets or sets whether the button is checked.
-    /// </summary>
-    /// <remarks>
-    /// Setting this property updates the checked state and raises
-    /// <see cref="CheckedChanged"/> when the state changes.
-    /// An internal mixed state is exposed as <see langword="false"/>.
-    /// </remarks>
-    public bool IsChecked
-    {
-        get => ConfigIsChecked == true;
-        set => SetChecked(value);
-    }
+    /// <summary>Stores the styled or locally assigned checked state, including the mixed state.</summary>
+    private StyleProperty<bool?> _styleIsChecked = new(false);
 
     /// <summary>
     /// Occurs when the checked state changes through <see cref="SetChecked"/>.
@@ -59,8 +40,12 @@ public class ToggleButton : ButtonBase
     /// </remarks>
     public event EventHandler? CheckedChanged;
 
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ToggleButton";
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ToggleButton"/> class.
+    /// </summary>
+    public ToggleButton()
+    {
+    }
 
     /// <summary>
     /// Updates the checked state and notifies listeners when it changes.
@@ -118,33 +103,11 @@ public class ToggleButton : ButtonBase
         base.OnClick();
     }
 
-    /// <summary>
-    /// Gets the visual state identifier combining the selection
-    /// state with the current interaction state.
-    /// </summary>
-    /// <remarks>
-    /// Selection states are Checked, Unchecked, and Mixed.
-    /// Interaction states are Normal, Hover, Pressed, and Disabled.
-    /// </remarks>
-    protected string SelectionState =>
-        (ConfigIsChecked is null ? "Mixed" : IsChecked ? "Checked" : "Unchecked") + "." +
-        (!IsAvailable() ? "Disabled" : IsHeld ? "Pressed" : IsPointerOver ? "Hover" : "Normal");
-
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
         if (!context.DrawSkinPart(this, "Background", LocalBounds, SelectionState))
             context.FillRectangle(LocalBounds, IsChecked ? PressedBackground : Background);
-    }
-
-    internal bool? ConfigIsChecked
-    {
-        get => _styleIsChecked.Value;
-        set
-        {
-            if (_styleIsChecked.SetLocal(value))
-                NotifyPropertyChanged(IsCheckedChangedArgs);
-        }
     }
 
     /// <summary>
@@ -160,7 +123,7 @@ public class ToggleButton : ButtonBase
         {
             switch (entry.Key)
             {
-                case "IsChecked":
+                case nameof(IsChecked):
                     if (_styleIsChecked.Apply(Converters.Convert<bool?>("NullableBoolean", entry.Value)))
                         NotifyPropertyChanged(IsCheckedChangedArgs);
                     break;
@@ -173,7 +136,7 @@ public class ToggleButton : ButtonBase
     {
         return property switch
         {
-            "IsChecked" => _styleIsChecked.HasLocalValue,
+            nameof(IsChecked) => _styleIsChecked.HasLocalValue,
             _ => base.IsStyleLocal(property)
         };
     }
@@ -186,7 +149,7 @@ public class ToggleButton : ButtonBase
     {
         switch (property)
         {
-            case "IsChecked":
+            case nameof(IsChecked):
                 if (_styleIsChecked.ClearLocal())
                     NotifyPropertyChanged(IsCheckedChangedArgs);
                 return;

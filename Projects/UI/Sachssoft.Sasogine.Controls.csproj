@@ -35,6 +35,21 @@
 		<Compile Update="ItemsControl.Properties.cs">
 			<DependentUpon>ItemsControl.cs</DependentUpon>
 		</Compile>
+		<Compile Update="ToggleButton.Properties.cs">
+			<DependentUpon>ToggleButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="CheckBox.Properties.cs">
+			<DependentUpon>CheckBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RadioButton.Properties.cs">
+			<DependentUpon>RadioButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RepeatButton.Properties.cs">
+			<DependentUpon>RepeatButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="SelectorButton.Properties.cs">
+			<DependentUpon>SelectorButton.cs</DependentUpon>
+		</Compile>
 	</ItemGroup>
 
 </Project>
