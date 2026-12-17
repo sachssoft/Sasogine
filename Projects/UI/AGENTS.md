@@ -4,7 +4,7 @@ Diese Regeln gelten für das Controls-Projekt. Bestehende Architektur und APIs h
 
 ## Struktur und Code-Stil
 
-- Ein benannter Typ pro passend benannter C#-Datei. Keine verschachtelten Typen oder Partial-Klassen.
+- Ein benannter Typ pro passend benannter C#-Datei. Keine verschachtelten Typen. Für Controls sind ausdrücklich genehmigte Partial-Klassen zulässig: `ControlName.cs` enthält Felder, Events, Konstruktoren und Methoden; `ControlName.Properties.cs` enthält Properties und ihre Attribute. Beide Dateien gehören zum selben Typ und bleiben im selben Ordner; die Properties-Datei wird per `DependentUpon` unter der Hauptdatei angezeigt. Feldinitialisierungen bleiben gemeinsam in der Hauptdatei. Keine leeren Partial-Dateien.
 - Vorhandene Namespaces beibehalten: `Sachssoft.Engine.Controls` sowie `Styling`, `Layouts`, `Input`, `Drawing`, `Binding`.
 - Direkte, klar benannte Control-Properties; keine separaten Control-Konfigurationsklassen oder Attached-Grid-Properties.
 - C# kompakt, sauber und gut lesbar formatieren: kurze Ausdrücke in einer Zeile, komplexe Bedingungen und Kontrollfluss sinnvoll umbrechen, logische Abschnitte mit Leerzeilen trennen. Keine unnötigen Abstraktionen oder Duplikate.

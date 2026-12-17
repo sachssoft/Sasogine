@@ -11,25 +11,57 @@ namespace Sachssoft.Engine.Controls;
 /// Provides a file system dialog with directory navigation, file selection,
 /// configurable favorite folders, and drive locations.
 /// </summary>
-public abstract class FileDialog : Dialog
+public abstract partial class FileDialog : Dialog
 {
-    private static readonly PropertyChangedEventArgs SystemFavoritesArgs = new(nameof(UseSystemFavorites));
-    private static readonly PropertyChangedEventArgs SystemDrivesArgs = new(nameof(UseSystemDrives));
-    private static readonly PropertyChangedEventArgs InitialDirectoryStorageArgs = new(nameof(InitialDirectory));
+    /// <summary>Identifies changes to Filters.</summary>
     private static readonly PropertyChangedEventArgs FiltersCollectionArgs = new(nameof(Filters));
+
+    /// <summary>Identifies changes to InitialDirectory.</summary>
+    private static readonly PropertyChangedEventArgs InitialDirectoryStorageArgs = new(nameof(InitialDirectory));
+
+    /// <summary>Identifies changes to Provider.</summary>
     private static readonly PropertyChangedEventArgs ProviderStorageArgs = new(nameof(Provider));
 
+    /// <summary>Identifies changes to UseSystemDrives.</summary>
+    private static readonly PropertyChangedEventArgs SystemDrivesArgs = new(nameof(UseSystemDrives));
+
+    /// <summary>Identifies changes to UseSystemFavorites.</summary>
+    private static readonly PropertyChangedEventArgs SystemFavoritesArgs = new(nameof(UseSystemFavorites));
+
+    /// <summary>Retains the sidebar containing favorite folders and drives.</summary>
     private readonly FileDialogSidebar _sidebar = new();
+
+    /// <summary>Stores visited directories for backward navigation.</summary>
     private readonly List<string> _history = new();
+
+    /// <summary>Retains the path entry control.</summary>
     private readonly TextBox _path = new();
+
+    /// <summary>Retains the selected file name editor.</summary>
     private readonly TextBox _name = new();
+
+    /// <summary>Retains the list of directory entries.</summary>
     private readonly ListBox _list = new();
+
+    /// <summary>Retains the active file filter selector.</summary>
     private readonly ComboBox _filter = new();
+
+    /// <summary>Retains the status and error message label.</summary>
     private readonly Label _status = new();
+
+    /// <summary>Retains the backward navigation button.</summary>
     private readonly Button _back = new FileDialogGlyphButton("icon_left", "<");
+
+    /// <summary>Retains the parent directory navigation button.</summary>
     private readonly Button _up = new FileDialogGlyphButton("icon_up", "^");
+
+    /// <summary>Retains the directory refresh button.</summary>
     private readonly Button _refresh = new FileDialogGlyphButton("icon_refresh", "R");
+
+    /// <summary>Retains the selection confirmation button.</summary>
     private readonly Button _confirm = new() { StyleId = "FileDialog.ConfirmButton" };
+
+    /// <summary>Retains the cancellation button.</summary>
     private readonly Button _cancel = new()
     {
         Content = new TextBlock { Text = "Cancel" },
@@ -37,15 +69,38 @@ public abstract class FileDialog : Dialog
         ToolTip = "Cancel"
     };
 
-    private FileDialogDirectory? _directory;
+    /// <summary>Stores the lazily initialized owned file filter collection.</summary>
     private ElementCollection<FileDialogFilter>? _ownedFilters;
+
+    /// <summary>Stores custom favorite folders independently of system favorites.</summary>
+    private readonly IList<FileDialogLocation> _favoriteFolders = new List<FileDialogLocation>();
+
+    /// <summary>Stores custom drive locations independently of system drives.</summary>
+    private readonly IList<FileDialogLocation> _drives = new List<FileDialogLocation>();
+
+    /// <summary>Stores the currently displayed directory.</summary>
+    private FileDialogDirectory? _directory;
+
+    /// <summary>Stores an explicit file system provider override.</summary>
     private IFileDialogProvider? _storedProvider;
-    private string _storedInitialDirectory = string.Empty;
-    private int _historyIndex = -1;
-    private bool _useSystemFavorites = true;
-    private bool _useSystemDrives = true;
-    private bool _updating;
+
+    /// <summary>Indicates navigation through existing history rather than a new visit.</summary>
     private bool _navigatingHistory;
+
+    /// <summary>Prevents feedback while updating directory entries and filters.</summary>
+    private bool _updating;
+
+    /// <summary>Controls inclusion of system drive locations.</summary>
+    private bool _useSystemDrives = true;
+
+    /// <summary>Controls inclusion of system favorite folders.</summary>
+    private bool _useSystemFavorites = true;
+
+    /// <summary>Tracks the current directory in the navigation history.</summary>
+    private int _historyIndex = -1;
+
+    /// <summary>Stores the initial directory requested by the caller.</summary>
+    private string _storedInitialDirectory = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="FileDialog"/> class.
@@ -116,117 +171,6 @@ public abstract class FileDialog : Dialog
         Content = new FileDialogLayout(
             _back, _up, _refresh, _path, _list, _name,
             _filter, _status, _confirm, _cancel, _sidebar);
-    }
-
-    /// <summary>
-    /// Gets the collection of custom favorite folders.
-    /// System favorite folders are managed separately.
-    /// </summary>
-    public IList<FileDialogLocation> FavoriteFolders { get; } = new List<FileDialogLocation>();
-
-    /// <summary>
-    /// Gets the collection of custom drive locations.
-    /// </summary>
-    public IList<FileDialogLocation> Drives { get; } = new List<FileDialogLocation>();
-
-    /// <summary>
-    /// Gets or sets whether standard system folders are displayed
-    /// alongside custom favorite folders.
-    /// </summary>
-    public bool UseSystemFavorites
-    {
-        get => _useSystemFavorites;
-        set => SetNotify(ref _useSystemFavorites, value, SystemFavoritesArgs);
-    }
-
-    /// <summary>
-    /// Gets or sets whether local system drives are displayed
-    /// alongside custom drive locations.
-    /// </summary>
-    public bool UseSystemDrives
-    {
-        get => _useSystemDrives;
-        set => SetNotify(ref _useSystemDrives, value, SystemDrivesArgs);
-    }
-
-    /// <summary>
-    /// Gets the list control displaying favorite folders.
-    /// </summary>
-    public ListBox FavoritesList => _sidebar.Favorites;
-
-    /// <summary>
-    /// Gets the list control displaying drive locations.
-    /// </summary>
-    public ListBox DrivesList => _sidebar.Drives;
-
-    /// <summary>
-    /// Gets the currently selected file or directory path,
-    /// or <see langword="null"/> when no selection has been accepted.
-    /// </summary>
-    public string? SelectedPath { get; private set; }
-
-    /// <summary>
-    /// Gets the full path of the current directory.
-    /// </summary>
-    public string CurrentDirectory => _directory?.FullPath ?? string.Empty;
-
-    /// <summary>
-    /// Gets the current error or status message.
-    /// </summary>
-    public string ErrorText => _status.Text;
-
-    /// <summary>
-    /// Gets the list control displaying directory entries.
-    /// </summary>
-    public ListBox FileList => _list;
-
-    /// <summary>Gets the confirmation button for individual content, style and size customization.</summary>
-    public Button ConfirmButton => _confirm;
-
-    /// <summary>Gets the cancellation button for individual content, style and size customization.</summary>
-    public Button CancelButton => _cancel;
-
-    /// <summary>
-    /// Gets the text box used to enter or display the selected file name.
-    /// </summary>
-    public TextBox FileNameBox => _name;
-
-    /// <summary>
-    /// Gets or sets the initial directory displayed when the dialog opens.
-    /// </summary>
-    public string InitialDirectory
-    {
-        get => ConfigInitialDirectory;
-        set => ConfigInitialDirectory = value;
-    }
-
-    /// <summary>
-    /// Gets the collection of file filters available in the dialog.
-    /// </summary>
-    public IList<FileDialogFilter> Filters => ConfigFilters;
-
-    /// <summary>
-    /// Gets a value indicating whether the dialog selects directories
-    /// instead of files.
-    /// </summary>
-    protected abstract bool SelectsDirectory { get; }
-
-    private IFileDialogProvider Provider =>
-        ConfigProvider ?? Workspace?.Registry.FileSystem ?? new LocalFileDialogProvider();
-
-    internal string ConfigInitialDirectory
-    {
-        get => _storedInitialDirectory;
-        set => SetNotify(ref _storedInitialDirectory, value, InitialDirectoryStorageArgs);
-    }
-
-    internal IList<FileDialogFilter> ConfigFilters =>
-        _ownedFilters ??= new(this, FiltersCollectionArgs);
-
-    internal IFileDialogProvider? ConfigProvider
-    {
-        get => _storedProvider;
-        set => SetNotify(ref _storedProvider, value, ProviderStorageArgs);
     }
 
     /// <inheritdoc/>
@@ -519,6 +463,7 @@ public abstract class FileDialog : Dialog
         AcceptSelection();
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         return base.IsStyleLocal(property);
@@ -539,6 +484,7 @@ public abstract class FileDialog : Dialog
         base.ResetStyledValues();
     }
 
+    /// <summary>Rebuilds the visible directory entries using the selected filter.</summary>
     private void RefreshItems()
     {
         _list.SelectedIndex = -1;

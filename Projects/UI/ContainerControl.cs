@@ -12,8 +12,13 @@ namespace Sachssoft.Engine.Controls;
 /// Ownership changes take effect immediately, while changes to the committed child collection
 /// may be deferred until a safe traversal boundary.
 /// </remarks>
-public abstract class ContainerControl : Control
+public abstract partial class ContainerControl : Control
 {
+    /// <summary>
+    /// Provides access to the committed child collection.
+    /// </summary>
+    private readonly ControlCollection _view;
+
     /// <summary>
     /// Stores the child controls currently committed to this container.
     /// </summary>
@@ -23,11 +28,6 @@ public abstract class ContainerControl : Control
     /// Stores all logically owned child controls, including pending additions.
     /// </summary>
     private readonly List<Control> _ownedChildren = new();
-
-    /// <summary>
-    /// Provides access to the committed child collection.
-    /// </summary>
-    private readonly ControlCollection _view;
 
     /// <summary>
     /// Indicates whether the cached child ordering must be rebuilt.
@@ -47,58 +47,11 @@ public abstract class ContainerControl : Control
         _view = new ControlCollection(this, _children);
     }
 
-    /// <summary>
-    /// Gets the committed child controls in insertion order.
-    /// </summary>
-    /// <remarks>
-    /// Logical ownership reservations take effect immediately, even when changes
-    /// to the committed collection are deferred.
-    /// </remarks>
-    public ControlCollection Children => _view;
-
     /// <summary>Compares two children for drawing and hit testing.</summary>
     /// <param name="first">The first child to order.</param>
     /// <param name="second">The second child to order.</param>
     /// <returns>A negative value when the first child draws before the second.</returns>
     internal virtual int CompareChildOrder(Control first, Control second) => first.ZIndex.CompareTo(second.ZIndex);
-
-    /// <summary>
-    /// Gets the committed child controls in drawing order.
-    /// </summary>
-    /// <remarks>
-    /// The cached array is rebuilt when its ordering is invalidated.
-    /// Children that compare equal retain their committed insertion order.
-    /// </remarks>
-    internal Control[] OrderedChildren
-    {
-        get
-        {
-            if (!_orderDirty)
-                return _ordered;
-
-            if (_ordered.Length != _children.Count)
-                _ordered = new Control[_children.Count];
-
-            _children.CopyTo(_ordered);
-
-            for (int i = 1; i < _ordered.Length; i++)
-            {
-                var item = _ordered[i];
-                int j = i - 1;
-
-                while (j >= 0 && CompareChildOrder(_ordered[j], item) > 0)
-                {
-                    _ordered[j + 1] = _ordered[j];
-                    j--;
-                }
-
-                _ordered[j + 1] = item;
-            }
-
-            _orderDirty = false;
-            return _ordered;
-        }
-    }
 
     /// <summary>
     /// Reserves ownership of a child control and schedules its addition to the committed collection.
@@ -139,11 +92,14 @@ public abstract class ContainerControl : Control
     {
         ArgumentNullException.ThrowIfNull(child);
         VerifyTreeMutation();
+
         if (!ReferenceEquals(child.Parent, this))
             throw new InvalidOperationException("The control is not owned by this container.");
+
         if ((uint)index >= (uint)_ownedChildren.Count)
             throw new ArgumentOutOfRangeException(nameof(index));
         int previous = _ownedChildren.IndexOf(child);
+
         if (previous == index)
             return;
         _ownedChildren.RemoveAt(previous);
@@ -166,20 +122,6 @@ public abstract class ContainerControl : Control
 
         foreach (Control child in children)
             Remove(child);
-    }
-
-    /// <summary>
-    /// Removes a local style override and restores the corresponding style value.
-    /// </summary>
-    /// <param name="property">The name of the style property to reset.</param>
-    public override void ResetStyleProperty(string property)
-    {
-        switch (property)
-        {
-            default:
-                base.ResetStyleProperty(property);
-                return;
-        }
     }
 
     /// <summary>
@@ -252,17 +194,12 @@ public abstract class ContainerControl : Control
                 "A control can have only one owner. Remove it before reparenting.");
         }
 
+
         for (Control? ancestor = this; ancestor is not null; ancestor = ancestor.Parent)
         {
             if (ReferenceEquals(ancestor, child))
                 throw new InvalidOperationException("Control trees cannot contain cycles.");
         }
-    }
-
-    /// <inheritdoc/>
-    protected override void ResetStyledValues()
-    {
-        base.ResetStyledValues();
     }
 
     /// <summary>
@@ -280,6 +217,7 @@ public abstract class ContainerControl : Control
             control.IsPointerOver = false;
             control.CancelInteraction();
         }
+
 
         if (control is ContainerControl container && ReferenceEquals(control.Workspace, root))
         {
@@ -309,16 +247,6 @@ public abstract class ContainerControl : Control
     internal void InvalidateOrder()
     {
         _orderDirty = true;
-    }
-
-    /// <inheritdoc/>
-    internal override bool IsStyleLocal(string property)
-    {
-        switch (property)
-        {
-            default:
-                return base.IsStyleLocal(property);
-        }
     }
 
     /// <summary>
@@ -390,6 +318,7 @@ public abstract class ContainerControl : Control
 
             CommitRemove(previous, previousRevision);
         }
+
 
         if (next is not null)
             CommitAdd(next, nextRevision);
@@ -471,10 +400,12 @@ public abstract class ContainerControl : Control
         if (!ReferenceEquals(child.Parent, this) || !ReferenceEquals(child.CommittedParent, this))
             return;
         int index = 0;
+
         foreach (Control owned in _ownedChildren)
         {
             if (ReferenceEquals(owned, child))
                 break;
+
             if (ReferenceEquals(owned.CommittedParent, this))
                 index++;
         }

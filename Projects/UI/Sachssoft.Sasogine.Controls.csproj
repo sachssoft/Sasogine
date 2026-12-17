@@ -17,6 +17,288 @@
 		<PackageReference Remove="Sachssoft.Sasogine.DesktopGL" />
 		<Compile Remove="Validation\**\*.cs" />
 		<Compile Remove="Examples\**\*.cs" />
+		<Compile Update="ListBox.Properties.cs">
+			<DependentUpon>ListBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ComboBox.Properties.cs">
+			<DependentUpon>ComboBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TreeView.Properties.cs">
+			<DependentUpon>TreeView.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ScrollViewer.Properties.cs">
+			<DependentUpon>ScrollViewer.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ScrollBar.Properties.cs">
+			<DependentUpon>ScrollBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Slider.Properties.cs">
+			<DependentUpon>Slider.cs</DependentUpon>
+		</Compile>
+		<Compile Update="OrientedRangeControl.Properties.cs">
+			<DependentUpon>OrientedRangeControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RangeControl.Properties.cs">
+			<DependentUpon>RangeControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\WrapPanel.Properties.cs">
+			<DependentUpon>WrapPanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ProgressBar.Properties.cs">
+			<DependentUpon>ProgressBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ValueBar.Properties.cs">
+			<DependentUpon>ValueBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="IconValueDisplay.Properties.cs">
+			<DependentUpon>IconValueDisplay.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TextBlock.Properties.cs">
+			<DependentUpon>TextBlock.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Image.Properties.cs">
+			<DependentUpon>Image.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TextBox.Properties.cs">
+			<DependentUpon>TextBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="PasswordBox.Properties.cs">
+			<DependentUpon>PasswordBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ValueTextBox.Properties.cs">
+			<DependentUpon>ValueTextBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="NumericSpinner.Properties.cs">
+			<DependentUpon>NumericSpinner.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TabControl.Properties.cs">
+			<DependentUpon>TabControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TabItem.Properties.cs">
+			<DependentUpon>TabItem.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Expander.Properties.cs">
+			<DependentUpon>Expander.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ButtonBase.Properties.cs">
+			<DependentUpon>ButtonBase.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Control.Properties.cs">
+			<DependentUpon>Control.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Window.Properties.cs">
+			<DependentUpon>Window.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Dialog.Properties.cs">
+			<DependentUpon>Dialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="MessageBox.Properties.cs">
+			<DependentUpon>MessageBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="FileDialog.Properties.cs">
+			<DependentUpon>FileDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="OpenFileDialog.Properties.cs">
+			<DependentUpon>OpenFileDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="FolderSelectorDialog.Properties.cs">
+			<DependentUpon>FolderSelectorDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ColorPickerDialog.Properties.cs">
+			<DependentUpon>ColorPickerDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="AssetPickerDialog.Properties.cs">
+			<DependentUpon>AssetPickerDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="GroupBox.Properties.cs">
+			<DependentUpon>GroupBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="HeaderContentControl.Properties.cs">
+			<DependentUpon>HeaderContentControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ContainerControl.Properties.cs">
+			<DependentUpon>ContainerControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ContentControl.Properties.cs">
+			<DependentUpon>ContentControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ItemsControl.Properties.cs">
+			<DependentUpon>ItemsControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToggleButtonBase.Properties.cs">
+			<DependentUpon>ToggleButtonBase.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToggleSwitch.Properties.cs">
+			<DependentUpon>ToggleSwitch.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToggleButton.Properties.cs">
+			<DependentUpon>ToggleButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="CheckBox.Properties.cs">
+			<DependentUpon>CheckBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RadioButton.Properties.cs">
+			<DependentUpon>RadioButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RepeatButton.Properties.cs">
+			<DependentUpon>RepeatButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="SelectorButton.Properties.cs">
+			<DependentUpon>SelectorButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="AssetView.Properties.cs">
+			<DependentUpon>AssetView.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Border.Properties.cs">
+			<DependentUpon>Border.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Calendar.Properties.cs">
+			<DependentUpon>Calendar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="CanvasItem.Properties.cs">
+			<DependentUpon>CanvasItem.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Carousel.Properties.cs">
+			<DependentUpon>Carousel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Chart.Properties.cs">
+			<DependentUpon>Chart.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ColorPlane.Properties.cs">
+			<DependentUpon>ColorPlane.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ContextMenu.Properties.cs">
+			<DependentUpon>ContextMenu.cs</DependentUpon>
+		</Compile>
+		<Compile Update="CurveControl.Properties.cs">
+			<DependentUpon>CurveControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="DataTable.Properties.cs">
+			<DependentUpon>DataTable.cs</DependentUpon>
+		</Compile>
+		<Compile Update="DatePicker.Properties.cs">
+			<DependentUpon>DatePicker.cs</DependentUpon>
+		</Compile>
+		<Compile Update="DropDownButton.Properties.cs">
+			<DependentUpon>DropDownButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="GridSplitter.Properties.cs">
+			<DependentUpon>GridSplitter.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Header.Properties.cs">
+			<DependentUpon>Header.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Hyperlink.Properties.cs">
+			<DependentUpon>Hyperlink.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\InspectorCollection_T.Properties.cs">
+			<DependentUpon>InspectorCollection_T.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\InspectorGroup.Properties.cs">
+			<DependentUpon>InspectorGroup.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\InspectorPropertyMenu.Properties.cs">
+			<DependentUpon>InspectorPropertyMenu.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\InspectorView.Properties.cs">
+			<DependentUpon>InspectorView.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\MultiValueEditor_T.Properties.cs">
+			<DependentUpon>MultiValueEditor_T.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\TypedMultiValueEditor_T_TNumber.Properties.cs">
+			<DependentUpon>TypedMultiValueEditor_T_TNumber.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Inspection\TypedValueTextBox_T.Properties.cs">
+			<DependentUpon>TypedValueTextBox_T.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Label.Properties.cs">
+			<DependentUpon>Label.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\AdaptiveTilePanel.Properties.cs">
+			<DependentUpon>AdaptiveTilePanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\Canvas.Properties.cs">
+			<DependentUpon>Canvas.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\EdgePanel.Properties.cs">
+			<DependentUpon>EdgePanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\Grid.Properties.cs">
+			<DependentUpon>Grid.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\StackPanel.Properties.cs">
+			<DependentUpon>StackPanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\TiledPanel.Properties.cs">
+			<DependentUpon>TiledPanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\VirtualAdaptiveTilePanel.Properties.cs">
+			<DependentUpon>VirtualAdaptiveTilePanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\VirtualStackPanel.Properties.cs">
+			<DependentUpon>VirtualStackPanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\VirtualTilePanel.Properties.cs">
+			<DependentUpon>VirtualTilePanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Layouts\VirtualizingPanel.Properties.cs">
+			<DependentUpon>VirtualizingPanel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="MenuBar.Properties.cs">
+			<DependentUpon>MenuBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Panel.Properties.cs">
+			<DependentUpon>Panel.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ReferencePicker.Properties.cs">
+			<DependentUpon>ReferencePicker.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ReferencePicker_T.Properties.cs">
+			<DependentUpon>ReferencePicker_T.cs</DependentUpon>
+		</Compile>
+		<Compile Update="RotationControl.Properties.cs">
+			<DependentUpon>RotationControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="SceneViewport.Properties.cs">
+			<DependentUpon>SceneViewport.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ScriptTextBox.Properties.cs">
+			<DependentUpon>ScriptTextBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Separator.Properties.cs">
+			<DependentUpon>Separator.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Spinner.Properties.cs">
+			<DependentUpon>Spinner.cs</DependentUpon>
+		</Compile>
+		<Compile Update="SplitButton.Properties.cs">
+			<DependentUpon>SplitButton.cs</DependentUpon>
+		</Compile>
+		<Compile Update="StatusBar.Properties.cs">
+			<DependentUpon>StatusBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="StatusStrip.Properties.cs">
+			<DependentUpon>StatusStrip.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TimelineControl.Properties.cs">
+			<DependentUpon>TimelineControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToolBar.Properties.cs">
+			<DependentUpon>ToolBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToolBox.Properties.cs">
+			<DependentUpon>ToolBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToolStrip.Properties.cs">
+			<DependentUpon>ToolStrip.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToolTip.Properties.cs">
+			<DependentUpon>ToolTip.cs</DependentUpon>
+		</Compile>
+		<Compile Update="VirtualJoystick.Properties.cs">
+			<DependentUpon>VirtualJoystick.cs</DependentUpon>
+		</Compile>
 	</ItemGroup>
 
 </Project>

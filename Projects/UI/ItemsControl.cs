@@ -11,7 +11,7 @@ namespace Sachssoft.Engine.Controls;
 /// <remarks>Source changes are reconciled before layout. Existing item presentations survive moves
 /// and changes to other items. Virtualizing panels realize only the visible range. Sources must
 /// change on the UI thread.</remarks>
-public class ItemsControl : ContainerControl
+public partial class ItemsControl : ContainerControl
 {
     /// <summary>Identifies changes to the item template.</summary>
     private static readonly PropertyChangedEventArgs ItemTemplateChangedArgs = new(nameof(ItemTemplate));
@@ -31,6 +31,30 @@ public class ItemsControl : ContainerControl
     /// <summary>Stores the source identity associated with each presentation.</summary>
     private readonly List<object?> _sources = new();
 
+    /// <summary>Stores pooled controls and their last bound source indices.</summary>
+    private readonly List<(Control Control, int Index)> _virtualPool = new();
+
+    /// <summary>Stores the actual layout panel, which can be inside a scroll viewer.</summary>
+    private ContainerControl _panelRoot;
+
+    /// <summary>Stores the owned panel hosting materialized items.</summary>
+    private Control? _panel;
+
+    /// <summary>Stores the optional external data source.</summary>
+    private IEnumerable? _itemsSource;
+
+    /// <summary>Stores the indexed source for the current virtual layout.</summary>
+    private IList? _virtualSource;
+
+    /// <summary>Stores the collection currently observed for external changes.</summary>
+    private INotifyCollectionChanged? _subscription;
+
+    /// <summary>Stores the optional panel factory.</summary>
+    private ITemplate<ItemsControl, ContainerControl>? _itemsPanel;
+
+    /// <summary>Stores the optional item factory.</summary>
+    private ITemplate<object?, Control>? _itemTemplate;
+
     /// <summary>Indicates that the source requires reconciliation.</summary>
     private bool _itemsDirty = true;
 
@@ -39,30 +63,6 @@ public class ItemsControl : ContainerControl
 
     /// <summary>Prevents reentrant reconciliation from template callbacks.</summary>
     private bool _updating;
-
-    /// <summary>Stores the owned panel hosting materialized items.</summary>
-    private Control? _panel;
-
-    /// <summary>Stores the optional external data source.</summary>
-    private IEnumerable? _itemsSource;
-
-    /// <summary>Stores the collection currently observed for external changes.</summary>
-    private INotifyCollectionChanged? _subscription;
-
-    /// <summary>Stores the optional item factory.</summary>
-    private ITemplate<object?, Control>? _itemTemplate;
-
-    /// <summary>Stores the optional panel factory.</summary>
-    private ITemplate<ItemsControl, ContainerControl>? _itemsPanel;
-
-    /// <summary>Stores the actual layout panel, which can be inside a scroll viewer.</summary>
-    private ContainerControl _panelRoot;
-
-    /// <summary>Stores the indexed source for the current virtual layout.</summary>
-    private IList? _virtualSource;
-
-    /// <summary>Stores pooled controls and their last bound source indices.</summary>
-    private readonly List<(Control Control, int Index)> _virtualPool = new();
 
     /// <summary>Creates an empty items host using a vertical stack by default.</summary>
     public ItemsControl()
@@ -73,126 +73,12 @@ public class ItemsControl : ContainerControl
         SetOwnedControl(ref _panel, _panelRoot, ItemsPanelRootChangedArgs);
     }
 
-    /// <summary>Gets the editable direct items. Changes are rejected while ItemsSource is assigned.</summary>
-    public ItemCollection Items
-    {
-        get;
-    }
-
-    /// <summary>Gets or sets the external source; null restores direct items.</summary>
-    /// <remarks>Assigning a source requires an empty direct collection. Observable sources are
-    /// subscribed while attached to a workspace; reattachment refreshes changes made while detached.
-    /// Call RefreshItems after changing a non-observable source.</remarks>
-    public IEnumerable? ItemsSource
-    {
-        get => _itemsSource;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemsSource, value))
-                return;
-            if (value is not null && Items.Count != 0)
-                throw new InvalidOperationException("Clear direct Items before assigning ItemsSource.");
-            Unsubscribe();
-            _itemsSource = value;
-            Subscribe();
-            RefreshItems();
-            NotifyPropertyChanged(ItemsSourceChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the factory creating a fresh unowned control for each source item.</summary>
-    /// <remarks>Null uses ItemContainer and ContentControl's text/control presentation.
-    /// Replacing this template recreates presentations at the next preparation boundary.</remarks>
-    public ITemplate<object?, Control>? ItemTemplate
-    {
-        get => _itemTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemTemplate, value))
-                return;
-            if (ItemsPanelRoot is VirtualizingPanel && value is not null and not IRecyclingItemTemplate)
-                throw new InvalidOperationException("A virtualizing panel requires a recycling item template.");
-            _itemTemplate = value;
-            _templateDirty = true;
-            RefreshItems();
-            NotifyPropertyChanged(ItemTemplateChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the factory for the items layout. Null creates a vertical stack.</summary>
-    /// <remarks>The factory must return an empty unowned container. Existing presentations are
-    /// transferred into the new panel without recreating their content.</remarks>
-    public ITemplate<ItemsControl, ContainerControl>? ItemsPanel
-    {
-        get => _itemsPanel;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemsPanel, value))
-                return;
-            ContainerControl next = value is null ? new Layouts.StackPanel()
-                : value.Create(this) ?? throw new InvalidOperationException("The panel template returned null.");
-            ValidateChild(next);
-            if (next.Children.Count != 0)
-                throw new InvalidOperationException("An items panel template must create an empty container.");
-            ContainerControl previous = ItemsPanelRoot;
-            if (next is VirtualizingPanel && _itemTemplate is not null and not IRecyclingItemTemplate)
-                throw new InvalidOperationException("A virtualizing panel requires a recycling item template.");
-
-            bool wasVirtual = previous is VirtualizingPanel;
-            bool isVirtual = next is VirtualizingPanel;
-            foreach (Control presentation in _presentations)
-                previous.Remove(presentation);
-            if (previous is VirtualizingPanel previousVirtual)
-            {
-                ClearVirtualPool(previousVirtual);
-                previousVirtual.ItemsOwner = null;
-                _virtualSource = null;
-            }
-
-            Control host = next;
-            if (next is VirtualizingPanel virtualPanel)
-            {
-                virtualPanel.ItemsOwner = this;
-                host = new ScrollViewer { Content = next, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden };
-            }
-            if (wasVirtual || isVirtual)
-            {
-                _presentations.Clear();
-                _sources.Clear();
-                RefreshItems();
-            }
-            _panelRoot = next;
-            SetOwnedControl(ref _panel, host, ItemsPanelRootChangedArgs);
-            foreach (Control presentation in _presentations)
-                next.Add(presentation);
-            _itemsPanel = value;
-            NotifyPropertyChanged(ItemsPanelChangedArgs);
-        }
-    }
-
-    /// <summary>Gets the owned container created by the active panel template.</summary>
-    public ContainerControl ItemsPanelRoot => _panelRoot;
-
-    /// <summary>Gets the number of source items in the last synchronized layout.</summary>
-    public int ItemCount => ItemsPanelRoot is VirtualizingPanel ? _virtualSource?.Count ?? 0 : _presentations.Count;
-
-    /// <summary>Gets the viewport created for a virtualizing panel.</summary>
-    public ScrollViewer? ItemsScrollViewer => _panel as ScrollViewer;
-
-    /// <summary>Gets or sets the optional selection lookup used by a selector that hosts these items.</summary>
-    internal Func<int, bool>? SelectionState { get; set; }
-
-    /// <summary>Gets or sets the selector that should retain keyboard focus when a row is recycled.</summary>
-    internal Control? SelectionOwner { get; set; }
-
     /// <summary>Refreshes selection state for every realized presentation.</summary>
     internal void RefreshSelectionState()
     {
         if (SelectionState is not { } selected)
             return;
+
         if (ItemsPanelRoot is VirtualizingPanel)
         {
             foreach (var item in _virtualPool)
@@ -202,12 +88,6 @@ public class ItemsControl : ContainerControl
             for (int i = 0; i < _presentations.Count; i++)
                 _presentations[i].IsItemSelected = selected(i);
     }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(ItemsControl);
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
 
     /// <summary>Gets an existing presentation by its source-order index.</summary>
     /// <param name="index">The zero-based index in the last synchronized source.</param>
@@ -229,10 +109,12 @@ public class ItemsControl : ContainerControl
     public int IndexFromContainer(Control control)
     {
         ArgumentNullException.ThrowIfNull(control);
+
         for (Control? item = control; item is not null; item = item.Parent)
         {
             if (!ReferenceEquals(item.Parent, ItemsPanelRoot))
                 continue;
+
             if (ItemsPanelRoot is VirtualizingPanel)
             {
                 foreach (var entry in _virtualPool)
@@ -299,6 +181,7 @@ public class ItemsControl : ContainerControl
     internal override void Prepare()
     {
         base.Prepare();
+
         if (_itemsDirty)
             SynchronizeItems();
     }
@@ -307,8 +190,10 @@ public class ItemsControl : ContainerControl
     internal void VerifyItemsMutation()
     {
         VerifyTreeMutation();
+
         if (_itemsSource is not null)
             throw new InvalidOperationException("Direct Items are read-only while ItemsSource is assigned.");
+
         if (_updating)
             throw new InvalidOperationException("A template cannot mutate its owner's item collection.");
     }
@@ -342,6 +227,7 @@ public class ItemsControl : ContainerControl
         if (_updating)
             throw new InvalidOperationException("Item template creation cannot be reentered.");
         _updating = true;
+
         try
         {
             if (ItemsPanelRoot is VirtualizingPanel panel)
@@ -351,6 +237,7 @@ public class ItemsControl : ContainerControl
             }
             var reusable = new Dictionary<object, Queue<Control>>(ReferenceEqualityComparer.Instance);
             var nullItems = new Queue<Control>();
+
             if (!_templateDirty)
             {
                 for (int i = 0; i < _sources.Count; i++)
@@ -360,6 +247,7 @@ public class ItemsControl : ContainerControl
                         nullItems.Enqueue(_presentations[i]);
                         continue;
                     }
+
                     if (!reusable.TryGetValue(source, out Queue<Control>? queue))
                     {
                         queue = new Queue<Control>();
@@ -372,6 +260,7 @@ public class ItemsControl : ContainerControl
             var sources = new List<object?>();
             var presentations = new List<Control>();
             var unique = new HashSet<Control>(ReferenceEqualityComparer.Instance);
+
             foreach (object? source in _itemsSource ?? Items)
             {
                 Queue<Control>? queue = source is null ? nullItems : reusable.GetValueOrDefault(source);
@@ -379,32 +268,40 @@ public class ItemsControl : ContainerControl
                 Control control = reused ? queue!.Dequeue()
                     : _itemTemplate is null ? source as Control ?? new ItemContainer(source)
                     : _itemTemplate.Create(source) ?? throw new InvalidOperationException("The item template returned null.");
+
                 if (!unique.Add(control))
                     throw new InvalidOperationException("An item template returned the same control more than once.");
+
                 if (!ReferenceEquals(control.Parent, ItemsPanelRoot))
                 {
                     if (control.Parent is not null || control.RootOwner is not null || ReferenceEquals(control, this))
                         throw new InvalidOperationException("An item template must return an unowned control.");
+
                     for (Control? ancestor = Parent; ancestor is not null; ancestor = ancestor.Parent)
                         if (ReferenceEquals(ancestor, control))
                             throw new InvalidOperationException("An item template cannot create an ancestry cycle.");
                 }
                 sources.Add(source);
                 presentations.Add(control);
+
                 if (!reused && source is not Control)
                 {
                     control.DataContext = source;
+
                     if (_itemTemplate is IRecyclingItemTemplate recycling)
                         recycling.Rebind(control, source);
                 }
             }
 
+
             foreach (Control previous in _presentations)
                 if (!unique.Contains(previous))
                     ItemsPanelRoot.Remove(previous);
+
             for (int i = 0; i < presentations.Count; i++)
             {
                 Control presentation = presentations[i];
+
                 if (!ReferenceEquals(presentation.Parent, ItemsPanelRoot))
                     ItemsPanelRoot.Add(presentation);
                 ItemsPanelRoot.Move(presentation, i);
@@ -428,13 +325,16 @@ public class ItemsControl : ContainerControl
     private void SynchronizeVirtualSource(VirtualizingPanel panel)
     {
         IEnumerable source = _itemsSource ?? Items;
+
         if (source is not IList indexed)
         {
             var snapshot = new List<object?>();
+
             foreach (object? item in source)
                 snapshot.Add(item);
             indexed = snapshot;
         }
+
 
         if (_templateDirty)
             ClearVirtualPool(panel);
@@ -482,26 +382,33 @@ public class ItemsControl : ContainerControl
             _virtualPool.Add((control, -1));
         }
 
+
         for (int index = first; index < first + count; index++)
         {
             int slot = index % count;
             var (control, previousIndex) = _virtualPool[slot];
+
             if (index == previousIndex || !ReferenceEquals(control.CommittedParent, panel))
                 continue;
 
             object? item = source[index];
+
             if (item is Control)
                 throw new InvalidOperationException("A virtualized items source must contain data rather than owned controls.");
             Workspace? workspace = Workspace;
+
             if (previousIndex != -1 && !ReferenceEquals(control.DataContext, item))
                 workspace?.ResetRecycledInteraction(control, SelectionOwner);
             Control? previousRoot = workspace?.LocalLayoutRoot;
+
             if (workspace is not null)
                 workspace.LocalLayoutRoot = control;
+
             try
             {
                 control.DataContext = item;
                 control.IsItemSelected = SelectionState?.Invoke(index) ?? false;
+
                 if (_itemTemplate is IRecyclingItemTemplate template)
                     template.Rebind(control, item);
                 else

@@ -11,1111 +11,334 @@ namespace Sachssoft.Engine.Controls;
 /// <remarks>
 /// Controls belong to one UI thread. Drawing must not mutate properties or interaction state.
 /// </remarks>
-public abstract class Control : Element
+public abstract partial class Control : Element
 {
+    /// <summary>Identifies changes to Background.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs BackgroundChangedArgs = new(nameof(Background));
+
+    /// <summary>Identifies changes to BorderColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs BorderColorChangedArgs = new(nameof(BorderColor));
+
+    /// <summary>Identifies changes to BorderThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs BorderThicknessChangedArgs = new(nameof(BorderThickness));
+
     /// <summary>Identifies changes to the data item associated with a presentation.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DataContextChangedArgs = new(nameof(DataContext));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemSelectedArgs = new(nameof(IsItemSelected));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs BackgroundChangedArgs = new(nameof(Background));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs BorderColorChangedArgs = new(nameof(BorderColor));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs BorderThicknessChangedArgs = new(nameof(BorderThickness));
+
+    /// <summary>Identifies changes to DisabledBackground.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DisabledBackgroundChangedArgs = new(nameof(DisabledBackground));
+
+    /// <summary>Identifies changes to DisabledTextColor.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DisabledTextColorChangedArgs = new(nameof(DisabledTextColor));
+
+    /// <summary>Identifies changes to FocusColor.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FocusColorChangedArgs = new(nameof(FocusColor));
+
+    /// <summary>Identifies changes to IsFocused.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FocusedArgs = new(nameof(IsFocused));
+
+    /// <summary>Identifies changes to Font.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontChangedArgs = new(nameof(Font));
+
+    /// <summary>Identifies changes to FontName.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontNameChangedArgs = new(nameof(FontName));
+
     /// <summary>Identifies changes to the local or styled font rendering mode.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontRenderingModeChangedArgs = new(nameof(FontRenderingMode));
 
+    /// <summary>Identifies changes to FontSize.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontSizeChangedArgs = new(nameof(FontSize));
+
+    /// <summary>Identifies changes to FontStyle.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontStyleChangedArgs = new(nameof(FontStyle));
+
+    /// <summary>Identifies changes to FontWeight.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FontWeightChangedArgs = new(nameof(FontWeight));
+
+    /// <summary>Identifies changes to Height.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HeightChangedArgs = new(nameof(Height));
+
+    /// <summary>Identifies changes to HorizontalAlignment.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HorizontalAlignmentChangedArgs = new(nameof(HorizontalAlignment));
+
+    /// <summary>Identifies changes to HoverBackground.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HoverBackgroundChangedArgs = new(nameof(HoverBackground));
+
+    /// <summary>Identifies changes to IsHovered.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HoveredArgs = new(nameof(IsHovered));
+
+    /// <summary>Identifies changes to IsEnabled.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs IsEnabledChangedArgs = new(nameof(IsEnabled));
+
+    /// <summary>Identifies changes to IsFocusable.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs IsFocusableChangedArgs = new(nameof(IsFocusable));
+
+    /// <summary>Identifies changes to IsHitTestVisible.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs IsHitTestVisibleChangedArgs = new(nameof(IsHitTestVisible));
+
+    /// <summary>Identifies changes to IsVisible.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs IsVisibleChangedArgs = new(nameof(IsVisible));
+
+    /// <summary>Identifies changes to IsItemSelected.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemSelectedArgs = new(nameof(IsItemSelected));
+
+    /// <summary>Identifies changes to Margin.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs MarginChangedArgs = new(nameof(Margin));
+
+    /// <summary>Identifies changes to MinHeight.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs MinHeightChangedArgs = new(nameof(MinHeight));
+
+    /// <summary>Identifies changes to MinWidth.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs MinWidthChangedArgs = new(nameof(MinWidth));
+
+    /// <summary>Identifies changes to Opacity.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs OpacityChangedArgs = new(nameof(Opacity));
+
+    /// <summary>Identifies changes to Padding.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs PaddingChangedArgs = new(nameof(Padding));
+
+    /// <summary>Identifies changes to IsPointerOver.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs PointerOverArgs = new(nameof(IsPointerOver));
+
+    /// <summary>Identifies changes to PressedBackground.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs PressedBackgroundChangedArgs = new(nameof(PressedBackground));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs StyleIdChangedArgs = new(nameof(StyleId));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TabIndexChangedArgs = new(nameof(TabIndex));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TextColorChangedArgs = new(nameof(TextColor));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipChangedArgs = new(nameof(ToolTip));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipContentChangedArgs = new(nameof(ToolTipContent));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipDelayChangedArgs = new(nameof(ToolTipDelay));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipDurationChangedArgs = new(nameof(ToolTipDuration));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipMaxWidthChangedArgs = new(nameof(ToolTipMaxWidth));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs VerticalAlignmentChangedArgs = new(nameof(VerticalAlignment));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs WidthChangedArgs = new(nameof(Width));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ZIndexChangedArgs = new(nameof(ZIndex));
 
-    private static readonly UIRegistry DetachedRegistry = new();
-
-    private bool _applyingStyle;
-    private bool _arrangeDirty = true;
-    private bool _fontReady;
-    private bool _isPointerOver;
-    private bool _lastConstrain;
-    private bool _measureDirty = true;
-    private bool _preparePending = true;
-
-    private ulong _measureInvalidationEpoch;
-    private ulong _arrangeInvalidationEpoch;
-    private ulong _visualInvalidationEpoch;
-
-    private Bounds2 _lastSlot;
-
-    private ControlFontRequest _fontRequest;
-
-    private IFont? _measureFont;
-    private IFont? _resolvedFallback;
-    private IFont? _resolvedFont;
-
-    private int _appliedConverters = -1;
-    private int _appliedRevision = -1;
-    private int _fontResolutionRevision;
-    private int _measureFontRevision = -1;
-    private int _resolvedRegistryRevision = -1;
-
-    private Size2 _lastAvailable;
-
-    private string _styleId = string.Empty;
-
-    /// <summary>Stores the data item explicitly assigned to this control.</summary>
-    private object? _dataContext;
-    private bool _isItemSelected;
-
-    /// <summary>Tracks visual invalidation without consuming state while drawing.</summary>
-    private ulong _visualRevision;
-
-    /// <summary>Stores the workspace inheritance revision checked by the last font resolution.</summary>
-    private ulong _resolvedFontInheritanceRevision;
-
-    private StyleProperty<bool> _styleIsEnabled = new(true);
-    private StyleProperty<bool> _styleIsFocusable = new(false);
-    private StyleProperty<bool> _styleIsHitTestVisible = new(true);
-    private StyleProperty<bool> _styleIsVisible = new(true);
-
-    private StyleProperty<Color> _styleBackground = new(Color.Transparent);
-    private StyleProperty<Color> _styleBorderColor = new(Color.Transparent);
-    private StyleProperty<Color> _styleDisabledBackground = new(Color.Transparent);
-    private StyleProperty<Color> _styleDisabledTextColor = new(new Color(97, 113, 133));
-    private StyleProperty<Color> _styleFocusColor = new(Color.Transparent);
-    private StyleProperty<bool> _styleShowFocusVisual = new(true);
+    /// <summary>Identifies changes to ShowFocusVisual.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ShowFocusVisualChangedArgs = new(nameof(ShowFocusVisual));
 
-    /// <summary>Gets or sets whether the focus overlay is drawn without changing keyboard focus behavior.</summary>
-    [StyleProperty(Category = "Appearance")]
-    public bool ShowFocusVisual
-    {
-        get => _styleShowFocusVisual.Value;
-        set { if (_styleShowFocusVisual.SetLocal(value)) NotifyPropertyChanged(ShowFocusVisualChangedArgs); }
-    }
+    /// <summary>Identifies changes to StyleId.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs StyleIdChangedArgs = new(nameof(StyleId));
+
+    /// <summary>Identifies changes to TabIndex.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TabIndexChangedArgs = new(nameof(TabIndex));
+
+    /// <summary>Identifies changes to TextColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextColorChangedArgs = new(nameof(TextColor));
+
+    /// <summary>Identifies changes to ToolTip.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipChangedArgs = new(nameof(ToolTip));
+
+    /// <summary>Identifies changes to ToolTipContent.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipContentChangedArgs = new(nameof(ToolTipContent));
+
+    /// <summary>Identifies changes to ToolTipDelay.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipDelayChangedArgs = new(nameof(ToolTipDelay));
+
+    /// <summary>Identifies changes to ToolTipDuration.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipDurationChangedArgs = new(nameof(ToolTipDuration));
+
+    /// <summary>Identifies changes to ToolTipMaxWidth.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipMaxWidthChangedArgs = new(nameof(ToolTipMaxWidth));
+
+    /// <summary>Identifies changes to VerticalAlignment.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs VerticalAlignmentChangedArgs = new(nameof(VerticalAlignment));
+
+    /// <summary>Identifies changes to Width.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs WidthChangedArgs = new(nameof(Width));
+
+    /// <summary>Identifies changes to ZIndex.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ZIndexChangedArgs = new(nameof(ZIndex));
+
+    /// <summary>Provides styles and converters for controls without a workspace or explicit factory registry.</summary>
+    private static readonly UIRegistry DetachedRegistry = new();
+
+    /// <summary>Stores the slot used by the last arrangement pass.</summary>
+    private Bounds2 _lastSlot;
+
+    /// <summary>Stores the descriptor and rendering mode used for the last resolved font.</summary>
+    private ControlFontRequest _fontRequest;
+
+    /// <summary>Stores the fallback font used by the cached measurement.</summary>
+    private IFont? _measureFont;
+
+    /// <summary>Stores the fallback font used for the last successful font resolution.</summary>
+    private IFont? _resolvedFallback;
+
+    /// <summary>Stores the font resolved for measuring and drawing text.</summary>
+    private IFont? _resolvedFont;
+
+    /// <summary>Stores the available size used by the last measurement.</summary>
+    private Size2 _lastAvailable;
+
+    /// <summary>Stores the styled or locally assigned background.</summary>
+    private StyleProperty<Color> _styleBackground = new(Color.Transparent);
+
+    /// <summary>Stores the styled or locally assigned border color.</summary>
+    private StyleProperty<Color> _styleBorderColor = new(Color.Transparent);
+
+    /// <summary>Stores the styled or locally assigned disabled background.</summary>
+    private StyleProperty<Color> _styleDisabledBackground = new(Color.Transparent);
+
+    /// <summary>Stores the styled or locally assigned disabled text color.</summary>
+    private StyleProperty<Color> _styleDisabledTextColor = new(new Color(97, 113, 133));
+
+    /// <summary>Stores the styled or locally assigned focus color.</summary>
+    private StyleProperty<Color> _styleFocusColor = new(Color.Transparent);
+
+    /// <summary>Stores the styled or locally assigned hover background.</summary>
     private StyleProperty<Color> _styleHoverBackground = new(Color.Transparent);
+
+    /// <summary>Stores the styled or locally assigned pressed background.</summary>
     private StyleProperty<Color> _stylePressedBackground = new(Color.Transparent);
+
+    /// <summary>Stores the styled or locally assigned text color.</summary>
     private StyleProperty<Color> _styleTextColor = new(Color.White);
 
+    /// <summary>Stores the styled or locally assigned tool tip content.</summary>
     private StyleProperty<Control?> _styleToolTipContent = new(null);
-
-    private StyleProperty<LayoutAlignment> _styleHorizontalAlignment = new(LayoutAlignment.Stretch);
-    private StyleProperty<LayoutAlignment> _styleVerticalAlignment = new(LayoutAlignment.Stretch);
-
-    private StyleProperty<float> _styleBorderThickness = new(0f);
-    private StyleProperty<float> _styleMinHeight = new(0f);
-    private StyleProperty<float> _styleMinWidth = new(0f);
-    private StyleProperty<float> _styleOpacity = new(1f);
-    private StyleProperty<float> _styleToolTipDelay = new(0.5f);
-    private StyleProperty<float> _styleToolTipDuration = new(6f);
-    private StyleProperty<float> _styleToolTipMaxWidth = new(320f);
-
-    private StyleProperty<float?> _styleHeight = new(null);
-    private StyleProperty<float?> _styleWidth = new(null);
 
     /// <summary>Stores the styled and optional local rendering mode.</summary>
     private StyleProperty<FontRenderingMode?> _styleFontRenderingMode = new(null);
 
+    /// <summary>Stores the styled or locally assigned font style.</summary>
     private StyleProperty<FontStyle?> _styleFontStyle = new(null);
 
+    /// <summary>Stores the styled or locally assigned font weight.</summary>
     private StyleProperty<FontWeight?> _styleFontWeight = new(null);
 
+    /// <summary>Stores the styled or locally assigned font.</summary>
     private StyleProperty<IFont?> _styleFont = new(null);
 
+    /// <summary>Stores the styled or locally assigned margin.</summary>
     private StyleProperty<Insets2> _styleMargin = new(Insets2.Zero);
+
+    /// <summary>Stores the styled or locally assigned padding.</summary>
     private StyleProperty<Insets2> _stylePadding = new(Insets2.Zero);
 
+    /// <summary>Stores the styled or locally assigned horizontal alignment.</summary>
+    private StyleProperty<LayoutAlignment> _styleHorizontalAlignment = new(LayoutAlignment.Stretch);
+
+    /// <summary>Stores the styled or locally assigned vertical alignment.</summary>
+    private StyleProperty<LayoutAlignment> _styleVerticalAlignment = new(LayoutAlignment.Stretch);
+
+    /// <summary>Stores the styled or locally assigned is enabled.</summary>
+    private StyleProperty<bool> _styleIsEnabled = new(true);
+
+    /// <summary>Stores the styled or locally assigned is focusable.</summary>
+    private StyleProperty<bool> _styleIsFocusable = new(false);
+
+    /// <summary>Stores the styled or locally assigned is hit test visible.</summary>
+    private StyleProperty<bool> _styleIsHitTestVisible = new(true);
+
+    /// <summary>Stores the styled or locally assigned is visible.</summary>
+    private StyleProperty<bool> _styleIsVisible = new(true);
+
+    /// <summary>Stores the styled or locally assigned show focus visual.</summary>
+    private StyleProperty<bool> _styleShowFocusVisual = new(true);
+
+    /// <summary>Stores the styled or locally assigned border thickness.</summary>
+    private StyleProperty<float> _styleBorderThickness = new(0f);
+
+    /// <summary>Stores the styled or locally assigned min height.</summary>
+    private StyleProperty<float> _styleMinHeight = new(0f);
+
+    /// <summary>Stores the styled or locally assigned min width.</summary>
+    private StyleProperty<float> _styleMinWidth = new(0f);
+
+    /// <summary>Stores the styled or locally assigned opacity.</summary>
+    private StyleProperty<float> _styleOpacity = new(1f);
+
+    /// <summary>Stores the styled or locally assigned tool tip delay.</summary>
+    private StyleProperty<float> _styleToolTipDelay = new(0.5f);
+
+    /// <summary>Stores the styled or locally assigned tool tip duration.</summary>
+    private StyleProperty<float> _styleToolTipDuration = new(6f);
+
+    /// <summary>Stores the styled or locally assigned tool tip max width.</summary>
+    private StyleProperty<float> _styleToolTipMaxWidth = new(320f);
+
+    /// <summary>Stores the styled or locally assigned height.</summary>
+    private StyleProperty<float?> _styleHeight = new(null);
+
+    /// <summary>Stores the styled or locally assigned width.</summary>
+    private StyleProperty<float?> _styleWidth = new(null);
+
+    /// <summary>Stores the styled or locally assigned tab index.</summary>
     private StyleProperty<int> _styleTabIndex = new(0);
+
+    /// <summary>Stores the styled or locally assigned z index.</summary>
     private StyleProperty<int> _styleZIndex = new(0);
 
+    /// <summary>Stores the styled or locally assigned font size.</summary>
     private StyleProperty<int?> _styleFontSize = new(null);
 
+    /// <summary>Stores the styled or locally assigned tool tip.</summary>
     private StyleProperty<string> _styleToolTip = new(string.Empty);
 
+    /// <summary>Stores the styled or locally assigned font name.</summary>
     private StyleProperty<string?> _styleFontName = new(null);
 
+    /// <summary>Stores the style registry last applied to this control.</summary>
     private StyleRegistry? _appliedRegistry;
 
+    /// <summary>Retains the lazily created tooltip host.</summary>
     private ToolTip? _toolTipPresenter;
 
+    /// <summary>Stores the workspace used for the last font resolution.</summary>
     private Workspace? _resolvedFontWorkspace;
+
+    /// <summary>Stores the currently attached workspace.</summary>
     private Workspace? _workspace;
 
-    /// <summary>
-    /// Gets or sets the central style ID; empty uses this control's default style.
-    /// </summary>
-    public string StyleId
-    {
-        get => _styleId;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            SetNotify(ref _styleId, value, StyleIdChangedArgs);
-        }
-    }
+    /// <summary>Prevents reentrant application of style chains.</summary>
+    private bool _applyingStyle;
 
-    /// <summary>
-    /// Gets or sets an application-owned identifier.
-    /// </summary>
-    public string? Id
-    {
-        get;
-        set;
-    }
+    /// <summary>Indicates that the arranged bounds must be recalculated.</summary>
+    private bool _arrangeDirty = true;
 
-    internal UIRegistry? FactoryRegistry
-    {
-        get;
-        set;
-    }
+    /// <summary>Indicates that font resolution and derived text-metric updates have completed.</summary>
+    private bool _fontReady;
 
-    /// <summary>
-    /// Gets or sets tooltip text on any control, including scroll viewers.
-    /// </summary>
-    [StyleProperty(Category = "Interaction")]
-    public string ToolTip
-    {
-        get => ConfigToolTip;
-        set => ConfigToolTip = value;
-    }
+    /// <summary>Stores selection state assigned by the items host.</summary>
+    private bool _isItemSelected;
 
-    /// <summary>
-    /// Gets or sets tooltip content reserved by a stable tooltip presenter.
-    /// </summary>
-    public Control? ToolTipContent
-    {
-        get => ConfigToolTipContent;
-        set => ConfigToolTipContent = value;
-    }
+    /// <summary>Stores the pointer-over state, including descendants.</summary>
+    private bool _isPointerOver;
 
-    /// <summary>
-    /// Gets the effective IsVisible value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public bool IsVisible
-    {
-        get => ConfigIsVisible;
-        set => ConfigIsVisible = value;
-    }
+    /// <summary>Stores the constraint flag from the last arrangement pass.</summary>
+    private bool _lastConstrain;
 
-    /// <summary>
-    /// Gets the effective IsEnabled value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Behavior")]
-    public virtual bool IsEnabled
-    {
-        get => ConfigIsEnabled;
-        set => ConfigIsEnabled = value;
-    }
+    /// <summary>Indicates that the desired size must be recalculated.</summary>
+    private bool _measureDirty = true;
 
-    /// <summary>
-    /// Gets the effective IsHitTestVisible value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Interaction")]
-    public bool IsHitTestVisible
-    {
-        get => ConfigIsHitTestVisible;
-        set => ConfigIsHitTestVisible = value;
-    }
+    /// <summary>Indicates that the control needs preparation before layout.</summary>
+    private bool _preparePending = true;
 
-    /// <summary>
-    /// Gets the effective IsFocusable value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Interaction")]
-    public bool IsFocusable
-    {
-        get => ConfigIsFocusable;
-        set => ConfigIsFocusable = value;
-    }
+    /// <summary>Stores the converter registry revision used by the last style application.</summary>
+    private int _appliedConverters = -1;
 
-    /// <summary>
-    /// Gets the effective ZIndex value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout")]
-    public int ZIndex
-    {
-        get => ConfigZIndex;
-        set => ConfigZIndex = value;
-    }
+    /// <summary>Stores the style registry revision last applied to this control.</summary>
+    private int _appliedRevision = -1;
 
-    /// <summary>
-    /// Gets the effective TabIndex value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Interaction")]
-    public int TabIndex
-    {
-        get => ConfigTabIndex;
-        set => ConfigTabIndex = value;
-    }
+    /// <summary>Tracks successful font resolution changes for measurement caching.</summary>
+    private int _fontResolutionRevision;
 
-    /// <summary>
-    /// Gets the effective Width value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
-    public float? Width
-    {
-        get => ConfigWidth;
-        set => ConfigWidth = value;
-    }
+    /// <summary>Stores the font resolution revision used by the cached measurement.</summary>
+    private int _measureFontRevision = -1;
 
-    /// <summary>
-    /// Gets the effective Height value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
-    public float? Height
-    {
-        get => ConfigHeight;
-        set => ConfigHeight = value;
-    }
+    /// <summary>Stores the font registry revision used for the last resolution.</summary>
+    private int _resolvedRegistryRevision = -1;
 
-    /// <summary>
-    /// Gets the effective Margin value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout", Unit = "px")]
-    public Insets2 Margin
-    {
-        get => ConfigMargin;
-        set => ConfigMargin = value;
-    }
+    /// <summary>Stores the data item explicitly assigned to this control.</summary>
+    private object? _dataContext;
 
-    /// <summary>
-    /// Gets the effective Padding value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout", Unit = "px")]
-    public Insets2 Padding
-    {
-        get => ConfigPadding;
-        set => ConfigPadding = value;
-    }
+    /// <summary>Stores the explicitly selected style identifier.</summary>
+    private string _styleId = string.Empty;
 
-    /// <summary>
-    /// Gets the effective HorizontalAlignment value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout")]
-    public LayoutAlignment HorizontalAlignment
-    {
-        get => ConfigHorizontalAlignment;
-        set => ConfigHorizontalAlignment = value;
-    }
+    /// <summary>Stores the workspace epoch in which arrangement was last invalidated.</summary>
+    private ulong _arrangeInvalidationEpoch;
 
-    /// <summary>
-    /// Gets the effective VerticalAlignment value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Layout")]
-    public LayoutAlignment VerticalAlignment
-    {
-        get => ConfigVerticalAlignment;
-        set => ConfigVerticalAlignment = value;
-    }
+    /// <summary>Stores the workspace epoch in which measurement was last invalidated.</summary>
+    private ulong _measureInvalidationEpoch;
 
-    /// <summary>
-    /// Gets the effective Opacity value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Appearance", Min = 0, Max = 1, Step = 0.01, Format = "P0")]
-    public float Opacity
-    {
-        get => ConfigOpacity;
-        set => ConfigOpacity = value;
-    }
+    /// <summary>Stores the workspace inheritance revision checked by the last font resolution.</summary>
+    private ulong _resolvedFontInheritanceRevision;
 
-    /// <summary>
-    /// Gets the effective Background value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color Background
-    {
-        get => ConfigBackground;
-        set => ConfigBackground = value;
-    }
+    /// <summary>Stores the workspace epoch in which visual state was last invalidated.</summary>
+    private ulong _visualInvalidationEpoch;
 
-    /// <summary>
-    /// Gets the effective BorderColor value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color BorderColor
-    {
-        get => ConfigBorderColor;
-        set => ConfigBorderColor = value;
-    }
-
-    /// <summary>
-    /// Gets the effective BorderThickness value or sets a local override.
-    /// </summary>
-    [StyleProperty(Category = "Appearance", Min = 0, Step = 1, Unit = "px")]
-    public float BorderThickness
-    {
-        get => ConfigBorderThickness;
-        set => ConfigBorderThickness = value;
-    }
-
-    /// <summary>
-    /// Gets the owning container, including reservations awaiting a layout boundary.
-    /// </summary>
-    public ContainerControl? Parent
-    {
-        get;
-        internal set;
-    }
-
-    /// <summary>Gets or sets the data item presented by this control.</summary>
-    /// <remarks>Item hosts set this property on the presentation root when a container is recycled.</remarks>
-    public object? DataContext
-    {
-        get => _dataContext;
-        set
-        {
-            if (ReferenceEquals(_dataContext, value))
-                return;
-            _dataContext = value;
-            NotifyPropertyChanged(DataContextChangedArgs);
-        }
-    }
-
-    internal ContainerControl? CommittedParent
-    {
-        get;
-        set;
-    }
-
-    /// <summary>Gets whether the data item presented by this control is selected by its items host.</summary>
-    public bool IsItemSelected
-    {
-        get => _isItemSelected;
-        internal set => SetNotify(ref _isItemSelected, value, ItemSelectedArgs);
-    }
-
-    internal uint OwnershipRevision
-    {
-        get;
-        set;
-    }
-
-    internal uint CommittedOwnershipRevision
-    {
-        get;
-        set;
-    }
-
-    internal Workspace? RootOwner
-    {
-        get;
-        set;
-    }
-
-    /// <summary>
-    /// Gets the workspace that currently owns this control.
-    /// </summary>
-    public Workspace? Workspace
-    {
-        get => _workspace;
-        internal set
-        {
-            if (ReferenceEquals(_workspace, value))
-                return;
-            if (_workspace is not null)
-                OnDetached();
-            _workspace = value;
-            _measureInvalidationEpoch = 0;
-            _arrangeInvalidationEpoch = 0;
-            _visualInvalidationEpoch = 0;
-            _appliedRevision = -1;
-            if (_workspace is not null)
-                OnAttached();
-        }
-    }
-
-    /// <summary>
-    /// Gets measured size including margin.
-    /// </summary>
-    public Size2 DesiredSize
-    {
-        get;
-        private set;
-    }
-
-    /// <summary>
-    /// Gets arranged bounds in root logical coordinates.
-    /// </summary>
-    public Bounds2 Bounds
-    {
-        get;
-        private set;
-    }
-
-    /// <summary>
-    /// Gets whether the control currently owns keyboard focus.
-    /// </summary>
-    public bool IsFocused => Workspace?.FocusedControl == this;
-
-    /// <summary>
-    /// Gets whether the pointer is over this control or its descendants.
-    /// </summary>
-    public bool IsPointerOver
-    {
-        get => _isPointerOver;
-        internal set
-        {
-            if (SetNotify(ref _isPointerOver, value, PointerOverArgs))
-                NotifyPropertyChanged(HoveredArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets whether the pointer is over this control or its descendants.
-    /// </summary>
-    public bool IsHovered => _isPointerOver;
-
-    /// <summary>
-    /// Gets the standard style name for renderer parts, or null for a control without an implicit style.
-    /// </summary>
-    internal string? StandardStyleName => DefaultStyleName;
-
-    /// <summary>Gets whether the last successful measurement remains valid for its existing constraints and resolved font.</summary>
-    internal bool HasValidMeasure => !_measureDirty && _measureFontRevision == _fontResolutionRevision;
-
-    /// <summary>Gets the revision of this control's appearance or descendant presentation for renderer cache tracking.</summary>
-    internal ulong VisualRevision => _visualRevision;
-
-    /// <summary>
-    /// Gets or sets the minimum logical width.
-    /// </summary>
-    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
-    public float MinWidth
-    {
-        get => ConfigMinWidth;
-        set => ConfigMinWidth = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the minimum logical height.
-    /// </summary>
-    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
-    public float MinHeight
-    {
-        get => ConfigMinHeight;
-        set => ConfigMinHeight = value;
-    }
-
-    /// <summary>
-    /// Chooses the skin focus state for the control.
-    /// </summary>
-    protected virtual string FocusVisualState => "Focused";
-
-    /// <summary>
-    /// Gets whether the focus overlay may use an atlas skin part instead of a solid outline.
-    /// </summary>
-    protected virtual bool UseSkinFocus => true;
-
-    /// <summary>
-    /// Gets or sets config is visible.
-    /// </summary>
-    internal bool ConfigIsVisible
-    {
-        get => _styleIsVisible.Value;
-        set
-        {
-            if (_styleIsVisible.SetLocal(value))
-                NotifyPropertyChanged(IsVisibleChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config is enabled.
-    /// </summary>
-    internal bool ConfigIsEnabled
-    {
-        get => _styleIsEnabled.Value;
-        set
-        {
-            if (_styleIsEnabled.SetLocal(value))
-                NotifyPropertyChanged(IsEnabledChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config is hit test visible.
-    /// </summary>
-    internal bool ConfigIsHitTestVisible
-    {
-        get => _styleIsHitTestVisible.Value;
-        set
-        {
-            if (_styleIsHitTestVisible.SetLocal(value))
-                NotifyPropertyChanged(IsHitTestVisibleChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config is focusable.
-    /// </summary>
-    internal bool ConfigIsFocusable
-    {
-        get => _styleIsFocusable.Value;
-        set
-        {
-            if (_styleIsFocusable.SetLocal(value))
-                NotifyPropertyChanged(IsFocusableChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config zindex.
-    /// </summary>
-    internal int ConfigZIndex
-    {
-        get => _styleZIndex.Value;
-        set
-        {
-            if (_styleZIndex.SetLocal(value))
-                NotifyPropertyChanged(ZIndexChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config tab index.
-    /// </summary>
-    internal int ConfigTabIndex
-    {
-        get => _styleTabIndex.Value;
-        set
-        {
-            if (_styleTabIndex.SetLocal(value))
-                NotifyPropertyChanged(TabIndexChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config width.
-    /// </summary>
-    internal float? ConfigWidth
-    {
-        get => _styleWidth.Value;
-        set
-        {
-            if (_styleWidth.SetLocal(value))
-                NotifyPropertyChanged(WidthChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config height.
-    /// </summary>
-    internal float? ConfigHeight
-    {
-        get => _styleHeight.Value;
-        set
-        {
-            if (_styleHeight.SetLocal(value))
-                NotifyPropertyChanged(HeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config margin.
-    /// </summary>
-    internal Insets2 ConfigMargin
-    {
-        get => _styleMargin.Value;
-        set
-        {
-            if (_styleMargin.SetLocal(value, Insets2EqualityComparer.Instance))
-                NotifyPropertyChanged(MarginChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config padding.
-    /// </summary>
-    internal Insets2 ConfigPadding
-    {
-        get => _stylePadding.Value;
-        set
-        {
-            if (_stylePadding.SetLocal(value, Insets2EqualityComparer.Instance))
-                NotifyPropertyChanged(PaddingChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config horizontal alignment.
-    /// </summary>
-    internal LayoutAlignment ConfigHorizontalAlignment
-    {
-        get => _styleHorizontalAlignment.Value;
-        set
-        {
-            if (_styleHorizontalAlignment.SetLocal(value))
-                NotifyPropertyChanged(HorizontalAlignmentChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config vertical alignment.
-    /// </summary>
-    internal LayoutAlignment ConfigVerticalAlignment
-    {
-        get => _styleVerticalAlignment.Value;
-        set
-        {
-            if (_styleVerticalAlignment.SetLocal(value))
-                NotifyPropertyChanged(VerticalAlignmentChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config opacity.
-    /// </summary>
-    internal float ConfigOpacity
-    {
-        get => _styleOpacity.Value;
-        set
-        {
-            if (_styleOpacity.SetLocal(value))
-                NotifyPropertyChanged(OpacityChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config background.
-    /// </summary>
-    internal Color ConfigBackground
-    {
-        get => _styleBackground.Value;
-        set
-        {
-            if (_styleBackground.SetLocal(value))
-                NotifyPropertyChanged(BackgroundChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config border color.
-    /// </summary>
-    internal Color ConfigBorderColor
-    {
-        get => _styleBorderColor.Value;
-        set
-        {
-            if (_styleBorderColor.SetLocal(value))
-                NotifyPropertyChanged(BorderColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config border thickness.
-    /// </summary>
-    internal float ConfigBorderThickness
-    {
-        get => _styleBorderThickness.Value;
-        set
-        {
-            if (_styleBorderThickness.SetLocal(value))
-                NotifyPropertyChanged(BorderThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets the font resolved by the last measurement. Null means no measurement has completed.
-    /// </summary>
-    public IFont? EffectiveFont => _resolvedFont;
-
-    /// <summary>Gets or sets the text rendering mode. Null inherits from the logical parent, overlay owner or workspace.</summary>
-    [StyleProperty(Category = "Typography")]
-    public FontRenderingMode? FontRenderingMode
-    {
-        get => _styleFontRenderingMode.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is not (null or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Pixel or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Smooth or Sachssoft.Engine.Graphics.Text.FontRenderingMode.Precise))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleFontRenderingMode.SetLocal(value))
-                NotifyPropertyChanged(FontRenderingModeChangedArgs);
-        }
-    }
-
-    /// <summary>Gets the rendering mode resolved during the last font preparation.</summary>
-    public FontRenderingMode EffectiveFontRenderingMode => _fontRequest.RenderingMode ?? Sachssoft.Engine.Graphics.Text.FontRenderingMode.Default;
-
-    /// <summary>
-    /// Gets or sets the requested family name; null inherits from the parent.
-    /// </summary>
-    [StyleProperty(Category = "Typography")]
-    public string? FontName
-    {
-        get => _styleFontName.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value is not null && string.IsNullOrWhiteSpace(value))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleFontName.SetLocal(value))
-                NotifyPropertyChanged(FontNameChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the logical font size; null inherits from the parent or default font.
-    /// </summary>
-    [StyleProperty(Category = "Typography", Min = 1, Step = 1, Unit = "px")]
-    public int? FontSize
-    {
-        get => _styleFontSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value.HasValue && value.Value <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleFontSize.SetLocal(value))
-                NotifyPropertyChanged(FontSizeChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the requested engine weight; null inherits from the parent.
-    /// </summary>
-    [StyleProperty(Category = "Typography")]
-    public FontWeight? FontWeight
-    {
-        get => _styleFontWeight.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value.HasValue && value.Value is not (Sachssoft.Engine.Graphics.Text.FontWeight.Normal or Sachssoft.Engine.Graphics.Text.FontWeight.Bold))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleFontWeight.SetLocal(value))
-                NotifyPropertyChanged(FontWeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the requested engine style; null inherits from the parent.
-    /// </summary>
-    [StyleProperty(Category = "Typography")]
-    public FontStyle? FontStyle
-    {
-        get => _styleFontStyle.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value.HasValue && value.Value is not (Sachssoft.Engine.Graphics.Text.FontStyle.Normal or Sachssoft.Engine.Graphics.Text.FontStyle.Italic))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleFontStyle.SetLocal(value))
-                NotifyPropertyChanged(FontStyleChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config font.
-    /// </summary>
-    internal IFont? ConfigFont
-    {
-        get => _styleFont.Value;
-        set
-        {
-            bool wasLocal = _styleFont.HasLocalValue;
-            if (_styleFont.SetLocal(value) || !wasLocal && value is not null)
-                NotifyPropertyChanged(FontChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Font; a local assignment overrides the style.
-    /// </summary>
-    public IFont? Font
-    {
-        get => ConfigFont;
-        set => ConfigFont = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config text color.
-    /// </summary>
-    internal Color ConfigTextColor
-    {
-        get => _styleTextColor.Value;
-        set
-        {
-            if (_styleTextColor.SetLocal(value))
-                NotifyPropertyChanged(TextColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets TextColor; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Typography")]
-    public Color TextColor
-    {
-        get => ConfigTextColor;
-        set => ConfigTextColor = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config hover background.
-    /// </summary>
-    internal Color ConfigHoverBackground
-    {
-        get => _styleHoverBackground.Value;
-        set
-        {
-            if (_styleHoverBackground.SetLocal(value))
-                NotifyPropertyChanged(HoverBackgroundChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets HoverBackground; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color HoverBackground
-    {
-        get => ConfigHoverBackground;
-        set => ConfigHoverBackground = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config pressed background.
-    /// </summary>
-    internal Color ConfigPressedBackground
-    {
-        get => _stylePressedBackground.Value;
-        set
-        {
-            if (_stylePressedBackground.SetLocal(value))
-                NotifyPropertyChanged(PressedBackgroundChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets PressedBackground; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color PressedBackground
-    {
-        get => ConfigPressedBackground;
-        set => ConfigPressedBackground = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config disabled background.
-    /// </summary>
-    internal Color ConfigDisabledBackground
-    {
-        get => _styleDisabledBackground.Value;
-        set
-        {
-            if (_styleDisabledBackground.SetLocal(value))
-                NotifyPropertyChanged(DisabledBackgroundChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets DisabledBackground; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color DisabledBackground
-    {
-        get => ConfigDisabledBackground;
-        set => ConfigDisabledBackground = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config focus color.
-    /// </summary>
-    internal Color ConfigFocusColor
-    {
-        get => _styleFocusColor.Value;
-        set
-        {
-            if (_styleFocusColor.SetLocal(value))
-                NotifyPropertyChanged(FocusColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets FocusColor; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color FocusColor
-    {
-        get => ConfigFocusColor;
-        set => ConfigFocusColor = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config min width.
-    /// </summary>
-    internal float ConfigMinWidth
-    {
-        get => _styleMinWidth.Value;
-        set
-        {
-            if (_styleMinWidth.SetLocal(value))
-                NotifyPropertyChanged(MinWidthChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config min height.
-    /// </summary>
-    internal float ConfigMinHeight
-    {
-        get => _styleMinHeight.Value;
-        set
-        {
-            if (_styleMinHeight.SetLocal(value))
-                NotifyPropertyChanged(MinHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config disabled text color.
-    /// </summary>
-    internal Color ConfigDisabledTextColor
-    {
-        get => _styleDisabledTextColor.Value;
-        set
-        {
-            if (_styleDisabledTextColor.SetLocal(value))
-                NotifyPropertyChanged(DisabledTextColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets DisabledTextColor; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Typography")]
-    public Color DisabledTextColor
-    {
-        get => ConfigDisabledTextColor;
-        set => ConfigDisabledTextColor = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config tool tip.
-    /// </summary>
-    internal string ConfigToolTip
-    {
-        get => _styleToolTip.Value;
-        set
-        {
-            if (_styleToolTip.SetLocal(value))
-                NotifyPropertyChanged(ToolTipChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config tool tip content.
-    /// </summary>
-    internal Control? ConfigToolTipContent
-    {
-        get => _styleToolTipContent.Value;
-        set
-        {
-            StyleProperty<Control?> candidate = _styleToolTipContent;
-            bool changed = candidate.SetLocal(value);
-            CommitToolTipContent(candidate, changed);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets config tool tip delay.
-    /// </summary>
-    internal float ConfigToolTipDelay
-    {
-        get => _styleToolTipDelay.Value;
-        set
-        {
-            if (_styleToolTipDelay.SetLocal(value))
-                NotifyPropertyChanged(ToolTipDelayChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the delay, in seconds, before a tooltip appears.
-    /// </summary>
-    [StyleProperty(Category = "Interaction", Unit = "s")]
-    public float ToolTipDelay
-    {
-        get => ConfigToolTipDelay;
-        set => ConfigToolTipDelay = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config tool tip duration.
-    /// </summary>
-    internal float ConfigToolTipDuration
-    {
-        get => _styleToolTipDuration.Value;
-        set
-        {
-            if (_styleToolTipDuration.SetLocal(value))
-                NotifyPropertyChanged(ToolTipDurationChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the duration, in seconds, for which a tooltip remains visible.
-    /// </summary>
-    [StyleProperty(Category = "Interaction", Unit = "s")]
-    public float ToolTipDuration
-    {
-        get => ConfigToolTipDuration;
-        set => ConfigToolTipDuration = value;
-    }
-
-    /// <summary>
-    /// Gets or sets config tool tip max width.
-    /// </summary>
-    internal float ConfigToolTipMaxWidth
-    {
-        get => _styleToolTipMaxWidth.Value;
-        set
-        {
-            if (_styleToolTipMaxWidth.SetLocal(value))
-                NotifyPropertyChanged(ToolTipMaxWidthChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the maximum width of the tooltip.
-    /// </summary>
-    [StyleProperty(Category = "Interaction", Unit = "px")]
-    public float ToolTipMaxWidth
-    {
-        get => ConfigToolTipMaxWidth;
-        set => ConfigToolTipMaxWidth = value;
-    }
+    /// <summary>Tracks visual invalidation without consuming state while drawing.</summary>
+    private ulong _visualRevision;
 
     /// <summary>
     /// Ensures that the current style registry values are applied to this control.
@@ -1168,6 +391,7 @@ public abstract class Control : Element
             InvalidateLayoutCore(measure: true, prepareAll: true);
             return;
         }
+
         if (notification.PropertyName == nameof(StyleId))
             _appliedRevision = -1;
         if (notification.PropertyName == nameof(ZIndex))
@@ -1176,6 +400,7 @@ public abstract class Control : Element
             InvalidateVisual();
             return;
         }
+
         if (notification.PropertyName is nameof(HorizontalAlignment) or nameof(VerticalAlignment)
             or nameof(ContentControl.ContentHorizontalAlignment) or nameof(ContentControl.ContentVerticalAlignment)
             or nameof(TextBlock.TextHorizontalAlignment) or nameof(TextBlock.TextVerticalAlignment))
@@ -1183,6 +408,7 @@ public abstract class Control : Element
             InvalidateArrange();
             return;
         }
+
         if (notification.PropertyName is
             nameof(Opacity) or
             nameof(Background) or
@@ -1204,16 +430,6 @@ public abstract class Control : Element
         }
         InvalidateMeasure();
     }
-
-    /// <summary>
-    /// Gets the central standard style ID for this control kind, or null to skip implicit styling.
-    /// </summary>
-    protected virtual string? DefaultStyleName => nameof(Control);
-
-    /// <summary>
-    /// Gets the explicit converters belonging to this control's registry.
-    /// </summary>
-    protected ValueConverterRegistry Converters => (Workspace?.Registry ?? FactoryRegistry ?? DetachedRegistry).Converters;
 
     /// <summary>
     /// Prepares styles and font resources before layout.
@@ -1274,11 +490,6 @@ public abstract class Control : Element
     internal void NotifyFocus() => NotifyPropertyChanged(FocusedArgs);
 
     /// <summary>
-    /// Gets content bounds.
-    /// </summary>
-    internal virtual Bounds2 ContentBounds => new(Bounds.X + Padding.Left, Bounds.Y + Padding.Top, MathF.Max(0, Bounds.Width - Padding.Horizontal), MathF.Max(0, Bounds.Height - Padding.Vertical));
-
-    /// <summary>
     /// Invalidates measurement for this control and its layout ancestors.
     /// </summary>
     protected internal void InvalidateMeasure() => InvalidateLayoutCore(true);
@@ -1324,6 +535,7 @@ public abstract class Control : Element
 
     /// <summary>Consumes pending preparation before invoking code that may schedule it again.</summary>
     /// <param name="dirtyOnly">Whether to skip branches without pending preparation.</param>
+    /// <returns>Whether preparation should run for this control.</returns>
     internal bool BeginPreparation(bool dirtyOnly)
     {
         if (dirtyOnly && !_preparePending)
@@ -1393,12 +605,6 @@ public abstract class Control : Element
 
         workspace?.ScheduleControlLayout(measure, prepare: measure);
     }
-
-    /// <summary>Gets the explicit width used by layout. Derived controls can ignore a configured width for content sizing.</summary>
-    protected virtual float? LayoutWidth => Width;
-
-    /// <summary>Gets the explicit height used by layout. Derived controls can ignore a configured height for content sizing.</summary>
-    protected virtual float? LayoutHeight => Height;
 
     /// <summary>
     /// Measures the control within the available layout size.
@@ -1486,6 +692,7 @@ public abstract class Control : Element
                 }
                 return;
             }
+
             if (!IsAlignment(HorizontalAlignment) || !IsAlignment(VerticalAlignment))
                 throw new InvalidOperationException("Invalid control alignment.");
 
@@ -1516,11 +723,6 @@ public abstract class Control : Element
             throw;
         }
     }
-
-    /// <summary>
-    /// Gets local drawing bounds.
-    /// </summary>
-    protected Bounds2 LocalBounds => new(0, 0, Bounds.Width, Bounds.Height);
 
     /// <summary>
     /// Gets the clipping bounds for a child control.
@@ -1615,6 +817,7 @@ public abstract class Control : Element
     /// <summary>
     /// Called after this control loses capture for one pointer.
     /// </summary>
+    /// <param name="pointer">The pointer that is no longer captured by this control.</param>
     protected virtual void OnPointerCaptureLost(ControlPointer pointer) => OnInteractionCancelled();
 
     /// <summary>
@@ -1643,11 +846,15 @@ public abstract class Control : Element
     /// <summary>
     /// Measures content inside the control's padding.
     /// </summary>
+    /// <param name="context">The layout context used to resolve fonts and measure content.</param>
+    /// <param name="available">The available space inside the control padding.</param>
+    /// <returns>The desired content size, excluding padding and margin.</returns>
     protected virtual Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => Size2.Zero;
 
     /// <summary>
     /// Arranges children inside absolute logical content bounds.
     /// </summary>
+    /// <param name="contentBounds">The absolute logical bounds inside the control padding.</param>
     protected virtual void ArrangeOverride(Bounds2 contentBounds)
     {
     }
@@ -1655,6 +862,8 @@ public abstract class Control : Element
     /// <summary>
     /// Receives a routed input event; set Handled to stop bubbling.
     /// </summary>
+    /// <param name="context">The input context used for focus and pointer capture.</param>
+    /// <param name="args">The routed input event and its handled state.</param>
     protected virtual void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
     }
@@ -1670,6 +879,7 @@ public abstract class Control : Element
     /// <summary>
     /// Updates runtime state using only the supplied elapsed time.
     /// </summary>
+    /// <param name="elapsed">The elapsed time since the previous update.</param>
     protected virtual void OnUpdate(TimeSpan elapsed)
     {
     }
@@ -1682,18 +892,9 @@ public abstract class Control : Element
     }
 
     /// <summary>
-    /// Gets whether the control draws its default background, border and focus decoration.
-    /// </summary>
-    /// <remarks>
-    /// Layout containers return false while retaining styles, clipping and child rendering.
-    /// Visual controls derived from layouts can override this property to restore decoration.
-    /// Custom drawing in an overridden OnDraw method remains available.
-    /// </remarks>
-    protected virtual bool DrawsDecoration => true;
-
-    /// <summary>
     /// Draws in local coordinates. The root owns batch and clipping scopes.
     /// </summary>
+    /// <param name="context">The drawing context for the current control.</param>
     protected virtual void OnDraw(ControlDrawContext context)
     {
         if (DrawsDecoration && !context.DrawSkinPart(this, "Background", LocalBounds))
@@ -1765,6 +966,8 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the matching font for measuring text, resolving it only when its request changes.
     /// </summary>
+    /// <param name="context">The layout or drawing context supplying the fallback font.</param>
+    /// <returns>The resolved font used for the current operation.</returns>
     protected internal IFont GetFont(ControlLayoutContext context)
     {
         EnsureFont(context.DefaultFont);
@@ -1774,6 +977,8 @@ public abstract class Control : Element
     /// <summary>
     /// Gets the last measured font for drawing without performing registry or cache lookups.
     /// </summary>
+    /// <param name="context">The layout or drawing context supplying the fallback font.</param>
+    /// <returns>The resolved font used for the current operation.</returns>
     protected internal IFont GetFont(ControlDrawContext context) => _resolvedFont ?? Font ?? context.DefaultFont;
 
     /// <summary>
@@ -1845,11 +1050,6 @@ public abstract class Control : Element
     }
 
     /// <summary>
-    /// Gets tool tip presenter.
-    /// </summary>
-    internal ToolTip ToolTipPresenter => _toolTipPresenter ??= new ToolTip();
-
-    /// <summary>
     /// Commits a candidate tooltip content value.
     /// </summary>
     /// <param name="candidate">The candidate style property.</param>
@@ -1874,6 +1074,7 @@ public abstract class Control : Element
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public virtual void ApplyStyle(Style style)
     {
         ArgumentNullException.ThrowIfNull(style);
@@ -2122,6 +1323,7 @@ public abstract class Control : Element
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The name of the style property whose local assignment is removed.</param>
     public virtual void ResetStyleProperty(string property)
     {
         switch (property)

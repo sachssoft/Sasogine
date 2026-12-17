@@ -3,45 +3,28 @@ using Sachssoft.Engine;
 namespace Sachssoft.Engine.Controls.Layouts;
 
 /// <summary>Computes visible slots for an indexed items host with uniform vertical rows.</summary>
-public abstract class VirtualizingPanel : ContainerControl
+public abstract partial class VirtualizingPanel : ContainerControl
 {
+    /// <summary>Stores arranged origin.</summary>
+    private Bounds2 _arrangedOrigin;
+
     /// <summary>Stores the layout context used to arrange realized containers.</summary>
     private ControlLayoutContext? _layout;
 
-    /// <summary>Stores the number of columns used by the last arranged viewport.</summary>
-    private int _lastColumns;
-
-    /// <summary>Stores the first visible item across viewport changes.</summary>
-    private int _anchorIndex;
+    /// <summary>Stores arranged slot.</summary>
+    private Size2 _arrangedSlot;
 
     /// <summary>Stores the fractional scroll position within the anchor row.</summary>
     private float _anchorFraction;
 
     /// <summary>Stores the row stride used by the last arranged viewport.</summary>
     private float _lastStride;
-    private Bounds2 _arrangedOrigin;
-    private Size2 _arrangedSlot;
 
-    /// <summary>Gets or sets the owning items control.</summary>
-    internal ItemsControl? ItemsOwner { get; set; }
+    /// <summary>Stores the first visible item across viewport changes.</summary>
+    private int _anchorIndex;
 
-    /// <summary>Gets the column count used by keyboard navigation after arrangement.</summary>
-    internal int ArrangedColumns => Math.Max(1, _lastColumns);
-
-    /// <summary>Gets the arranged distance between the starts of neighboring rows.</summary>
-    internal float ArrangedRowStride => _lastStride;
-
-    /// <summary>Gets the logical gap between slots.</summary>
-    public float Spacing { get; init; }
-
-    /// <summary>Gets the number of extra rows realized on each side of the viewport.</summary>
-    public int OverscanRows { get; init; } = 2;
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
+    /// <summary>Stores the number of columns used by the last arranged viewport.</summary>
+    private int _lastColumns;
 
     /// <summary>Calculates the uniform slot size and column count for the supplied width.</summary>
     /// <param name="width">The available viewport width.</param>

@@ -5,23 +5,17 @@ namespace Sachssoft.Engine.Controls;
 /// Edits an engine reference and accepts only objects assignable to the declared target type.
 /// </summary>
 /// <typeparam name="T">The referenced engine object type.</typeparam>
-public sealed class ReferencePicker<T> : ReferencePicker where T : class, IEngineReferenceable
+public sealed partial class ReferencePicker<T> : ReferencePicker where T : class, IEngineReferenceable
 {
-    private Reference<T>? _value;
+    /// <summary>Identifies changes to Value.</summary>
     private static readonly PropertyChangedEventArgs ValueArgs = new(nameof(Value));
-    /// <summary>
-    /// Gets or sets the reference. User selection replaces it instead of mutating a shared instance.
-    /// </summary>
-    public Reference<T>? Value
-    {
-        get => _value;
-        set
-        {
-            if (SetNotify(ref _value, value, ValueArgs)) ReferenceId = value?.Id;
-        }
-    }
+
+    /// <summary>Stores value.</summary>
+    private Reference<T>? _value;
+
     /// <inheritdoc/>
     protected override bool Accepts(AssetItem asset) => asset.Target is T;
+
     /// <inheritdoc/>
     protected override void OnReferenceChanged()
     {
@@ -29,6 +23,7 @@ public sealed class ReferencePicker<T> : ReferencePicker where T : class, IEngin
             SetNotify(ref _value, ReferenceId is null ? null : new Reference<T>(ReferenceId), ValueArgs);
         base.OnReferenceChanged();
     }
+
     /// <inheritdoc/>
     protected override void OnUpdate(TimeSpan elapsed)
     {

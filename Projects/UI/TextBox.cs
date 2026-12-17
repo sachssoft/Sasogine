@@ -6,16 +6,50 @@ using System.Collections.Generic;
 using System.Globalization;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// Editable Unicode text with selection, clipboard, undo/redo and optional multiple lines.
 /// </summary>
-public class TextBox : Control
+public partial class TextBox : Control
 {
+    /// <summary>Identifies changes to AcceptsReturn.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs AcceptsReturnChangedArgs = new(nameof(AcceptsReturn));
+
+    /// <summary>Identifies changes to AcceptsTab.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs AcceptsTabChangedArgs = new(nameof(AcceptsTab));
+
+    /// <summary>Identifies changes to HasError.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs HasErrorChangedArgs = new(nameof(HasError));
+
+    /// <summary>Identifies changes to IsPassword.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IsPasswordChangedArgs = new(nameof(IsPassword));
+
+    /// <summary>Identifies changes to IsReadOnly.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
+
+    /// <summary>Identifies changes to MaxLength.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MaxLengthChangedArgs = new(nameof(MaxLength));
+
+    /// <summary>Identifies changes to Placeholder.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs PlaceholderChangedArgs = new(nameof(Placeholder));
+
+    /// <summary>Identifies changes to Text.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextChangedArgs = new(nameof(Text));
+
     /// <summary>Caches the TextHorizontalAlignment notification.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs TextHorizontalAlignmentChangedArgs = new(nameof(TextHorizontalAlignment));
 
     /// <summary>Caches the TextVerticalAlignment notification.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs TextVerticalAlignmentChangedArgs = new(nameof(TextVerticalAlignment));
+
+    /// <summary>Stores later text, caret and selection states for redo.</summary>
+    private readonly Stack<(string Text, int Caret, int Anchor)> _redo = new();
+
+    /// <summary>Stores earlier text, caret and selection states for undo.</summary>
+    private readonly Stack<(string Text, int Caret, int Anchor)> _undo = new();
+
+    /// <summary>Stores the font resolved for measuring text.</summary>
+    private IFont? _font;
 
     /// <summary>Stores the local and styled TextHorizontalAlignment values.</summary>
     private StyleProperty<LayoutAlignment> _styleTextHorizontalAlignment = new(LayoutAlignment.Start);
@@ -23,19 +57,76 @@ public class TextBox : Control
     /// <summary>Stores the local and styled TextVerticalAlignment values.</summary>
     private StyleProperty<LayoutAlignment?> _styleTextVerticalAlignment = new(null);
 
-    private int _caret, _anchor;
+    /// <summary>Stores the styled or locally assigned accepts return.</summary>
+    private StyleProperty<bool> _styleAcceptsReturn = new(false);
+
+    /// <summary>Stores the styled or locally assigned accepts tab.</summary>
+    private StyleProperty<bool> _styleAcceptsTab = new(false);
+
+    /// <summary>Stores the styled or locally assigned has error.</summary>
+    private StyleProperty<bool> _styleHasError = new(false);
+
+    /// <summary>Stores the styled or locally assigned is password.</summary>
+    private StyleProperty<bool> _styleIsPassword = new(false);
+
+    /// <summary>Stores the styled or locally assigned is read only.</summary>
+    private StyleProperty<bool> _styleIsReadOnly = new(false);
+
+    /// <summary>Stores the styled or locally assigned max length.</summary>
+    private StyleProperty<int> _styleMaxLength = new(32767);
+
+    /// <summary>Stores the styled or locally assigned placeholder.</summary>
+    private StyleProperty<string> _stylePlaceholder = new(string.Empty);
+
+    /// <summary>Stores the styled or locally assigned text.</summary>
+    private StyleProperty<string> _styleText = new(string.Empty);
+
+    /// <summary>Indicates whether the pointer is extending the current selection.</summary>
+    private bool _dragging;
+
+    /// <summary>Stores a high surrogate awaiting its matching low surrogate.</summary>
+    private char? _pendingSurrogate;
+
+    /// <summary>Stores the elapsed phase of the caret blink animation.</summary>
+    private double _blink;
+
+    /// <summary>Stores the measured height of each text line.</summary>
+    private float _lineHeight = 16;
+
+    /// <summary>Stores the horizontal text scroll offset.</summary>
+    private float _scrollX;
+
+    /// <summary>Stores the vertical text scroll offset.</summary>
+    private float _scrollY;
+
+    /// <summary>Stores the selection anchor index in the text.</summary>
+    private int _anchor;
+
+    /// <summary>Stores the current caret index in the text.</summary>
+    private int _caret;
+
+    /// <summary>Stores the text from which the cached display lines were derived.</summary>
     private string _lineText = "";
+
+    /// <summary>Stores the most recent text observed by the editor.</summary>
+    private string _observed = string.Empty;
+
+    /// <summary>Stores the lines of text used for layout and drawing.</summary>
     private string[] _displayLines =
     {
         ""
     };
-    private bool _dragging;
-    private double _blink;
-    private char? _pendingSurrogate;
-    private string _observed = string.Empty;
-    private IFont? _font;
-    private float _lineHeight = 16, _scrollX, _scrollY;
-    private readonly Stack<(string Text, int Caret, int Anchor)> _undo = new(), _redo = new();
+
+    /// <summary>
+    /// Occurs after the editor text changes.
+    /// </summary>
+    public event EventHandler? TextChanged;
+
+    /// <summary>
+    /// Occurs when the user submits the current input.
+    /// </summary>
+    public event EventHandler? Submitted;
+
     /// <summary>
     /// Initializes a new text box instance.
     /// </summary>
@@ -44,106 +135,7 @@ public class TextBox : Control
     }
 
     /// <summary>
-    /// Gets or sets the text alignment. Aligns each text line within the available content width.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The alignment is not Start, Center or End.</exception>
-    public LayoutAlignment TextHorizontalAlignment
-    {
-        get => _styleTextHorizontalAlignment.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleTextHorizontalAlignment.SetLocal(value))
-                NotifyPropertyChanged(TextHorizontalAlignmentChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the text alignment. Aligns the text block vertically. The default is centered for single-line and top-aligned for multiline editors.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The alignment is not Start, Center or End.</exception>
-    public LayoutAlignment TextVerticalAlignment
-    {
-        get => _styleTextVerticalAlignment.Value ?? (AcceptsReturn ? LayoutAlignment.Start : LayoutAlignment.Center);
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleTextVerticalAlignment.SetLocal(value))
-                NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string FocusVisualState => HasError ? "Focused.Invalid" : "Focused";
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "TextBox";
-    /// <summary>
-    /// Gets or sets text.
-    /// </summary>
-    public string Text { get => ConfigText; set => ReplaceAll(value, false); }
-    /// <summary>
-    /// Gets or sets is read only.
-    /// </summary>
-    public bool IsReadOnly { get => ConfigIsReadOnly; set => ConfigIsReadOnly = value; }
-    /// <summary>
-    /// Gets or sets accepts return.
-    /// </summary>
-    public bool AcceptsReturn { get => ConfigAcceptsReturn; set => ConfigAcceptsReturn = value; }
-    /// <summary>
-    /// Gets or sets accepts tab.
-    /// </summary>
-    public bool AcceptsTab { get => ConfigAcceptsTab; set => ConfigAcceptsTab = value; }
-    /// <summary>
-    /// Gets or sets is password.
-    /// </summary>
-    public bool IsPassword { get => ConfigIsPassword; set => ConfigIsPassword = value; }
-    /// <summary>
-    /// Gets or sets has error.
-    /// </summary>
-    public bool HasError { get => ConfigHasError; set => ConfigHasError = value; }
-    /// <summary>
-    /// Gets or sets placeholder.
-    /// </summary>
-    public string Placeholder { get => ConfigPlaceholder; set => ConfigPlaceholder = value; }
-    /// <summary>
-    /// Gets or sets max length.
-    /// </summary>
-    public int MaxLength { get => ConfigMaxLength; set => ConfigMaxLength = value; }
-    /// <summary>
-    /// Gets caret index.
-    /// </summary>
-    public int CaretIndex => _caret;
-    /// <summary>
-    /// Gets selection start.
-    /// </summary>
-    public int SelectionStart => Math.Min(_caret, _anchor);
-    /// <summary>
-    /// Gets selection length.
-    /// </summary>
-    public int SelectionLength => Math.Abs(_caret - _anchor);
-    /// <summary>
-    /// Gets selected text.
-    /// </summary>
-    public string SelectedText => Text.Substring(SelectionStart, SelectionLength);
-
-    /// <summary>
-    /// Occurs when text changed.
-    /// </summary>
-    public event EventHandler? TextChanged;
-    /// <summary>
-    /// Occurs when submitted.
-    /// </summary>
-    public event EventHandler? Submitted;
-    /// <summary>
-    /// Performs select all using the current control state.
+    /// Selects the entire text and scrolls the caret into view.
     /// </summary>
     public void SelectAll()
     {
@@ -155,8 +147,10 @@ public class TextBox : Control
     }
 
     /// <summary>
-    /// Performs select using the current control state.
+    /// Selects a specified text range, snapping its endpoints to text-element boundaries.
     /// </summary>
+    /// <param name="start">The starting text index.</param>
+    /// <param name="length">The length of the selected range.</param>
     public void Select(int start, int length)
     {
         if (start < 0 || length < 0 || (long)start + length > Text.Length)
@@ -168,7 +162,14 @@ public class TextBox : Control
         InvalidateVisual();
     }
 
+    /// <summary>Normalizes carriage return and carriage return/line feed sequences to line feeds.</summary>
+    /// <param name="value">The input text.</param>
+    /// <returns>The text with normalized line endings.</returns>
     private static string Normalize(string value) => value.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+
+    /// <summary>Clamps an index and snaps it to a valid text-element boundary.</summary>
+    /// <param name="index">The requested text index.</param>
+    /// <returns>The nearest preceding valid boundary, limited to the text length.</returns>
     private int Snap(int index)
     {
         index = Math.Clamp(index, 0, Text.Length);
@@ -183,6 +184,9 @@ public class TextBox : Control
         return index == Text.Length ? index : result;
     }
 
+    /// <summary>Finds the previous Unicode text-element boundary.</summary>
+    /// <param name="index">The current text index.</param>
+    /// <returns>The preceding text-element boundary, or zero.</returns>
     private int Previous(int index)
     {
         if (index <= 0)
@@ -190,6 +194,9 @@ public class TextBox : Control
         return Snap(index - 1);
     }
 
+    /// <summary>Finds the next Unicode text-element boundary.</summary>
+    /// <param name="index">The current text index.</param>
+    /// <returns>The next text-element boundary, or the text length.</returns>
     private int Next(int index)
     {
         foreach (int value in StringInfo.ParseCombiningCharacters(Text))
@@ -198,6 +205,7 @@ public class TextBox : Control
         return Text.Length;
     }
 
+    /// <summary>Saves the current editing state and clears redo history.</summary>
     private void SaveUndo()
     {
         if (_undo.Count >= 100)
@@ -207,13 +215,18 @@ public class TextBox : Control
     }
 
     /// <summary>
-    /// Performs undo using the current control state.
+    /// Restores the preceding editing state when undo history is available.
     /// </summary>
     public void Undo() => Restore(_undo, _redo);
+
     /// <summary>
-    /// Performs redo using the current control state.
+    /// Restores the next editing state when redo history is available.
     /// </summary>
     public void Redo() => Restore(_redo, _undo);
+
+    /// <summary>Restores an editing state, preserving the opposite history for undo or redo.</summary>
+    /// <param name="from">The history from which a state is restored.</param>
+    /// <param name="to">The opposite history to which the current state is saved.</param>
     private void Restore(Stack<(string Text, int Caret, int Anchor)> from, Stack<(string Text, int Caret, int Anchor)> to)
     {
         if (IsReadOnly || from.Count == 0)
@@ -229,6 +242,9 @@ public class TextBox : Control
         TextChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Replaces the complete text, validates its length and updates both selection endpoints.</summary>
+    /// <param name="value">The complete replacement text.</param>
+    /// <param name="record">Whether to save an undo state before replacement.</param>
     private void ReplaceAll(string value, bool record)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -253,8 +269,9 @@ public class TextBox : Control
     }
 
     /// <summary>
-    /// Performs insert text using the current control state.
+    /// Inserts normalized text in place of the selection, respecting read-only state and input restrictions.
     /// </summary>
+    /// <param name="value">The text to insert.</param>
     public void InsertText(string value)
     {
         ArgumentNullException.ThrowIfNull(value);
@@ -287,6 +304,9 @@ public class TextBox : Control
         TextChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Moves the caret to a valid boundary and optionally extends the selection.</summary>
+    /// <param name="index">The desired caret index.</param>
+    /// <param name="extend">Whether to preserve the selection anchor.</param>
     private void Move(int index, bool extend)
     {
         _caret = Snap(index);
@@ -296,6 +316,10 @@ public class TextBox : Control
         EnsureCaret();
     }
 
+    /// <summary>Finds the next or previous word-navigation boundary.</summary>
+    /// <param name="index">The current text index.</param>
+    /// <param name="direction">A negative value moves backward; otherwise moves forward.</param>
+    /// <returns>The word-navigation boundary.</returns>
     private int Word(int index, int direction)
     {
         if (direction < 0)
@@ -316,6 +340,9 @@ public class TextBox : Control
         return index;
     }
 
+    /// <summary>Locates the line containing a text index.</summary>
+    /// <param name="index">The text index to locate.</param>
+    /// <returns>The start and end indices and zero-based line number.</returns>
     private (int Start, int End, int Line) LineAt(int index)
     {
         int start = index == 0 ? 0 : Text.LastIndexOf('\n', Math.Min(index - 1, Text.Length - 1)) + 1;
@@ -329,8 +356,16 @@ public class TextBox : Control
         return (start, end, line);
     }
 
+    /// <summary>Transforms text into display text using password masking or tab expansion.</summary>
+    /// <param name="value">The text segment to present.</param>
+    /// <returns>The masked or tab-expanded display string.</returns>
     private string Visible(string value) => IsPassword ? new string ('•', StringInfo.ParseCombiningCharacters(value).Length) : value.Replace("\t", "    ", StringComparison.Ordinal);
+
+    /// <summary>Measures the width of the display representation of a text segment.</summary>
+    /// <param name="value">The text segment to measure.</param>
+    /// <returns>The measured width in logical UI units, or zero without a font.</returns>
     private float Measure(string value) => _font?.Measure(Visible(value)).Width ?? 0;
+
     /// <summary>Gets the nonnegative offset for the requested alignment.</summary>
     /// <param name="spare">The free content space.</param>
     /// <param name="alignment">The alignment within the free space.</param>
@@ -398,6 +433,7 @@ public class TextBox : Control
         return best;
     }
 
+    /// <summary>Updates the scrolling offsets to keep the caret visible.</summary>
     private void EnsureCaret()
     {
         if (_font is null)
@@ -450,6 +486,7 @@ public class TextBox : Control
 
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 contentBounds) => EnsureCaret();
+
     /// <inheritdoc/>
     protected override void OnUpdate(TimeSpan elapsed)
     {
@@ -695,106 +732,18 @@ public class TextBox : Control
     /// <summary>
     /// Draws a visible text line. Derived editors may use cached syntax runs.
     /// </summary>
+    /// <param name="context">The current drawing context.</param>
+    /// <param name="font">The font used to draw the line.</param>
+    /// <param name="line">The visible text line.</param>
+    /// <param name="lineIndex">The zero-based index of the line.</param>
+    /// <param name="position">The control-local drawing position.</param>
+    /// <param name="color">The resolved text color.</param>
     protected virtual void DrawTextLine(ControlDrawContext context, IFont font, string line, int lineIndex, Vector2 position, Color color) => context.DrawText(font, line, position, color);
-    private StyleProperty<string> _styleText = new(string.Empty);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TextChangedArgs = new(nameof(Text));
-    internal string ConfigText
-    {
-        get => _styleText.Value;
-        set
-        {
-            if (_styleText.SetLocal(value))
-                NotifyPropertyChanged(TextChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleIsReadOnly = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
-    internal bool ConfigIsReadOnly
-    {
-        get => _styleIsReadOnly.Value;
-        set
-        {
-            if (_styleIsReadOnly.SetLocal(value))
-                NotifyPropertyChanged(IsReadOnlyChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleAcceptsReturn = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs AcceptsReturnChangedArgs = new(nameof(AcceptsReturn));
-    internal bool ConfigAcceptsReturn
-    {
-        get => _styleAcceptsReturn.Value;
-        set
-        {
-            if (_styleAcceptsReturn.SetLocal(value))
-                NotifyPropertyChanged(AcceptsReturnChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleAcceptsTab = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs AcceptsTabChangedArgs = new(nameof(AcceptsTab));
-    internal bool ConfigAcceptsTab
-    {
-        get => _styleAcceptsTab.Value;
-        set
-        {
-            if (_styleAcceptsTab.SetLocal(value))
-                NotifyPropertyChanged(AcceptsTabChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleIsPassword = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs IsPasswordChangedArgs = new(nameof(IsPassword));
-    internal bool ConfigIsPassword
-    {
-        get => _styleIsPassword.Value;
-        set
-        {
-            if (_styleIsPassword.SetLocal(value))
-                NotifyPropertyChanged(IsPasswordChangedArgs);
-        }
-    }
-
-    private StyleProperty<int> _styleMaxLength = new(32767);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MaxLengthChangedArgs = new(nameof(MaxLength));
-    internal int ConfigMaxLength
-    {
-        get => _styleMaxLength.Value;
-        set
-        {
-            if (_styleMaxLength.SetLocal(value))
-                NotifyPropertyChanged(MaxLengthChangedArgs);
-        }
-    }
-
-    private StyleProperty<string> _stylePlaceholder = new(string.Empty);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs PlaceholderChangedArgs = new(nameof(Placeholder));
-    internal string ConfigPlaceholder
-    {
-        get => _stylePlaceholder.Value;
-        set
-        {
-            if (_stylePlaceholder.SetLocal(value))
-                NotifyPropertyChanged(PlaceholderChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleHasError = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs HasErrorChangedArgs = new(nameof(HasError));
-    internal bool ConfigHasError
-    {
-        get => _styleHasError.Value;
-        set
-        {
-            if (_styleHasError.SetLocal(value))
-                NotifyPropertyChanged(HasErrorChangedArgs);
-        }
-    }
 
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -810,35 +759,35 @@ public class TextBox : Control
                     if (_styleTextVerticalAlignment.Apply(Converters.Convert<LayoutAlignment>("LayoutAlignment", entry.Value)))
                         NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
                     break;
-                case "Text":
+                case nameof(Text):
                     if (_styleText.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(TextChangedArgs);
                     break;
-                case "IsReadOnly":
+                case nameof(IsReadOnly):
                     if (_styleIsReadOnly.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(IsReadOnlyChangedArgs);
                     break;
-                case "AcceptsReturn":
+                case nameof(AcceptsReturn):
                     if (_styleAcceptsReturn.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(AcceptsReturnChangedArgs);
                     break;
-                case "AcceptsTab":
+                case nameof(AcceptsTab):
                     if (_styleAcceptsTab.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(AcceptsTabChangedArgs);
                     break;
-                case "IsPassword":
+                case nameof(IsPassword):
                     if (_styleIsPassword.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(IsPasswordChangedArgs);
                     break;
-                case "MaxLength":
+                case nameof(MaxLength):
                     if (_styleMaxLength.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(MaxLengthChangedArgs);
                     break;
-                case "Placeholder":
+                case nameof(Placeholder):
                     if (_stylePlaceholder.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(PlaceholderChangedArgs);
                     break;
-                case "HasError":
+                case nameof(HasError):
                     if (_styleHasError.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(HasErrorChangedArgs);
                     break;
@@ -846,6 +795,7 @@ public class TextBox : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
@@ -854,21 +804,21 @@ public class TextBox : Control
                 return _styleTextHorizontalAlignment.HasLocalValue;
             case nameof(TextVerticalAlignment):
                 return _styleTextVerticalAlignment.HasLocalValue;
-            case "Text":
+            case nameof(Text):
                 return _styleText.HasLocalValue;
-            case "IsReadOnly":
+            case nameof(IsReadOnly):
                 return _styleIsReadOnly.HasLocalValue;
-            case "AcceptsReturn":
+            case nameof(AcceptsReturn):
                 return _styleAcceptsReturn.HasLocalValue;
-            case "AcceptsTab":
+            case nameof(AcceptsTab):
                 return _styleAcceptsTab.HasLocalValue;
-            case "IsPassword":
+            case nameof(IsPassword):
                 return _styleIsPassword.HasLocalValue;
-            case "MaxLength":
+            case nameof(MaxLength):
                 return _styleMaxLength.HasLocalValue;
-            case "Placeholder":
+            case nameof(Placeholder):
                 return _stylePlaceholder.HasLocalValue;
-            case "HasError":
+            case nameof(HasError):
                 return _styleHasError.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -878,6 +828,7 @@ public class TextBox : Control
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The name of the style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
@@ -890,35 +841,35 @@ public class TextBox : Control
                 if (_styleTextVerticalAlignment.ClearLocal())
                     NotifyPropertyChanged(TextVerticalAlignmentChangedArgs);
                 return;
-            case "Text":
+            case nameof(Text):
                 if (_styleText.ClearLocal())
                     NotifyPropertyChanged(TextChangedArgs);
                 return;
-            case "IsReadOnly":
+            case nameof(IsReadOnly):
                 if (_styleIsReadOnly.ClearLocal())
                     NotifyPropertyChanged(IsReadOnlyChangedArgs);
                 return;
-            case "AcceptsReturn":
+            case nameof(AcceptsReturn):
                 if (_styleAcceptsReturn.ClearLocal())
                     NotifyPropertyChanged(AcceptsReturnChangedArgs);
                 return;
-            case "AcceptsTab":
+            case nameof(AcceptsTab):
                 if (_styleAcceptsTab.ClearLocal())
                     NotifyPropertyChanged(AcceptsTabChangedArgs);
                 return;
-            case "IsPassword":
+            case nameof(IsPassword):
                 if (_styleIsPassword.ClearLocal())
                     NotifyPropertyChanged(IsPasswordChangedArgs);
                 return;
-            case "MaxLength":
+            case nameof(MaxLength):
                 if (_styleMaxLength.ClearLocal())
                     NotifyPropertyChanged(MaxLengthChangedArgs);
                 return;
-            case "Placeholder":
+            case nameof(Placeholder):
                 if (_stylePlaceholder.ClearLocal())
                     NotifyPropertyChanged(PlaceholderChangedArgs);
                 return;
-            case "HasError":
+            case nameof(HasError):
                 if (_styleHasError.ClearLocal())
                     NotifyPropertyChanged(HasErrorChangedArgs);
                 return;

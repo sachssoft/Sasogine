@@ -1,12 +1,22 @@
-using Microsoft.Xna.Framework;
-using System;
-
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
-/// Mutually exclusive selection, scoped to a parent or an explicit root-wide group name.
+/// An exclusive selector displayed with a radio glyph.
 /// </summary>
-public class RadioButton : CheckBox
+public partial class RadioButton : SelectorButton
 {
+    /// <summary>Identifies changes to GlyphSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs GlyphSizeChangedArgs = new(nameof(GlyphSize));
+
+    /// <summary>Identifies changes to TextSpacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextSpacingChangedArgs = new(nameof(TextSpacing));
+
+    /// <summary>Stores the styled or locally assigned selection glyph size.</summary>
+    private StyleProperty<Size2> _styleGlyphSize = new(new Size2(24));
+
+    /// <summary>Stores the styled or locally assigned gap between the selection glyph and content.</summary>
+    private StyleProperty<float> _styleTextSpacing = new(8f);
+
     /// <summary>
     /// Initializes a new radio button instance.
     /// </summary>
@@ -14,85 +24,60 @@ public class RadioButton : CheckBox
     {
     }
 
-    /// <summary>
-    /// Gets or sets group name.
-    /// </summary>
-    public string GroupName { get => ConfigGroupName; set => ConfigGroupName = value; }
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "RadioButton";
+    protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => HasGlyph
+        ? MeasureSelectionGlyph(context, available, GlyphSize, TextSpacing)
+        : base.MeasureOverride(context, available);
 
     /// <inheritdoc/>
-    protected override void ChangeCheckedState() => IsChecked = true;
-    /// <inheritdoc/>
-    protected override void OnUpdate(TimeSpan elapsed)
+    protected override void ArrangeOverride(Bounds2 bounds)
     {
-        base.OnUpdate(elapsed);
-        if (IsChecked == true)
-            OnCheckedChanged();
+        if (HasGlyph)
+            ArrangeSelectionGlyph(bounds, GlyphSize, TextSpacing);
+        else
+            base.ArrangeOverride(bounds);
     }
 
     /// <inheritdoc/>
-    protected override void OnCheckedChanged()
-    {
-        if (IsChecked != true || Workspace is null)
-            return;
-        foreach (Control node in Workspace.EnumerateControls())
-            if (node is RadioButton other && other != this && other.IsChecked == true && (GroupName.Length > 0 ? other.GroupName == GroupName : other.GroupName.Length == 0 && other.Parent == Parent))
-                other.IsChecked = false;
-    }
+    protected override void OnDraw(ControlDrawContext context) => DrawSelectionGlyph(context, GlyphSize);
 
-    private StyleProperty<string> _styleGroupName = new(string.Empty);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs GroupNameChangedArgs = new(nameof(GroupName));
-    internal string ConfigGroupName
-    {
-        get => _styleGroupName.Value;
-        set
-        {
-            if (_styleGroupName.SetLocal(value))
-                NotifyPropertyChanged(GroupNameChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Applies this control's explicit style values without replacing local assignments.
-    /// </summary>
+    /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
+
         foreach (var entry in style.Values)
         {
             switch (entry.Key)
             {
-                case "GroupName":
-                    if (_styleGroupName.Apply(Converters.Convert<string>("String", entry.Value)))
-                        NotifyPropertyChanged(GroupNameChangedArgs);
+                case nameof(GlyphSize):
+                    if (_styleGlyphSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
+                        NotifyPropertyChanged(GlyphSizeChangedArgs);
+                    break;
+
+                case nameof(TextSpacing):
+                    if (_styleTextSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
+                        NotifyPropertyChanged(TextSpacingChangedArgs);
                     break;
             }
         }
     }
 
-    internal override bool IsStyleLocal(string property)
-    {
-        switch (property)
-        {
-            case "GroupName":
-                return _styleGroupName.HasLocalValue;
-            default:
-                return base.IsStyleLocal(property);
-        }
-    }
-
-    /// <summary>
-    /// Removes a local override and restores the current style value.
-    /// </summary>
+    /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "GroupName":
-                if (_styleGroupName.ClearLocal())
-                    NotifyPropertyChanged(GroupNameChangedArgs);
+            case nameof(GlyphSize):
+                if (_styleGlyphSize.ClearLocal())
+                    NotifyPropertyChanged(GlyphSizeChangedArgs);
                 return;
+
+            case nameof(TextSpacing):
+                if (_styleTextSpacing.ClearLocal())
+                    NotifyPropertyChanged(TextSpacingChangedArgs);
+                return;
+
             default:
                 base.ResetStyleProperty(property);
                 return;
@@ -103,17 +88,37 @@ public class RadioButton : CheckBox
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        if (_styleGroupName.BeginStyle(string.Empty))
-            NotifyPropertyChanged(GroupNameChangedArgs);
+
+        if (_styleGlyphSize.BeginStyle(new Size2(24)))
+            NotifyPropertyChanged(GlyphSizeChangedArgs);
+
+        if (_styleTextSpacing.BeginStyle(8f))
+            NotifyPropertyChanged(TextSpacingChangedArgs);
     }
 
-    /// <summary>
-    /// Commits final style values and notifies once per effective property change.
-    /// </summary>
+    /// <inheritdoc/>
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
-        if (_styleGroupName.CommitStyle())
-            NotifyPropertyChanged(GroupNameChangedArgs);
+
+        if (_styleGlyphSize.CommitStyle())
+            NotifyPropertyChanged(GlyphSizeChangedArgs);
+
+        if (_styleTextSpacing.CommitStyle())
+            NotifyPropertyChanged(TextSpacingChangedArgs);
+    }
+
+    /// <inheritdoc/>
+    internal override bool IsStyleLocal(string property)
+    {
+        switch (property)
+        {
+            case nameof(GlyphSize):
+                return _styleGlyphSize.HasLocalValue;
+            case nameof(TextSpacing):
+                return _styleTextSpacing.HasLocalValue;
+            default:
+                return base.IsStyleLocal(property);
+        }
     }
 }

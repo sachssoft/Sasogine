@@ -6,59 +6,143 @@ using System;
 using System.Collections.Generic;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// Expandable tree with explicit item identities, two scrollbars, keyboard navigation and row activation.
 /// </summary>
-public class TreeView : ContainerControl
+public partial class TreeView : ContainerControl
 {
-    private ItemsProjection<TreeViewItem>? _dataItems;
-    private ITemplate<object?, TreeViewItem>? _dataTemplate;
-    private bool _treeDirty = true;
-    private IRecyclingItemTemplate? _nodeContentTemplate;
-    private ViewportTemplatePool? _nodePool;
-    private ControlLayoutContext? _nodeLayout;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NodeContentTemplateArgs = new(nameof(NodeContentTemplate));
+    /// <summary>Identifies changes to Command.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
 
-    /// <summary>Gets or sets the recyclable visual template for the visible content of each node.</summary>
-    /// <remarks>The data context is the node value, or the node itself if no value is supplied. Expansion and icons remain owned by the tree.</remarks>
-    public IRecyclingItemTemplate? NodeContentTemplate
-    {
-        get => _nodeContentTemplate;
-        set => SetNotify(ref _nodeContentTemplate, value, NodeContentTemplateArgs);
-    }
+    /// <summary>Identifies changes to CommandParameter.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
 
-    private ItemsProjection<TreeViewItem> Projection => _dataItems ??= new ItemsProjection<TreeViewItem>(InvalidateMeasure);
-
-    /// <summary>Gets or sets the observable data source for the displayed items.</summary>
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => _dataItems?.Source;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataItems?.Source, value))
-                return;
-            Projection.SetSource(value, Items.Count != 0);
-            if (Workspace is not null)
-                Projection.Attach();
-            CollectionChanged(DataItemsSourceChangedArgs);
-        }
-    }
-
+    /// <summary>Identifies changes to ItemsSource.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DataItemsSourceChangedArgs = new(nameof(ItemsSource));
 
-    /// <summary>Gets or sets the factory used to present an entry from the data source.</summary>
-    public ITemplate<object?, TreeViewItem>? NodeTemplate
+    /// <summary>Identifies changes to Indent.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IndentChangedArgs = new(nameof(Indent));
+
+    /// <summary>Identifies changes to ItemHeight.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
+
+    /// <summary>Identifies changes to the items collection.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsCollectionArgs = new(nameof(Items));
+
+    /// <summary>Identifies changes to NodeContentTemplate.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NodeContentTemplateArgs = new(nameof(NodeContentTemplate));
+
+    /// <summary>Identifies changes to ScrollBarThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
+
+    /// <summary>Identifies changes to the stored selected item.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedItemStorageArgs = new(nameof(SelectedItem));
+
+    /// <summary>Tracks node identities encountered during tree traversal and event subscription.</summary>
+    private readonly HashSet<TreeViewItem> _seen = new();
+
+    /// <summary>Stores the flattened visible tree rows.</summary>
+    private readonly List<TreeViewRow> _rows = new();
+
+    /// <summary>Stores pending nodes and inherited state for iterative tree traversal.</summary>
+    private readonly Stack<(TreeViewItem Item, TreeViewItem? Parent, int Depth, bool Visible, bool Enabled)> _walk = new();
+
+    /// <summary>Stores the arranged bounds of the visible row area.</summary>
+    private Bounds2 _viewport;
+
+    /// <summary>Tracks changes to the selected node identity.</summary>
+    private ChangeTracker<TreeViewItem?> _selected;
+
+    /// <summary>Tracks changes to the effective row height.</summary>
+    private ChangeTracker<float> _height;
+
+    /// <summary>Tracks changes to the effective indentation.</summary>
+    private ChangeTracker<float> _indent;
+
+    /// <summary>Stores the layout context used to measure node presenters.</summary>
+    private ControlLayoutContext? _nodeLayout;
+
+    /// <summary>Stores the lazily created item collection owned by this control.</summary>
+    private ElementCollection<TreeViewItem>? _ownedItems;
+
+    /// <summary>Stores the font resolved during measurement.</summary>
+    private IFont? _font;
+
+    /// <summary>Caches the read-only view of the projected collection.</summary>
+    private IList<TreeViewItem>? _readOnlyItems;
+
+    /// <summary>Stores the recyclable template for visible node content.</summary>
+    private IRecyclingItemTemplate? _nodeContentTemplate;
+
+    /// <summary>Stores the factory for creating tree nodes from application data.</summary>
+    private ITemplate<object?, TreeViewItem>? _dataTemplate;
+
+    /// <summary>Stores the lazily initialized projection of the external items source.</summary>
+    private ItemsProjection<TreeViewItem>? _dataItems;
+
+    /// <summary>Stores the styled or locally assigned command.</summary>
+    private StyleProperty<System.Windows.Input.ICommand?> _styleCommand = new(null);
+
+    /// <summary>Stores the styled or locally assigned indent.</summary>
+    private StyleProperty<float> _styleIndent = new(20f);
+
+    /// <summary>Stores the styled or locally assigned item height.</summary>
+    private StyleProperty<float> _styleItemHeight = new(30f);
+
+    /// <summary>Stores the styled or locally assigned scroll bar thickness.</summary>
+    private StyleProperty<float> _styleScrollBarThickness = new(20f);
+
+    /// <summary>Stores the styled or locally assigned command parameter.</summary>
+    private StyleProperty<object?> _styleCommandParameter = new(null);
+
+    /// <summary>Stores the locally selected node identity.</summary>
+    private TreeViewItem? _storedSelectedItem = null;
+
+    /// <summary>Stores the pool of recyclable node content presenters.</summary>
+    private ViewportTemplatePool? _nodePool;
+
+    /// <summary>Indicates that the selected row must be brought into view.</summary>
+    private bool _ensureVisible;
+
+    /// <summary>Indicates that the flattened tree rows must be rebuilt.</summary>
+    private bool _treeDirty = true;
+
+    /// <summary>Stores the horizontal content extent.</summary>
+    private float _extent;
+
+    /// <summary>
+    /// Occurs after selection changes.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Occurs after expansion changes through this control.
+    /// </summary>
+    public event EventHandler? ExpansionChanged;
+
+    /// <summary>
+    /// Occurs after an enabled row is activated.
+    /// </summary>
+    public event EventHandler? ItemActivated;
+
+    /// <summary>
+    /// Creates a tree.
+    /// </summary>
+    public TreeView() : base()
     {
-        get => _dataTemplate;
-        set
+        HorizontalScrollBar = new()
         {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataTemplate, value))
-                return;
-            _dataTemplate = value;
-            Projection.Refresh(recreate: true);
-        }
+            Orientation = Orientation.Horizontal
+        };
+        VerticalScrollBar = new()
+        {
+            Orientation = Orientation.Vertical
+        };
+        base.Add(HorizontalScrollBar);
+        base.Add(VerticalScrollBar);
+        HorizontalScrollBar.PropertyChanged += OnNodeScrollChanged;
+        VerticalScrollBar.PropertyChanged += OnNodeScrollChanged;
     }
 
     /// <summary>Schedules synchronization of a source that does not notify collection changes.</summary>
@@ -108,95 +192,14 @@ public class TreeView : ContainerControl
             : NodeTemplate.Create(item);
     }
 
-    private readonly List<TreeViewRow> _rows = new();
-    private readonly HashSet<TreeViewItem> _seen = new();
-    private readonly Stack<(TreeViewItem Item, TreeViewItem? Parent, int Depth, bool Visible, bool Enabled)> _walk = new();
-    private ChangeTracker<TreeViewItem?> _selected;
-    private ChangeTracker<float> _height, _indent;
-    private Bounds2 _viewport;
-    private float _extent;
-    private bool _ensureVisible;
-    private IFont? _font;
-    /// <summary>
-    /// Creates a tree.
-    /// </summary>
-    public TreeView() : base()
-    {
-        HorizontalScrollBar = new()
-        {
-            Axis = Orientation.Horizontal
-        };
-        VerticalScrollBar = new()
-        {
-            Axis = Orientation.Vertical
-        };
-        base.Add(HorizontalScrollBar);
-        base.Add(VerticalScrollBar);
-        HorizontalScrollBar.PropertyChanged += OnNodeScrollChanged;
-        VerticalScrollBar.PropertyChanged += OnNodeScrollChanged;
-    }
-
-    /// <summary>
-    /// Gets root items.
-    /// </summary>
-    public IList<TreeViewItem> Items => _dataItems?.OwnsItems == true
-        ? _readOnlyItems ??= new System.Collections.ObjectModel.ReadOnlyCollection<TreeViewItem>(ConfigItems)
-        : ConfigItems;
-
-    private IList<TreeViewItem>? _readOnlyItems;
-
-    /// <summary>
-    /// Gets or sets selection by item identity.
-    /// </summary>
-    public TreeViewItem? SelectedItem
-    {
-        get => ConfigSelectedItem;
-        set
-        {
-            ConfigSelectedItem = value;
-            _ensureVisible = true;
-            Notify();
-        }
-    }
-
-    /// <summary>
-    /// Gets the count of visible rows.
-    /// </summary>
-    public int VisibleCount => _rows.Count;
-    /// <summary>
-    /// Gets the independent horizontal scrollbar.
-    /// </summary>
-    public ScrollBar HorizontalScrollBar { get; }
-    /// <summary>
-    /// Gets the independent vertical scrollbar.
-    /// </summary>
-    public ScrollBar VerticalScrollBar { get; }
-    /// <summary>
-    /// Gets the row viewport.
-    /// </summary>
-    public Bounds2 ViewportBounds => _viewport;
-
     /// <summary>
     /// Gets one currently visible item.
     /// </summary>
+    /// <param name="index">The zero-based index of the visible row.</param>
+    /// <returns>The item at the specified visible row.</returns>
     public TreeViewItem GetVisibleItem(int index) => _rows[index].Item;
-    /// <summary>
-    /// Occurs after selection changes.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
-    /// <summary>
-    /// Occurs after expansion changes through this control.
-    /// </summary>
-    public event EventHandler? ExpansionChanged;
-    /// <summary>
-    /// Occurs after an enabled row is activated.
-    /// </summary>
-    public event EventHandler? ItemActivated;
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "TreeView";
-    private float RowHeight => _height.NewValue;
-    private float Indent => _indent.NewValue;
 
+    /// <summary>Raises selection notifications when the effective selection changes.</summary>
     private void Notify()
     {
         bool ready = _selected.WasEnsured;
@@ -211,6 +214,8 @@ public class TreeView : ContainerControl
     /// <summary>
     /// Changes expansion and requests selection visibility.
     /// </summary>
+    /// <param name="item">The node whose expansion state is changed.</param>
+    /// <param name="expanded">Whether the node should display its children.</param>
     public void SetExpanded(TreeViewItem item, bool expanded)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -221,13 +226,14 @@ public class TreeView : ContainerControl
         ExpansionChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <inheritdoc/>
     internal override void Prepare()
     {
         base.Prepare();
         _dataItems?.Synchronize(ConfigItems, CreateDataItem);
         _height.EnsureChange(ConfigItemHeight);
         _indent.EnsureChange(ConfigIndent);
-        if (!float.IsFinite(RowHeight) || RowHeight <= 0 || !float.IsFinite(Indent) || Indent < 0)
+        if (!float.IsFinite(RowHeight) || RowHeight <= 0 || !float.IsFinite(EffectiveIndent) || EffectiveIndent < 0)
             throw new InvalidOperationException("Invalid tree row size.");
         if (_treeDirty)
         {
@@ -250,6 +256,7 @@ public class TreeView : ContainerControl
                 for (int i = item.Items.Count - 1; i >= 0; i--)
                     _walk.Push((item.Items[i], item, checked(entry.Depth + 1), entry.Visible && item.IsExpanded, enabled));
             }
+
             if (Workspace is not null)
                 foreach (TreeViewItem item in _seen)
                     item.PropertyChanged += OnNodeChanged;
@@ -293,7 +300,7 @@ public class TreeView : ContainerControl
         _font = GetFont(context);
         _extent = 0;
         foreach (var row in _rows)
-            _extent = MathF.Max(_extent, row.Depth * Indent + 28 + (row.Item.Icon is null ? 0 : 24) + _font.Measure(row.Item.Text).Width);
+            _extent = MathF.Max(_extent, row.Depth * EffectiveIndent + 28 + (row.Item.Icon is null ? 0 : 24) + _font.Measure(row.Item.Text).Width);
         HorizontalScrollBar.Measure(context, available);
         VerticalScrollBar.Measure(context, available);
         return new Size2(MathF.Min(available.Width, MathF.Max(160, _extent)), MathF.Min(available.Height, MathF.Max(RowHeight, Math.Min(8, _rows.Count) * RowHeight)));
@@ -363,6 +370,7 @@ public class TreeView : ContainerControl
             _nodePool = null;
             return;
         }
+
         if (_nodeLayout is not { } layout)
             return;
 
@@ -375,12 +383,13 @@ public class TreeView : ContainerControl
         for (int index = first; index < first + count; index++)
         {
             var row = _rows[index];
-            float x = _viewport.X + row.Depth * Indent + 24 + (row.Item.Icon is null ? 0 : 24) - HorizontalScrollBar.Value;
+            float x = _viewport.X + row.Depth * EffectiveIndent + 24 + (row.Item.Icon is null ? 0 : 24) - HorizontalScrollBar.Value;
             var bounds = new Bounds2(x, _viewport.Y + index * height - offset, MathF.Max(0, _viewport.Right - x), height);
             pool.Arrange(index, row.Item.Value ?? row.Item, bounds, layout, ReferenceEquals(row.Item, SelectedItem));
         }
     }
 
+    /// <summary>Executes the selected node command when allowed and raises the activation event.</summary>
     private void Activate()
     {
         if (SelectedItem is null)
@@ -412,7 +421,7 @@ public class TreeView : ContainerControl
             if (index >= 0 && index < _rows.Count && _rows[index].IsEnabled)
             {
                 var row = _rows[index];
-                float x = e.Position.X - _viewport.X + HorizontalScrollBar.Value - row.Depth * Indent;
+                float x = e.Position.X - _viewport.X + HorizontalScrollBar.Value - row.Depth * EffectiveIndent;
                 if (x < 22 && row.Item.Items.Count > 0)
                     SetExpanded(row.Item, !row.Item.IsExpanded);
                 else
@@ -502,7 +511,7 @@ public class TreeView : ContainerControl
                 }
 
                 Color color = IsAvailable() && row.IsEnabled ? ConfigTextColor : ConfigDisabledTextColor;
-                float x = clip.X + row.Depth * Indent - HorizontalScrollBar.Value;
+                float x = clip.X + row.Depth * EffectiveIndent - HorizontalScrollBar.Value;
                 if (row.Item.Items.Count > 0)
                 {
                     Vector2 center = new(x + 10, y + RowHeight / 2);
@@ -532,109 +541,10 @@ public class TreeView : ContainerControl
         }
     }
 
-    private StyleProperty<float> _styleScrollBarThickness = new(20f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
-    internal float ConfigScrollBarThickness
-    {
-        get => _styleScrollBarThickness.Value;
-        set
-        {
-            if (_styleScrollBarThickness.SetLocal(value))
-                NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ScrollBarThickness; a local assignment overrides the style.
-    /// </summary>
-    public  float ScrollBarThickness
-    {
-        get => ConfigScrollBarThickness;
-        set => ConfigScrollBarThickness = value;
-    }
-
-    private StyleProperty<float> _styleItemHeight = new(30f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
-    internal float ConfigItemHeight
-    {
-        get => _styleItemHeight.Value;
-        set
-        {
-            if (_styleItemHeight.SetLocal(value))
-                NotifyPropertyChanged(ItemHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ItemHeight; a local assignment overrides the style.
-    /// </summary>
-    public float ItemHeight { get => ConfigItemHeight; set => ConfigItemHeight = value; }
-
-    private StyleProperty<System.Windows.Input.ICommand?> _styleCommand = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
-    internal System.Windows.Input.ICommand? ConfigCommand
-    {
-        get => _styleCommand.Value;
-        set
-        {
-            if (_styleCommand.SetLocal(value))
-                NotifyPropertyChanged(CommandChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Command; a local assignment overrides the style.
-    /// </summary>
-    public System.Windows.Input.ICommand? Command { get => ConfigCommand; set => ConfigCommand = value; }
-
-    private StyleProperty<object?> _styleCommandParameter = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
-    internal object? ConfigCommandParameter
-    {
-        get => _styleCommandParameter.Value;
-        set
-        {
-            if (_styleCommandParameter.SetLocal(value))
-                NotifyPropertyChanged(CommandParameterChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets CommandParameter; a local assignment overrides the style.
-    /// </summary>
-    public  object? CommandParameter
-    {
-        get => ConfigCommandParameter;
-        set => ConfigCommandParameter = value;
-    }
-
-    private StyleProperty<float> _styleIndent = new(20f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs IndentChangedArgs = new(nameof(Indent));
-    internal float ConfigIndent
-    {
-        get => _styleIndent.Value;
-        set
-        {
-            if (_styleIndent.SetLocal(value))
-                NotifyPropertyChanged(IndentChangedArgs);
-        }
-    }
-
-    private ElementCollection<TreeViewItem>? _ownedItems;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsCollectionArgs = new("Items");
-    internal IList<TreeViewItem> ConfigItems => _ownedItems ??= new(this, ItemsCollectionArgs);
-
-    private TreeViewItem? _storedSelectedItem = null;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedItemStorageArgs = new("SelectedItem");
-    internal  TreeViewItem? ConfigSelectedItem
-    {
-        get => _storedSelectedItem;
-        set => SetNotify(ref _storedSelectedItem, value, SelectedItemStorageArgs);
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -642,23 +552,23 @@ public class TreeView : ContainerControl
         {
             switch (entry.Key)
             {
-                case "ScrollBarThickness":
+                case nameof(ScrollBarThickness):
                     if (_styleScrollBarThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
                     break;
-                case "ItemHeight":
+                case nameof(ItemHeight):
                     if (_styleItemHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ItemHeightChangedArgs);
                     break;
-                case "Command":
+                case nameof(Command):
                     if (_styleCommand.Apply(Converters.Convert<System.Windows.Input.ICommand?>("Command", entry.Value)))
                         NotifyPropertyChanged(CommandChangedArgs);
                     break;
-                case "CommandParameter":
+                case nameof(CommandParameter):
                     if (_styleCommandParameter.Apply(Converters.Convert<object?>("CommandParameter", entry.Value)))
                         NotifyPropertyChanged(CommandParameterChangedArgs);
                     break;
-                case "Indent":
+                case nameof(Indent):
                     if (_styleIndent.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(IndentChangedArgs);
                     break;
@@ -666,19 +576,20 @@ public class TreeView : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "ScrollBarThickness":
+            case nameof(ScrollBarThickness):
                 return _styleScrollBarThickness.HasLocalValue;
-            case "ItemHeight":
+            case nameof(ItemHeight):
                 return _styleItemHeight.HasLocalValue;
-            case "Command":
+            case nameof(Command):
                 return _styleCommand.HasLocalValue;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 return _styleCommandParameter.HasLocalValue;
-            case "Indent":
+            case nameof(Indent):
                 return _styleIndent.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -688,27 +599,28 @@ public class TreeView : ContainerControl
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "ScrollBarThickness":
+            case nameof(ScrollBarThickness):
                 if (_styleScrollBarThickness.ClearLocal())
                     NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
                 return;
-            case "ItemHeight":
+            case nameof(ItemHeight):
                 if (_styleItemHeight.ClearLocal())
                     NotifyPropertyChanged(ItemHeightChangedArgs);
                 return;
-            case "Command":
+            case nameof(Command):
                 if (_styleCommand.ClearLocal())
                     NotifyPropertyChanged(CommandChangedArgs);
                 return;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 if (_styleCommandParameter.ClearLocal())
                     NotifyPropertyChanged(CommandParameterChangedArgs);
                 return;
-            case "Indent":
+            case nameof(Indent):
                 if (_styleIndent.ClearLocal())
                     NotifyPropertyChanged(IndentChangedArgs);
                 return;

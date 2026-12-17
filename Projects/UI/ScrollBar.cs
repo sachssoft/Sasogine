@@ -5,15 +5,45 @@ using Sachssoft.Engine.Input;
 using System;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// An independent scrollbar with arrow, page and thumb interaction.
 /// </summary>
-public sealed class ScrollBar : RangeControl
+public sealed partial class ScrollBar : OrientedRangeControl
 {
+    /// <summary>Identifies changes to MinimumThumbExtent.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumThumbExtentChangedArgs = new(nameof(MinimumThumbExtent));
+
+    /// <summary>Identifies changes to ScrollBarThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
+
+    /// <summary>Identifies changes to ViewportSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ViewportSizeChangedArgs = new(nameof(ViewportSize));
+
+    /// <summary>Stores the styled or locally assigned minimum thumb extent.</summary>
+    private StyleProperty<float> _styleMinimumThumbExtent = new(24f);
+
+    /// <summary>Stores the styled or locally assigned scroll bar thickness.</summary>
+    private StyleProperty<float> _styleScrollBarThickness = new(20f);
+
+    /// <summary>Stores the styled or locally assigned viewport size.</summary>
+    private StyleProperty<float> _styleViewportSize = new(0f);
+
+    /// <summary>Indicates whether a pointer is currently dragging the thumb.</summary>
     private bool _dragging;
+
+    /// <summary>Tracks the elapsed duration of the active arrow-button hold.</summary>
+    private double _held;
+
+    /// <summary>Stores the elapsed hold time at which the next arrow-button repeat is due.</summary>
+    private double _nextRepeat;
+
+    /// <summary>Stores the pointer offset from the beginning of the grabbed thumb.</summary>
     private float _grab;
+
+    /// <summary>Stores the signed direction of arrow-button repetition, or zero when idle.</summary>
     private int _repeat;
-    private double _held, _nextRepeat;
+
     /// <summary>
     /// Initializes a new scroll bar instance.
     /// </summary>
@@ -21,59 +51,11 @@ public sealed class ScrollBar : RangeControl
     {
     }
 
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ScrollBar";
-
-    /// <summary>Gets whether this automatic scrollbar overlays its viewport on mouse hover.</summary>
-    internal bool UsesHoverOverlay => Workspace?.ShowScrollBarsOnMouseHover == true && (Parent switch
-    {
-        ScrollViewer viewer when ReferenceEquals(this, viewer.HorizontalScrollBar) =>
-            viewer.HorizontalScrollBarVisibility == ScrollBarVisibility.Auto,
-        ScrollViewer viewer when ReferenceEquals(this, viewer.VerticalScrollBar) =>
-            viewer.VerticalScrollBarVisibility == ScrollBarVisibility.Auto,
-        ListBox => true,
-        _ => false
-    });
-
-    /// <summary>Gets whether the scrollbar artwork is visible for the current pointer.</summary>
-    /// <remarks>Custom artwork can use this property to match the native scrollbar.</remarks>
-    public bool IsPresentationVisible
-    {
-        get
-        {
-            if (!IsVisible)
-                return false;
-
-            if (!UsesHoverOverlay || Workspace is not { } workspace)
-                return true;
-
-            return (workspace.HasMouseHover && Parent?.IsPointerOver == true) || ReferenceEquals(workspace.CapturedControl, this);
-        }
-    }
-    /// <summary>
-    /// Gets or sets viewport size.
-    /// </summary>
-    public float ViewportSize { get => ConfigViewportSize; set => ConfigViewportSize = value; }
-    private float AxisLength => Orientation == Orientation.Horizontal ? ContentBounds.Width : ContentBounds.Height;
-    private float Arrow => MathF.Min(ConfigScrollBarThickness, AxisLength / 2);
-    private float TrackLength => MathF.Max(0, AxisLength - 2 * Arrow);
-
-    private float ThumbLength
-    {
-        get
-        {
-            double range = (double)Maximum - Minimum;
-            float ratio = range + ViewportSize <= 0 ? 1 : (float)(ViewportSize / (range + ViewportSize));
-            return Math.Clamp(TrackLength * ratio, MathF.Min(ConfigMinimumThumbExtent, TrackLength), TrackLength);
-        }
-    }
-
-    private float ThumbStart => Arrow + (TrackLength - ThumbLength) * Fraction;
-    /// <summary>
-    /// Gets thumb bounds.
-    /// </summary>
-    public Bounds2 ThumbBounds => AxisRect(ThumbStart, ThumbLength, true);
-
+    /// <summary>Builds the rectangle for a segment along the scrollbar axis.</summary>
+    /// <param name="offset">The offset along the scrollbar axis.</param>
+    /// <param name="length">The length of the segment along the scrollbar axis.</param>
+    /// <param name="absolute">Whether the rectangle uses workspace coordinates instead of control-local coordinates.</param>
+    /// <returns>The bounds of the segment in the requested coordinate space.</returns>
     private Bounds2 AxisRect(float offset, float length, bool absolute = false)
     {
         var b = ContentBounds;
@@ -81,7 +63,11 @@ public sealed class ScrollBar : RangeControl
         return Orientation == Orientation.Horizontal ? new Bounds2(x + offset, y + 2, length, MathF.Max(0, b.Height - 4)) : new Bounds2(x + 2, y + offset, MathF.Max(0, b.Width - 4), length);
     }
 
+    /// <summary>Converts a workspace pointer position to a scrollbar-axis offset.</summary>
+    /// <param name="p">The pointer position in workspace coordinates.</param>
+    /// <returns>The offset from the start of the content along its axis.</returns>
     private float Coordinate(Vector2 p) => Orientation == Orientation.Horizontal ? p.X - ContentBounds.X : p.Y - ContentBounds.Y;
+
     /// <inheritdoc/>
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs notification)
     {
@@ -226,63 +212,10 @@ public sealed class ScrollBar : RangeControl
         }
     }
 
-    private StyleProperty<float> _styleViewportSize = new(0f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ViewportSizeChangedArgs = new(nameof(ViewportSize));
-    internal float ConfigViewportSize
-    {
-        get => _styleViewportSize.Value;
-        set
-        {
-            if (_styleViewportSize.SetLocal(value))
-                NotifyPropertyChanged(ViewportSizeChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleMinimumThumbExtent = new(24f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumThumbExtentChangedArgs = new(nameof(MinimumThumbExtent));
-    internal float ConfigMinimumThumbExtent
-    {
-        get => _styleMinimumThumbExtent.Value;
-        set
-        {
-            if (_styleMinimumThumbExtent.SetLocal(value))
-                NotifyPropertyChanged(MinimumThumbExtentChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets MinimumThumbExtent; a local assignment overrides the style.
-    /// </summary>
-    public  float MinimumThumbExtent
-    {
-        get => ConfigMinimumThumbExtent;
-        set => ConfigMinimumThumbExtent = value;
-    }
-
-    private StyleProperty<float> _styleScrollBarThickness = new(20f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
-    internal float ConfigScrollBarThickness
-    {
-        get => _styleScrollBarThickness.Value;
-        set
-        {
-            if (_styleScrollBarThickness.SetLocal(value))
-                NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ScrollBarThickness; a local assignment overrides the style.
-    /// </summary>
-    public  float ScrollBarThickness
-    {
-        get => ConfigScrollBarThickness;
-        set => ConfigScrollBarThickness = value;
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -290,15 +223,15 @@ public sealed class ScrollBar : RangeControl
         {
             switch (entry.Key)
             {
-                case "ViewportSize":
+                case nameof(ViewportSize):
                     if (_styleViewportSize.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ViewportSizeChangedArgs);
                     break;
-                case "MinimumThumbExtent":
+                case nameof(MinimumThumbExtent):
                     if (_styleMinimumThumbExtent.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MinimumThumbExtentChangedArgs);
                     break;
-                case "ScrollBarThickness":
+                case nameof(ScrollBarThickness):
                     if (_styleScrollBarThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
                     break;
@@ -306,15 +239,16 @@ public sealed class ScrollBar : RangeControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "ViewportSize":
+            case nameof(ViewportSize):
                 return _styleViewportSize.HasLocalValue;
-            case "MinimumThumbExtent":
+            case nameof(MinimumThumbExtent):
                 return _styleMinimumThumbExtent.HasLocalValue;
-            case "ScrollBarThickness":
+            case nameof(ScrollBarThickness):
                 return _styleScrollBarThickness.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -324,19 +258,20 @@ public sealed class ScrollBar : RangeControl
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The name of the style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "ViewportSize":
+            case nameof(ViewportSize):
                 if (_styleViewportSize.ClearLocal())
                     NotifyPropertyChanged(ViewportSizeChangedArgs);
                 return;
-            case "MinimumThumbExtent":
+            case nameof(MinimumThumbExtent):
                 if (_styleMinimumThumbExtent.ClearLocal())
                     NotifyPropertyChanged(MinimumThumbExtentChangedArgs);
                 return;
-            case "ScrollBarThickness":
+            case nameof(ScrollBarThickness):
                 if (_styleScrollBarThickness.ClearLocal())
                     NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
                 return;

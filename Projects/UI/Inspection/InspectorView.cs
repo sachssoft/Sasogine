@@ -6,42 +6,61 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// <summary>
 /// Builds grouped property editors from typed delegates, with notification-driven refresh or optional polling.
 /// </summary>
-public sealed class InspectorView : ContentControl, IInspectorView
+public sealed partial class InspectorView : ContentControl, IInspectorView
 {
     /// <summary>Caches the effective label layout threshold notification.</summary>
     private static readonly PropertyChangedEventArgs LabelInlineMinWidthArgs = new(nameof(LabelInlineMinWidth));
 
+    /// <summary>Identifies changes to ShowPropertyMenus.</summary>
+    private static readonly PropertyChangedEventArgs ShowPropertyMenusArgs = new(nameof(ShowPropertyMenus));
+
+    /// <summary>Stores named groups.</summary>
     private readonly Dictionary<string, InspectorGroup> _namedGroups = new(StringComparer.Ordinal);
+
+    /// <summary>Stores named editors.</summary>
     private readonly Dictionary<string, Control> _namedEditors = new(StringComparer.Ordinal);
-    private readonly List<IInspectorBinding> _bindings = new();
-    private readonly Dictionary<Control, InspectorPropertyMenu> _propertyMenus = new();
+
+    /// <summary>Stores editors.</summary>
     private readonly InspectorEditorRegistry? _editors;
+
+    /// <summary>Stores bindings.</summary>
+    private readonly List<IInspectorBinding> _bindings = new();
+
+    /// <summary>Stores property menus.</summary>
+    private readonly Dictionary<Control, InspectorPropertyMenu> _propertyMenus = new();
+
+    /// <summary>Stores fields.</summary>
     private readonly StackPanel _fields = new()
     {
         Spacing = 8
     };
+
     /// <summary>Stores an optional style or local threshold; null inherits the containing inspector.</summary>
     private StyleProperty<float?> _labelInlineMinWidth = new(null);
+
+    /// <summary>Stores show property menus.</summary>
+    private bool _showPropertyMenus = true;
+
+    /// <summary>Stores local show property menus.</summary>
+    private bool? _localShowPropertyMenus;
 
     /// <summary>Caches the inherited or explicitly configured logical row width threshold.</summary>
     private float _effectiveLabelInlineMinWidth = 420;
 
-    private bool? _localShowPropertyMenus;
-    private bool _showPropertyMenus = true;
-    private static readonly PropertyChangedEventArgs ShowPropertyMenusArgs = new(nameof(ShowPropertyMenus));
     /// <summary>
-    /// Gets or sets trailing menu visibility. Nested inspectors inherit it unless explicitly overridden.
+    /// Creates an inspector. Place it in a ScrollViewer when its content may exceed the available height.
     /// </summary>
-    public bool ShowPropertyMenus
+    public InspectorView() : this(null)
     {
-        get => _showPropertyMenus;
-        set
-        {
-            if (_localShowPropertyMenus == value)
-                return;
-            _localShowPropertyMenus = value;
-            RefreshPropertyMenuVisibility();
-        }
+    }
+
+    /// <summary>
+    /// Creates an inspector with an optional independent typed editor registry.
+    /// </summary>
+    public InspectorView(InspectorEditorRegistry? editors)
+    {
+        _editors = editors;
+        Content = _fields;
     }
 
     private void RefreshPropertyMenuVisibility()
@@ -75,50 +94,10 @@ public sealed class InspectorView : ContentControl, IInspectorView
     }
 
     /// <summary>
-    /// Creates an inspector. Place it in a ScrollViewer when its content may exceed the available height.
-    /// </summary>
-    public InspectorView() : this(null)
-    {
-    }
-
-    /// <summary>
-    /// Creates an inspector with an optional independent typed editor registry.
-    /// </summary>
-    public InspectorView(InspectorEditorRegistry? editors)
-    {
-        _editors = editors;
-        Content = _fields;
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(InspectorView);
-
-    /// <summary>
-    /// Gets or sets the minimum available property-row width for placing its label beside the editor.
-    /// Below this logical width the label appears above the editor. Defaults to 420 and inherits
-    /// from the containing inspector unless overridden locally or through a style. Zero always uses inline labels.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is negative or non-finite.</exception>
-    public float LabelInlineMinWidth
-    {
-        get => _effectiveLabelInlineMinWidth;
-        set
-        {
-            ValidateLabelInlineMinWidth(value);
-            if (_labelInlineMinWidth.SetLocal(value))
-                RefreshLabelLayout();
-        }
-    }
-
-    /// <summary>
-    /// Gets the explicit value editor factories available when fields are created.
-    /// </summary>
-    public InspectorEditorRegistry Editors => _editors ?? Workspace?.Registry.InspectorEditors ?? InspectorEditorRegistry.Default;
-
-    /// <summary>
     /// Adds the registered editor for an explicitly bound value without discovering its members.
     /// </summary>
     public Control Add<T>(string title, Func<T> read, Action<T> write, INotifyPropertyChanged? source = null, string? propertyName = null) => Editors.Add(this, title, read, write, source, propertyName);
+
     /// <summary>
     /// Adds a named property through the UI-independent inspector contract.
     /// </summary>
@@ -146,6 +125,7 @@ public sealed class InspectorView : ContentControl, IInspectorView
     }
 
     void IInspectorView.Add<TValue>(string name, string title, Func<TValue> read, Action<TValue>? write) => Add(name, title, read, write);
+
     /// <summary>
     /// Gets the editor of a named field in this group.
     /// </summary>
@@ -174,8 +154,10 @@ public sealed class InspectorView : ContentControl, IInspectorView
     }
 
     IInspectorView IInspectorView.Group(string name, string title) => Group(name, title);
+
     /// <inheritdoc/>
     public override void Add(Control child) => _fields.Add(child);
+
     /// <inheritdoc/>
     public override void Remove(Control child)
     {
@@ -227,6 +209,7 @@ public sealed class InspectorView : ContentControl, IInspectorView
     /// Adds a label and an arbitrary existing editor.
     /// </summary>
     public void AddField(string title, Control editor) => AddFieldCore(title, editor, null);
+
     private void AddFieldCore(string title, Control editor, IInspectorPropertyActions? actions)
     {
         var menu = new InspectorPropertyMenu(this, editor, actions);
@@ -237,6 +220,7 @@ public sealed class InspectorView : ContentControl, IInspectorView
     }
 
     private void AddBoundField<T>(string title, Control editor, InspectorValueBinding<T> binding, Func<T> read, Func<T, T>? snapshot = null) => AddFieldCore(title, editor, new InspectorPropertyActions<T>(read, binding.SetValue, snapshot));
+
     /// <summary>
     /// Gets the trailing menu for a field created by this inspector.
     /// </summary>
@@ -250,7 +234,9 @@ public sealed class InspectorView : ContentControl, IInspectorView
     /// Sets an explicit reset value. Otherwise Reset restores the snapshot captured when the field was created.
     /// </summary>
     public void SetDefault<T>(Control editor, T value) => GetPropertyMenu(editor).SetDefault(value);
+
     internal bool OwnsMenu(Control editor, InspectorPropertyMenu menu) => _propertyMenus.TryGetValue(editor, out InspectorPropertyMenu? current) && ReferenceEquals(current, menu);
+
     private InspectorValueBinding<T> Bind<T>(Func<T> read, Action<T> write, Action<T> display, INotifyPropertyChanged? source, string? name, IEqualityComparer<T>? comparer = null)
     {
         var binding = new InspectorValueBinding<T>(read, write, display, source, name, comparer);
@@ -395,14 +381,17 @@ public sealed class InspectorView : ContentControl, IInspectorView
     /// Adds one X/Y row bound to a complete two-dimensional vector.
     /// </summary>
     public MultiValueEditor<Vector2> AddVector2(string title, Func<Vector2> read, Action<Vector2> write, float minimum, float maximum, float step = 1, INotifyPropertyChanged? source = null, string? propertyName = null) => AddValues(title, read, write, new[] { new ValueComponent<Vector2>("X", static value => value.X, static (value, x) => new(x, value.Y), minimum, maximum, step), new ValueComponent<Vector2>("Y", static value => value.Y, static (value, y) => new(value.X, y), minimum, maximum, step) }, source, propertyName);
+
     /// <summary>
     /// Adds one X/Y/Z row bound to a complete three-dimensional vector.
     /// </summary>
     public MultiValueEditor<Vector3> AddVector3(string title, Func<Vector3> read, Action<Vector3> write, float minimum, float maximum, float step = 1, INotifyPropertyChanged? source = null, string? propertyName = null) => AddValues(title, read, write, new[] { new ValueComponent<Vector3>("X", static value => value.X, static (value, x) => new(x, value.Y, value.Z), minimum, maximum, step), new ValueComponent<Vector3>("Y", static value => value.Y, static (value, y) => new(value.X, y, value.Z), minimum, maximum, step), new ValueComponent<Vector3>("Z", static value => value.Z, static (value, z) => new(value.X, value.Y, z), minimum, maximum, step) }, source, propertyName);
+
     /// <summary>
     /// Adds one X/Y/Z/W row bound to a complete four-dimensional vector.
     /// </summary>
     public MultiValueEditor<Vector4> AddVector4(string title, Func<Vector4> read, Action<Vector4> write, float minimum, float maximum, float step = 1, INotifyPropertyChanged? source = null, string? propertyName = null) => AddValues(title, read, write, new[] { new ValueComponent<Vector4>("X", static value => value.X, static (value, x) => new(x, value.Y, value.Z, value.W), minimum, maximum, step), new ValueComponent<Vector4>("Y", static value => value.Y, static (value, y) => new(value.X, y, value.Z, value.W), minimum, maximum, step), new ValueComponent<Vector4>("Z", static value => value.Z, static (value, z) => new(value.X, value.Y, z, value.W), minimum, maximum, step), new ValueComponent<Vector4>("W", static value => value.W, static (value, w) => new(value.X, value.Y, value.Z, w), minimum, maximum, step) }, source, propertyName);
+
     /// <summary>
     /// Adds a boolean editor with an explicit setter.
     /// </summary>

@@ -21,6 +21,14 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Improve] **Controls**: Completed the property-file organization and annotated all directly supported native control style keys.
+* [Improve] **Controls**: Extended compile-time metadata discovery to direct style lookups and computed getters with uniquely linked setters.
+* [Feature] **Controls**: Exposed the configured DataTable.HeaderHeight independently of the visible header layout.
+* [Change] **Controls**: Window.CanClose now disables the visible close button independently of ShowCloseButton; removed the redundant IsCloseButtonEnabled property and style key.
+* [Bug] **Controls**: MessageBox draws a semantic fallback icon when its skin part and named texture region are unavailable.
+* [Improve] **Controls**: Separated all window and dialog properties into nested project files and completed window and color-picker style metadata.
+* [Change] **Controls**: Made HeaderContentControl abstract and shared it between GroupBox and TabItem. TabItem.Header is replaced by HeaderContent; header sizing belongs to the layout host.
+* [Feature] **Controls**: Exposed the tree view indentation per node level as the public style-backed `Indent` property.
 * [Feature] **Controls**: Added optional `StylePropertyAttribute` metadata and compile-time style property registration for editor tools.
 * [Feature] **Controls**: Added typed skin resource references and migrated the five built-in skins and their generator.
 * [Feature] **Controls**: Enabled named brushes as skin style part states alongside texture region references.
@@ -41,6 +49,24 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.
 * [Change] Breaking change: Renamed the ShapeBatch brush API to `ShapePaint` and the `Graphics.Paints` types; use `Pen.Paint` and update brush-named arguments.
 * [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
+* [Change] **Controls**: Breaking change: introduced `ToggleButtonBase` with nullable `IsChecked`; `RadioButton` now derives from `SelectorButton`, and `Switch` and its skin key are renamed to `ToggleSwitch`.
+* [Change] **Controls**: Breaking change: replaced the duplicate `Axis` property and style key with `Orientation` throughout range controls and WrapPanel.
+* [Change] **Controls**: Breaking change: moved orientation to `OrientedRangeControl` for Slider, ScrollBar and ProgressBar; ValueBar remains horizontal-only and no longer exposes orientation.
+* [Change] **Controls**: Breaking change: removed NumericSpinner numeric-prefixed aliases and unified decimal style keys as Minimum, Maximum, Value and Increment.
+* [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
+* [Improve] **Controls**: Separated container, content and items properties into nested project files and removed redundant container style overrides.
+* [Improve] **Controls**: Separated base control and header content properties into nested project files and organized their fields.
+* [Improve] **Controls**: Organized toggle, check, radio, repeat and selector button properties and removed redundant selector style overrides.
+* [Improve] **Controls**: Separated list, combo and tree control properties into nested project files and added editor metadata for their public style properties.
+* [Improve] **Controls**: Separated scroll viewer, scrollbar and slider properties into nested project files and added editor metadata for their style properties.
+* [Improve] **Controls**: Separated range and wrap panel properties into nested project files and added editor metadata.
+* [Improve] **Controls**: Organized progress, value, icon value, text and image controls into nested property files and completed editor metadata for their style properties.
+* [Improve] **Controls**: Organized text, password and numeric input controls into nested property files and completed editor metadata for their style properties.
+* [Improve] **Controls**: Organized tab and expander properties into nested project files and completed their header and selection style metadata.
+* [Bug] **Controls**: Kept styled tab selection live instead of creating an unintended local selection override during preparation.
+* [Bug] **Controls**: Kept NumericSpinner styled values from becoming unintended local overrides and preserved decimal precision during style conversion.
+* [Bug] **Controls**: Registered context-dependent text alignment metadata without treating its nullable storage sentinel as a public default.
+* [Bug] **Controls**: Resolved compile-time style metadata for range values whose getters also read style-backed bounds.
 * [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.
 * [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.
 * [Bug] **Controls**: Preserved registered and custom skin property keys instead of filtering them through a fixed allowlist.

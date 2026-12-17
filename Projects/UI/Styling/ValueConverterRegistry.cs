@@ -201,7 +201,7 @@ public sealed class ValueConverterRegistry
             CurveInterpolation.Linear => "Linear",
             CurveInterpolation.Monotone => "Monotone",
             _ => throw new FormatException("Unknown curve interpolation.")});
-        Register<decimal>("Decimal", static s => decimal.Parse(s, NumberStyles.Number, CultureInfo.InvariantCulture), static v => v.ToString(CultureInfo.InvariantCulture));
+        Register<decimal>("Decimal", static s => decimal.Parse(s, NumberStyles.Number | NumberStyles.AllowExponent, CultureInfo.InvariantCulture), static v => v.ToString(CultureInfo.InvariantCulture));
         Register<Control?>("Control", static s => Null(s) ? null : throw new KeyNotFoundException("Register a Control converter for named content."), static v => v is null ? "null" : throw new NotSupportedException("Provide a content ID or typed control."));
         Register<DateOnly>("Date", static s => DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture), static d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Register<DateOnly?>("NullableDate", static s => Null(s) ? null : DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture), static d => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "null");

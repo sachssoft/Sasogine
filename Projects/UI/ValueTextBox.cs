@@ -6,7 +6,7 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A single-row numeric field with repeat arrows and a shared bar-or-text center.
 /// </summary>
-public class ValueTextBox : ContainerControl
+public partial class ValueTextBox : ContainerControl
 {
     /// <summary>Identifies changes to <see cref="ButtonWidth"/>.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ButtonWidthArgs = new(nameof(ButtonWidth));
@@ -58,15 +58,6 @@ public class ValueTextBox : ContainerControl
         StyleId = "ValueTextBox.Arrow"
     };
 
-    /// <summary>Tracks whether the center is displaying an editable text draft.</summary>
-    private bool _isEditing;
-
-    /// <summary>Prevents recursive synchronization from child value notifications.</summary>
-    private bool _syncing;
-
-    /// <summary>Caches the value last announced by <see cref="ValueChanged"/>.</summary>
-    private float _lastValue = float.NaN;
-
     /// <summary>Stores the style value and local override for <see cref="Maximum"/>.</summary>
     private StyleProperty<float> _Maximum = new(100);
 
@@ -87,6 +78,15 @@ public class ValueTextBox : ContainerControl
 
     /// <summary>Stores the style value and local override for <see cref="NumberFormat"/>.</summary>
     private StyleProperty<string> _styleNumberFormat = new("0.###");
+
+    /// <summary>Tracks whether the center is displaying an editable text draft.</summary>
+    private bool _isEditing;
+
+    /// <summary>Prevents recursive synchronization from child value notifications.</summary>
+    private bool _syncing;
+
+    /// <summary>Caches the value last announced by <see cref="ValueChanged"/>.</summary>
+    private float _lastValue = float.NaN;
 
     /// <summary>Occurs after the clamped, step-aligned value changes.</summary>
     public event EventHandler? ValueChanged;
@@ -124,138 +124,6 @@ public class ValueTextBox : ContainerControl
                 EndEdit(false);
             }
         };
-    }
-
-    /// <summary>
-    /// Gets or sets the standard or custom numeric display format. Formatting does not change the stored value.
-    /// </summary>
-    public string NumberFormat
-    {
-        get => _styleNumberFormat.Value;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (value != NumberFormat)
-                _ = 0f.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
-            if (_styleNumberFormat.SetLocal(value))
-                NotifyPropertyChanged(NumberFormatArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the numeric display culture. Editing also accepts dot and comma decimal separators; grouping is not accepted.
-    /// </summary>
-    public string CultureName
-    {
-        get => _styleCultureName.Value;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (value != CultureName)
-                _ = System.Globalization.CultureInfo.GetCultureInfo(value);
-            if (_styleCultureName.SetLocal(value))
-                NotifyPropertyChanged(CultureNameArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ValueTextBox";
-
-    /// <summary>
-    /// Gets the center editor, visible only while entering a number.
-    /// </summary>
-    public TextBox Editor => _editor;
-
-    /// <summary>
-    /// Gets the center range bar, visible outside text editing.
-    /// </summary>
-    public ValueBar RangeBar => _bar;
-
-    /// <summary>
-    /// Gets the repeating decrement button.
-    /// </summary>
-    public RepeatButton DecreaseButton => _decrease;
-
-    /// <summary>
-    /// Gets the repeating increment button.
-    /// </summary>
-    public RepeatButton IncreaseButton => _increase;
-
-    /// <summary>
-    /// Gets whether the center currently accepts text input.
-    /// </summary>
-    public bool IsEditing => _isEditing;
-
-    /// <summary>
-    /// Gets the arrow width in logical pixels, or assigns a local style override.
-    /// </summary>
-    public float ButtonWidth
-    {
-        get => _buttonWidth.Value;
-        set
-        {
-            if (_buttonWidth.SetLocal(value))
-                NotifyPropertyChanged(ButtonWidthArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets the effective Minimum value or assigns a local override.
-    /// </summary>
-    public float Minimum
-    {
-        get => _Minimum.Value;
-        set
-        {
-            if (_Minimum.SetLocal(value))
-                NotifyPropertyChanged(MinimumArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets the effective Maximum value or assigns a local override.
-    /// </summary>
-    public float Maximum
-    {
-        get => _Maximum.Value;
-        set
-        {
-            if (_Maximum.SetLocal(value))
-                NotifyPropertyChanged(MaximumArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets the effective Step value or assigns a local override.
-    /// </summary>
-    public float Step
-    {
-        get => _Step.Value;
-        set
-        {
-            if (_Step.SetLocal(value))
-                NotifyPropertyChanged(StepArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets the clamped, step-aligned value or assigns a local override without replacing an active text draft.
-    /// </summary>
-    public float Value
-    {
-        get => _Value.Value;
-        set
-        {
-            if (!float.IsFinite(value))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (!float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum < Minimum)
-                throw new InvalidOperationException("Invalid value range.");
-            bool changed = _Value.SetLocal(Math.Clamp(value, Minimum, Maximum));
-            if (changed)
-                NotifyPropertyChanged(ValueArgs);
-            if (!_syncing)
-                Sync(changed);
-        }
     }
 
     /// <summary>
@@ -470,6 +338,7 @@ public class ValueTextBox : ContainerControl
         base.Prepare();
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
         nameof(NumberFormat) => _styleNumberFormat.HasLocalValue,

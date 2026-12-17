@@ -122,7 +122,7 @@ internal static class CarouselStressBenchmark
                     1 => new CheckBox { Content = "Enabled", IsChecked = row % 2 == 0 },
                     2 => new Slider { Value = row * 4 },
                     3 => new TextBox { Text = $"Value {row + 1}" },
-                    4 => new Switch { IsChecked = row % 3 == 0 },
+                    4 => new ToggleSwitch { IsChecked = row % 3 == 0 },
                     5 => new TextBlock { Text = "Wrapped label for layout", WrapText = true },
                     6 => new ValueTextBox { Value = row },
                     _ => new ToggleButton { Content = "Option", IsChecked = row % 3 == 1 }

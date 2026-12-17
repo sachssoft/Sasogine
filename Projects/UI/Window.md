@@ -7,7 +7,7 @@ var window = new Window
     SizeToContent = SizeToContent.WidthAndHeight,
     CloseButtonPlacement = CloseButtonPlacement.Left,
     ShowCloseButton = true,
-    IsCloseButtonEnabled = true,
+    CanClose = true,
     Content = settingsPanel
 };
 workspace.ShowWindow(window);
@@ -30,8 +30,8 @@ Auf automatisch berechneten Achsen werden die eingestellten `Width`-/`Height`-We
 
 - `CloseButtonPlacement.Left` / `.Right`: Darstellung und Hit-Test verwenden dieselbe Titelzeilenseite. Der Titel reserviert entsprechend Platz.
 - `ShowCloseButton = false`: Button vollständig ausblenden.
-- `IsCloseButtonEnabled = false`: Button sichtbar lassen, aber deaktiviert zeichnen und Pointer-Eingaben nicht auslösen. In diesem Bereich startet auch kein Fensterziehen.
-- Das vorhandene `CanClose = false` blendet den Button weiterhin aus. Programmatisches `Close()` und die vorhandene Escape-Behandlung von Dialogen bleiben unabhängig von diesen Button-Einstellungen.
+- `CanClose = false`: Button sichtbar lassen, aber deaktiviert zeichnen und Pointer-Eingaben nicht auslösen. In diesem Bereich startet auch kein Fensterziehen.
+- Die redundante Property `IsCloseButtonEnabled` wurde entfernt. Bestehende Zuweisungen und Style-Schlüssel auf `CanClose` umstellen. Soll ein Button wie bisher ausgeblendet werden, stattdessen `ShowCloseButton = false` verwenden. Programmatisches `Close()` und die Escape-Behandlung von Dialogen bleiben unabhängig.
 - `CloseButtonBounds` liefert den aktuellen Trefferbereich in Workspace-Koordinaten, bei ausgeblendetem Button ein leeres Rechteck.
 
 Alle neuen Einstellungen unterstützen Styles, lokale Overrides und `ResetStyleProperty`. Bestehende Skins besitzen bereits einen Disabled-Zustand für den Schließen-Button; zusätzliche Atlasbilder sind nicht erforderlich. Titelmetriken werden beim Layout ermittelt, nicht bei jedem Draw.

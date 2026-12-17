@@ -23,35 +23,13 @@ namespace Sachssoft.Engine.Controls;
 /// to another workspace or popup owner.
 /// </para>
 /// </remarks>
-public class DropDownButton : ButtonBase
+public partial class DropDownButton : ButtonBase
 {
-    private ContextMenu? _menu;
-
+    /// <summary>Identifies changes to Menu.</summary>
     private static readonly PropertyChangedEventArgs MenuArgs = new(nameof(Menu));
 
-    /// <summary>
-    /// Gets or sets the context menu displayed when the button is activated.
-    /// </summary>
-    /// <remarks>
-    /// The menu must not already be attached to a workspace
-    /// when <see cref="OpenMenu"/> is called.
-    /// </remarks>
-    public ContextMenu? Menu
-    {
-        get => _menu;
-        set => SetNotify(ref _menu, value, MenuArgs);
-    }
-
-    /// <summary>
-    /// Gets whether this button opened its menu during the current update frame.
-    /// </summary>
-    /// <remarks>
-    /// This value is reset at the beginning of each frame.
-    /// </remarks>
-    public bool WasOpened { get; private set; }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "DropDownButton";
+    /// <summary>Stores menu.</summary>
+    private ContextMenu? _menu;
 
     /// <summary>
     /// Opens the associated menu directly below the button.

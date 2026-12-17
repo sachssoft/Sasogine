@@ -55,12 +55,12 @@ internal static class Program
             Run("Generated control style metadata", () =>
             {
                 var metadata = new UIRegistry().Metadata;
-                var properties = metadata.GetProperties(typeof(Switch)).ToDictionary(p => p.Name);
+                var properties = metadata.GetProperties(typeof(ToggleSwitch)).ToDictionary(p => p.Name);
                 Check(properties.ContainsKey(nameof(Control.Padding)), "Forwarded base property metadata is missing.");
-                Check(properties[nameof(Switch.ThumbSize)].DefaultValue is float fallback && fallback == 24f,
+                Check(properties[nameof(ToggleSwitch.ThumbSize)].DefaultValue is float fallback && fallback == 24f,
                     "The generated fallback is incorrect.");
-                Check(properties[nameof(Switch.ThumbSize)].Category == "Appearance", "The optional attribute was ignored.");
-                Check(metadata.Find(typeof(Switch))?.Factory?.Invoke() is Switch, "The generated factory is missing.");
+                Check(properties[nameof(ToggleSwitch.ThumbSize)].Category == "Appearance", "The optional attribute was ignored.");
+                Check(metadata.Find(typeof(ToggleSwitch))?.Factory?.Invoke() is ToggleSwitch, "The generated factory is missing.");
             });
             Run("Image alpha style and tint compatibility", () =>
             {
@@ -735,13 +735,21 @@ internal static class Program
                 {
                     Text = "B"
                 };
-                tabs.Items.Add(new TabItem { Header = "A", Content = a });
-                tabs.Items.Add(new TabItem { Header = "B", Content = b });
+                tabs.Items.Add(new TabItem { HeaderContent = "A", Content = a });
+                tabs.Items.Add(new TabItem { HeaderContent = "B", Content = b });
                 var tabRoot = new Workspace(tabs);
+                tabRoot.Styles["TabControl"][nameof(TabControl.SelectedIndex)] = "0";
                 Frame(tabRoot);
-                tabs.SelectedIndex = 1;
+                Check(tabs.SelectedIndex == 0 && a.Workspace == tabRoot);
+                tabRoot.Styles["TabControl"][nameof(TabControl.SelectedIndex)] = "1";
                 Frame(tabRoot);
-                Check(b.Workspace == tabRoot);
+                Check(tabs.SelectedIndex == 1 && b.Workspace == tabRoot, "Tab selection must follow live style values.");
+                tabs.SelectedIndex = 0;
+                Frame(tabRoot);
+                Check(tabs.SelectedIndex == 0 && a.Workspace == tabRoot);
+                tabs.ResetStyleProperty(nameof(TabControl.SelectedIndex));
+                Frame(tabRoot);
+                Check(tabs.SelectedIndex == 1 && b.Workspace == tabRoot);
                 var table = new DataTable();
                 table.Items.Add("Row");
                 Check(table.Rows.Count == 1);
@@ -764,12 +772,12 @@ internal static class Program
                 };
                 var first = new TabItem
                 {
-                    Header = "First",
+                    HeaderContent = "First",
                     Content = actionA
                 };
                 var second = new TabItem
                 {
-                    Header = "Second",
+                    HeaderContent = "Second",
                     Content = actionB
                 };
                 var tabs = new TabControl();
@@ -829,6 +837,24 @@ internal static class Program
                 host.Content = null;
                 Frame(contentRoot);
                 Check(host.OrderedChildren.Length == 0 && replacement.Workspace is null);
+            });
+            Run("Shared checked state and exclusive selector hierarchy", () =>
+            {
+                var selector = new SelectorButton { GroupName = "selection", IsChecked = true };
+                var radio = new RadioButton { GroupName = "selection" };
+                var panel = new StackPanel();
+                panel.Children.Add(selector);
+                panel.Children.Add(radio);
+                using var root = new Workspace(panel);
+                Frame(root);
+                radio.PerformClick();
+                Check(radio.IsChecked == true && selector.IsChecked == false);
+                selector.PerformClick();
+                Check(selector.IsChecked == true && radio.IsChecked == false);
+                radio.IsChecked = null;
+                Check(radio.IsChecked is null && selector.IsChecked == true);
+                ToggleButtonBase checkBox = new CheckBox { IsThreeState = true, IsChecked = null };
+                Check(checkBox.IsChecked is null);
             });
             Run("Content-only buttons, glyph spacing and selector alignment", () =>
             {
@@ -963,16 +989,32 @@ internal static class Program
                 Check(calendar.VisibleDates.Contains(new DateOnly(2024, 2, 29)));
                 var number = new NumericSpinner
                 {
-                    NumericMinimum = -10,
-                    NumericMaximum = 10,
-                    NumericIncrement = .25m,
+                    Minimum = -10,
+                    Maximum = 10,
+                    Increment = .25m,
                     DecimalPlaces = 2
                 };
                 var nr = new Workspace(number);
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "1.25";
                 Frame(nr);
+                Check(number.Value == 1.25m);
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "1.75";
+                Frame(nr);
+                Check(number.Value == 1.75m, "Live spinner styles must not become local overrides.");
                 number.Value = 2.25m;
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "3.75";
                 Frame(nr);
                 Check(number.Value == 2.25m);
+                number.ResetStyleProperty(nameof(NumericSpinner.Value));
+                Frame(nr);
+                Check(number.Value == 3.75m);
+                number.Value = 99m;
+                Check(number.Value == 10m);
+                number.ResetStyleProperty(nameof(NumericSpinner.Value));
+                number.DecimalPlaces = 28;
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "0.1234567890123456789012345678";
+                Frame(nr);
+                Check(number.Value == 0.1234567890123456789012345678m, "Exact decimal style precision must be retained.");
                 var password = new PasswordBox
                 {
                     Text = "Secret"

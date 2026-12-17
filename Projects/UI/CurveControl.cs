@@ -10,28 +10,216 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// CurveBase preview and editable point graph with constrained dragging, view navigation and bounded history.
 /// </summary>
-public class CurveControl : Control
+public partial class CurveControl : Control
 {
+    /// <summary>Identifies changes to Command.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
+
+    /// <summary>Identifies changes to CommandParameter.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
+
+    /// <summary>Identifies changes to Curve.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveChangedArgs = new(nameof(Curve));
+
+    /// <summary>Identifies changes to CurveColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveColorChangedArgs = new(nameof(CurveColor));
+
+    /// <summary>Identifies changes to CurveLineThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveLineThicknessChangedArgs = new(nameof(CurveLineThickness));
+
+    /// <summary>Identifies changes to CurveViewMaximum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveViewMaximumChangedArgs = new(nameof(CurveViewMaximum));
+
+    /// <summary>Identifies changes to CurveViewMinimum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveViewMinimumChangedArgs = new(nameof(CurveViewMinimum));
+
+    /// <summary>Identifies changes to GridColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs GridColorChangedArgs = new(nameof(GridColor));
+
+    /// <summary>Identifies changes to Interpolation.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs InterpolationChangedArgs = new(nameof(Interpolation));
+
+    /// <summary>Identifies changes to IsReadOnly.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
+
+    /// <summary>Identifies changes to PointColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs PointColorChangedArgs = new(nameof(PointColor));
+
+    /// <summary>Identifies changes to PointRadius.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs PointRadiusChangedArgs = new(nameof(PointRadius));
+
+    /// <summary>Identifies changes to SelectedIndex.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
+
+    /// <summary>Identifies changes to ShowGrid.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowGridChangedArgs = new(nameof(ShowGrid));
+
+    /// <summary>Identifies changes to ShowPoints.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowPointsChangedArgs = new(nameof(ShowPoints));
+
+    /// <summary>Identifies changes to SnapX.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SnapXChangedArgs = new(nameof(SnapX));
+
+    /// <summary>Identifies changes to SnapY.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SnapYChangedArgs = new(nameof(SnapY));
+
+    /// <summary>Stores samples.</summary>
     private readonly List<CurveSample> _samples = new();
-    private readonly List<CurveEditState> _undo = new(), _redo = new();
+
+    /// <summary>Retains previous curve snapshots for undo.</summary>
+    private readonly List<CurveEditState> _undo = new();
+
+    /// <summary>Retains snapshots for redo.</summary>
+    private readonly List<CurveEditState> _redo = new();
+
+    /// <summary>Retains the default editable curve when no external curve is supplied.</summary>
+    private readonly EditableCurve _defaultCurve = new();
+
+    /// <summary>Stores plot.</summary>
+    private Bounds2 _plot;
+
+    /// <summary>Stores source.</summary>
     private ChangeTracker<CurveBase?> _source;
-    private ChangeTracker<Vector2> _viewMinimum, _viewMaximum;
-    private ChangeTracker<int> _selection;
+
+    /// <summary>Tracks the effective upper view bound.</summary>
+    private ChangeTracker<Vector2> _viewMaximum;
+
+    /// <summary>Tracks the effective lower view bound.</summary>
+    private ChangeTracker<Vector2> _viewMinimum;
+
+    /// <summary>Stores read only.</summary>
     private ChangeTracker<bool> _readOnly;
+
+    /// <summary>Stores selection.</summary>
+    private ChangeTracker<int> _selection;
+
+    /// <summary>Stores pointer.</summary>
+    private ControlPointer _pointer;
+
+    /// <summary>Stores before.</summary>
+    private CurveEditState? _before;
+
+    /// <summary>Stores edit model.</summary>
+    private EditableCurve? _editModel;
+
+    /// <summary>Stores button.</summary>
+    private MouseButton _button;
+
+    /// <summary>Stores grid color.</summary>
+    private StyleProperty<Color> _gridColor = new(new Color(43, 57, 76));
+
+    /// <summary>Stores style curve color.</summary>
+    private StyleProperty<Color> _styleCurveColor = new(new Color(65, 199, 223));
+
+    /// <summary>Stores style point color.</summary>
+    private StyleProperty<Color> _stylePointColor = new(new Color(227, 234, 244));
+
+    /// <summary>Stores style interpolation.</summary>
+    private StyleProperty<CurveInterpolation?> _styleInterpolation = new(null);
+
+    /// <summary>Stores style curve.</summary>
+    private StyleProperty<Sachssoft.Engine.Gameplay.Curves.CurveBase?> _styleCurve = new(null);
+
+    /// <summary>Stores style command.</summary>
+    private StyleProperty<System.Windows.Input.ICommand?> _styleCommand = new(null);
+
+    /// <summary>Stores style curve view maximum.</summary>
+    private StyleProperty<Vector2> _styleCurveViewMaximum = new(Vector2.One);
+
+    /// <summary>Stores style curve view minimum.</summary>
+    private StyleProperty<Vector2> _styleCurveViewMinimum = new(Vector2.Zero);
+
+    /// <summary>Stores style is read only.</summary>
+    private StyleProperty<bool> _styleIsReadOnly = new(false);
+
+    /// <summary>Stores style show grid.</summary>
+    private StyleProperty<bool> _styleShowGrid = new(true);
+
+    /// <summary>Stores style show points.</summary>
+    private StyleProperty<bool> _styleShowPoints = new(true);
+
+    /// <summary>Stores style curve line thickness.</summary>
+    private StyleProperty<float> _styleCurveLineThickness = new(2f);
+
+    /// <summary>Stores style point radius.</summary>
+    private StyleProperty<float> _stylePointRadius = new(5f);
+
+    /// <summary>Stores style snap x.</summary>
+    private StyleProperty<float> _styleSnapX = new(0.05f);
+
+    /// <summary>Stores style snap y.</summary>
+    private StyleProperty<float> _styleSnapY = new(0.05f);
+
+    /// <summary>Stores style selected index.</summary>
+    private StyleProperty<int> _styleSelectedIndex = new(-1);
+
+    /// <summary>Stores style command parameter.</summary>
+    private StyleProperty<object?> _styleCommandParameter = new(null);
+
+    /// <summary>Stores observable curve.</summary>
+    private System.ComponentModel.INotifyPropertyChanged? _observableCurve;
+
+    /// <summary>Stores the position of the last background click.</summary>
+    private Vector2 _backgroundClick;
+
+    /// <summary>Stores the pointer offset from the dragged point.</summary>
+    private Vector2 _grabOffset;
+
+    /// <summary>Stores the last pointer position.</summary>
+    private Vector2 _lastPosition;
+
+    /// <summary>Indicates an active drag operation.</summary>
+    private bool _dragging;
+
+    /// <summary>Indicates an active pan operation.</summary>
+    private bool _panning;
+
+    /// <summary>Stores the time of the previous click.</summary>
+    private double _lastClickTime = double.NegativeInfinity;
+
+    /// <summary>Tracks elapsed interaction time.</summary>
+    private double _time;
+
+    /// <summary>Stores observed revision.</summary>
+    private int _observedRevision;
+
     /// <summary>
-    /// Gets or sets the optional command notified after a completed edit.
+    /// Occurs for own model edits and externally observed source changes.
     /// </summary>
-    public System.Windows.Input.ICommand? Command { get => ConfigCommand; set => ConfigCommand = value; }
+    public event EventHandler? CurveChanged;
+
     /// <summary>
-    /// Gets or sets the completion parameter; null uses the displayed CurveBase.
+    /// Occurs when point selection changes.
     /// </summary>
-    public  object? CommandParameter
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Occurs after the view changes.
+    /// </summary>
+    public event EventHandler? ViewChanged;
+
+    /// <summary>
+    /// Occurs before a point drag starts.
+    /// </summary>
+    public event EventHandler? EditStarted;
+
+    /// <summary>
+    /// Occurs after a completed drag or discrete edit; optional Command is executed here.
+    /// </summary>
+    public event EventHandler? EditCompleted;
+
+    /// <summary>
+    /// Occurs when a gesture is cancelled; its own point changes are reverted.
+    /// </summary>
+    public event EventHandler? EditCancelled;
+
+    /// <summary>
+    /// Creates a curve preview/editor.
+    /// </summary>
+    public CurveControl() : base()
     {
-        get => ConfigCommandParameter;
-        set => ConfigCommandParameter = value;
     }
 
-    private System.ComponentModel.INotifyPropertyChanged? _observableCurve;
     private void TrackCurve()
     {
         var next = Workspace is null ? null : Curve as System.ComponentModel.INotifyPropertyChanged;
@@ -45,6 +233,7 @@ public class CurveControl : Control
     }
 
     private void SourceChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args) => InvalidateMeasure();
+
     /// <inheritdoc/>
     protected override void OnAttached()
     {
@@ -61,136 +250,7 @@ public class CurveControl : Control
         _observableCurve = null;
     }
 
-    private int _observedRevision;
-    private bool _dragging, _panning;
-    private ControlPointer _pointer;
-    private MouseButton _button;
-    private Vector2 _lastPosition, _grabOffset, _backgroundClick;
-    private double _time, _lastClickTime = double.NegativeInfinity;
-    private EditableCurve? _editModel;
-    private CurveEditState? _before;
-    private Bounds2 _plot;
-    /// <summary>
-    /// Creates a curve preview/editor.
-    /// </summary>
-    public CurveControl() : base()
-    {
-    }
-
-    /// <summary>
-    /// Gets the displayed source; null assignment restores the control's editable default.
-    /// </summary>
-    public CurveBase Curve
-    {
-        get
-        {
-            return ConfigCurve ?? ConfigDefaultCurve;
-        }
-
-        set => ConfigCurve = value;
-    }
-
-    /// <summary>
-    /// Gets the editable source or null when displaying an ordinary CurveBase.
-    /// </summary>
-    public EditableCurve? EditableCurve => Curve as EditableCurve;
-
-    /// <summary>
-    /// Gets or sets an optional interpolation override.
-    /// </summary>
-    public CurveInterpolation? Interpolation
-    {
-        get => ConfigInterpolation;
-        set
-        {
-            if (value is not (null or CurveInterpolation.Step or CurveInterpolation.Linear or CurveInterpolation.Monotone))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_dragging || _panning)
-                EndInteraction(true, true);
-            if (EditableCurve is EditableCurve model && value is CurveInterpolation mode && model.Interpolation != mode && !IsReadOnly)
-            {
-                var before = Snapshot(model);
-                ConfigInterpolation = value;
-                model.Interpolation = mode;
-                Commit(model, before);
-            }
-            else
-                ConfigInterpolation = value;
-        }
-    }
-
-    /// <summary>
-    /// Gets effective read-only mode; ordinary CurveBase sources are previews.
-    /// </summary>
-    public  bool IsReadOnly
-    {
-        get => ConfigIsReadOnly || EditableCurve is null;
-        set => ConfigIsReadOnly = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the selected point, or -1.
-    /// </summary>
-    public int SelectedIndex
-    {
-        get => EditableCurve is EditableCurve model && ConfigSelectedIndex >= 0 && ConfigSelectedIndex < model.Points.Count ? ConfigSelectedIndex : -1;
-        set
-        {
-            if (value < -1 || value >= (EditableCurve?.Points.Count ?? 0))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            ConfigSelectedIndex = value;
-            NotifySelection();
-        }
-    }
-
-    /// <summary>
-    /// Gets the plot area in root logical coordinates.
-    /// </summary>
-    public Bounds2 PlotBounds => _plot;
-    /// <summary>
-    /// Gets whether a point is being dragged.
-    /// </summary>
-    public bool IsEditing => _dragging;
-    /// <summary>
-    /// Gets whether an undo operation is available.
-    /// </summary>
-    public bool CanUndo => !IsReadOnly && !_dragging && _undo.Count > 0;
-    /// <summary>
-    /// Gets whether a redo operation is available.
-    /// </summary>
-    public bool CanRedo => !IsReadOnly && !_dragging && _redo.Count > 0;
-    /// <summary>
-    /// Gets whether the last sampling pass found nonfinite source values.
-    /// </summary>
-    public bool HasInvalidSamples { get; private set; }
-
-    /// <summary>
-    /// Occurs for own model edits and externally observed source changes.
-    /// </summary>
-    public event EventHandler? CurveChanged;
-    /// <summary>
-    /// Occurs when point selection changes.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
-    /// <summary>
-    /// Occurs after the view changes.
-    /// </summary>
-    public event EventHandler? ViewChanged;
-    /// <summary>
-    /// Occurs before a point drag starts.
-    /// </summary>
-    public event EventHandler? EditStarted;
-    /// <summary>
-    /// Occurs after a completed drag or discrete edit; optional Command is executed here.
-    /// </summary>
-    public event EventHandler? EditCompleted;
-    /// <summary>
-    /// Occurs when a gesture is cancelled; its own point changes are reverted.
-    /// </summary>
-    public event EventHandler? EditCancelled;
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "CurveControl";
-
     internal override void Prepare()
     {
         base.Prepare();
@@ -286,6 +346,7 @@ public class CurveControl : Control
     /// Resets the graph to the unit square.
     /// </summary>
     public void ResetView() => SetView(Vector2.Zero, Vector2.One);
+
     /// <summary>
     /// Fits finite sampled values and editable points with a small margin.
     /// </summary>
@@ -341,6 +402,7 @@ public class CurveControl : Control
     }
 
     private CurveEditState Snapshot(EditableCurve model) => new(model.Points.ToArray(), model.Interpolation, ConfigInterpolation, IsStyleLocal("Interpolation"));
+
     private void Remember(CurveEditState state)
     {
         if (_undo.Count == 64)
@@ -500,6 +562,7 @@ public class CurveControl : Control
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => new(MathF.Min(340, available.Width), MathF.Min(240, available.Height));
+
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 b)
     {
@@ -816,273 +879,16 @@ public class CurveControl : Control
 
     /// <inheritdoc/>
     protected override void OnUpdate(TimeSpan elapsed) => _time += elapsed.TotalSeconds;
+
     /// <inheritdoc/>
     protected override void OnInteractionCancelled() => EndInteraction(true, true);
+
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
         base.OnDraw(context);
         CurveControlRenderer.Draw(this, context, _samples);
     }
-
-    private StyleProperty<bool> _styleIsReadOnly = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
-    internal bool ConfigIsReadOnly
-    {
-        get => _styleIsReadOnly.Value;
-        set
-        {
-            if (_styleIsReadOnly.SetLocal(value))
-                NotifyPropertyChanged(IsReadOnlyChangedArgs);
-        }
-    }
-
-    private StyleProperty<int> _styleSelectedIndex = new(-1);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
-    internal int ConfigSelectedIndex
-    {
-        get => _styleSelectedIndex.Value;
-        set
-        {
-            if (_styleSelectedIndex.SetLocal(value))
-                NotifyPropertyChanged(SelectedIndexChangedArgs);
-        }
-    }
-
-    private StyleProperty<System.Windows.Input.ICommand?> _styleCommand = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
-    internal System.Windows.Input.ICommand? ConfigCommand
-    {
-        get => _styleCommand.Value;
-        set
-        {
-            if (_styleCommand.SetLocal(value))
-                NotifyPropertyChanged(CommandChangedArgs);
-        }
-    }
-
-    private StyleProperty<object?> _styleCommandParameter = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
-    internal object? ConfigCommandParameter
-    {
-        get => _styleCommandParameter.Value;
-        set
-        {
-            if (_styleCommandParameter.SetLocal(value))
-                NotifyPropertyChanged(CommandParameterChangedArgs);
-        }
-    }
-
-    private StyleProperty<Sachssoft.Engine.Gameplay.Curves.CurveBase?> _styleCurve = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveChangedArgs = new(nameof(Curve));
-    internal Sachssoft.Engine.Gameplay.Curves.CurveBase? ConfigCurve
-    {
-        get => _styleCurve.Value;
-        set
-        {
-            if (_styleCurve.SetLocal(value))
-                NotifyPropertyChanged(CurveChangedArgs);
-        }
-    }
-
-    private StyleProperty<CurveInterpolation?> _styleInterpolation = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs InterpolationChangedArgs = new(nameof(Interpolation));
-    internal CurveInterpolation? ConfigInterpolation
-    {
-        get => _styleInterpolation.Value;
-        set
-        {
-            if (_styleInterpolation.SetLocal(value))
-                NotifyPropertyChanged(InterpolationChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleShowGrid = new(true);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowGridChangedArgs = new(nameof(ShowGrid));
-    internal bool ConfigShowGrid
-    {
-        get => _styleShowGrid.Value;
-        set
-        {
-            if (_styleShowGrid.SetLocal(value))
-                NotifyPropertyChanged(ShowGridChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ShowGrid; a local assignment overrides the style.
-    /// </summary>
-    public bool ShowGrid { get => ConfigShowGrid; set => ConfigShowGrid = value; }
-
-    private StyleProperty<bool> _styleShowPoints = new(true);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowPointsChangedArgs = new(nameof(ShowPoints));
-    internal bool ConfigShowPoints
-    {
-        get => _styleShowPoints.Value;
-        set
-        {
-            if (_styleShowPoints.SetLocal(value))
-                NotifyPropertyChanged(ShowPointsChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ShowPoints; a local assignment overrides the style.
-    /// </summary>
-    public bool ShowPoints { get => ConfigShowPoints; set => ConfigShowPoints = value; }
-
-    private StyleProperty<float> _styleSnapX = new(0.05f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SnapXChangedArgs = new(nameof(SnapX));
-    internal float ConfigSnapX
-    {
-        get => _styleSnapX.Value;
-        set
-        {
-            if (_styleSnapX.SetLocal(value))
-                NotifyPropertyChanged(SnapXChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets SnapX; a local assignment overrides the style.
-    /// </summary>
-    public float SnapX { get => ConfigSnapX; set => ConfigSnapX = value; }
-
-    private StyleProperty<float> _styleSnapY = new(0.05f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SnapYChangedArgs = new(nameof(SnapY));
-    internal float ConfigSnapY
-    {
-        get => _styleSnapY.Value;
-        set
-        {
-            if (_styleSnapY.SetLocal(value))
-                NotifyPropertyChanged(SnapYChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets SnapY; a local assignment overrides the style.
-    /// </summary>
-    public float SnapY { get => ConfigSnapY; set => ConfigSnapY = value; }
-
-    private StyleProperty<float> _styleCurveLineThickness = new(2f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveLineThicknessChangedArgs = new(nameof(CurveLineThickness));
-    internal float ConfigCurveLineThickness
-    {
-        get => _styleCurveLineThickness.Value;
-        set
-        {
-            if (_styleCurveLineThickness.SetLocal(value))
-                NotifyPropertyChanged(CurveLineThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets CurveLineThickness; a local assignment overrides the style.
-    /// </summary>
-    public  float CurveLineThickness
-    {
-        get => ConfigCurveLineThickness;
-        set => ConfigCurveLineThickness = value;
-    }
-
-    private StyleProperty<float> _stylePointRadius = new(5f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs PointRadiusChangedArgs = new(nameof(PointRadius));
-    internal float ConfigPointRadius
-    {
-        get => _stylePointRadius.Value;
-        set
-        {
-            if (_stylePointRadius.SetLocal(value))
-                NotifyPropertyChanged(PointRadiusChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets PointRadius; a local assignment overrides the style.
-    /// </summary>
-    public float PointRadius { get => ConfigPointRadius; set => ConfigPointRadius = value; }
-
-    private StyleProperty<Color> _styleCurveColor = new(new Color(65, 199, 223));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveColorChangedArgs = new(nameof(CurveColor));
-    internal Color ConfigCurveColor
-    {
-        get => _styleCurveColor.Value;
-        set
-        {
-            if (_styleCurveColor.SetLocal(value))
-                NotifyPropertyChanged(CurveColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets CurveColor; a local assignment overrides the style.
-    /// </summary>
-    public Color CurveColor { get => ConfigCurveColor; set => ConfigCurveColor = value; }
-
-    private StyleProperty<Color> _stylePointColor = new(new Color(227, 234, 244));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs PointColorChangedArgs = new(nameof(PointColor));
-    internal Color ConfigPointColor
-    {
-        get => _stylePointColor.Value;
-        set
-        {
-            if (_stylePointColor.SetLocal(value))
-                NotifyPropertyChanged(PointColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets PointColor; a local assignment overrides the style.
-    /// </summary>
-    public Color PointColor { get => ConfigPointColor; set => ConfigPointColor = value; }
-
-    private StyleProperty<Vector2> _styleCurveViewMinimum = new(Vector2.Zero);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveViewMinimumChangedArgs = new(nameof(CurveViewMinimum));
-    internal Vector2 ConfigCurveViewMinimum
-    {
-        get => _styleCurveViewMinimum.Value;
-        set
-        {
-            if (_styleCurveViewMinimum.SetLocal(value))
-                NotifyPropertyChanged(CurveViewMinimumChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets CurveViewMinimum; a local assignment overrides the style.
-    /// </summary>
-    public  Vector2 CurveViewMinimum
-    {
-        get => ConfigCurveViewMinimum;
-        set => ConfigCurveViewMinimum = value;
-    }
-
-    private StyleProperty<Vector2> _styleCurveViewMaximum = new(Vector2.One);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveViewMaximumChangedArgs = new(nameof(CurveViewMaximum));
-    internal Vector2 ConfigCurveViewMaximum
-    {
-        get => _styleCurveViewMaximum.Value;
-        set
-        {
-            if (_styleCurveViewMaximum.SetLocal(value))
-                NotifyPropertyChanged(CurveViewMaximumChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets CurveViewMaximum; a local assignment overrides the style.
-    /// </summary>
-    public  Vector2 CurveViewMaximum
-    {
-        get => ConfigCurveViewMaximum;
-        set => ConfigCurveViewMaximum = value;
-    }
-    internal EditableCurve ConfigDefaultCurve { get; } = new();
-    /// <summary>
-    /// Gets or sets the value for DefaultCurve.
-    /// </summary>
-    public EditableCurve DefaultCurve { get => ConfigDefaultCurve; }
 
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
@@ -1094,71 +900,71 @@ public class CurveControl : Control
         {
             switch (entry.Key)
             {
-                case "GridColor":
+                case nameof(GridColor):
                     if (_gridColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(GridColorChangedArgs);
                     break;
-                case "IsReadOnly":
+                case nameof(IsReadOnly):
                     if (_styleIsReadOnly.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(IsReadOnlyChangedArgs);
                     break;
-                case "SelectedIndex":
+                case nameof(SelectedIndex):
                     if (_styleSelectedIndex.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(SelectedIndexChangedArgs);
                     break;
-                case "Command":
+                case nameof(Command):
                     if (_styleCommand.Apply(Converters.Convert<System.Windows.Input.ICommand?>("Command", entry.Value)))
                         NotifyPropertyChanged(CommandChangedArgs);
                     break;
-                case "CommandParameter":
+                case nameof(CommandParameter):
                     if (_styleCommandParameter.Apply(Converters.Convert<object?>("CommandParameter", entry.Value)))
                         NotifyPropertyChanged(CommandParameterChangedArgs);
                     break;
-                case "Curve":
+                case nameof(Curve):
                     if (_styleCurve.Apply(Converters.Convert<Sachssoft.Engine.Gameplay.Curves.CurveBase?>("Curve", entry.Value)))
                         NotifyPropertyChanged(CurveChangedArgs);
                     break;
-                case "Interpolation":
+                case nameof(Interpolation):
                     if (_styleInterpolation.Apply(Converters.Convert<CurveInterpolation?>("NullableCurveInterpolation", entry.Value)))
                         NotifyPropertyChanged(InterpolationChangedArgs);
                     break;
-                case "ShowGrid":
+                case nameof(ShowGrid):
                     if (_styleShowGrid.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(ShowGridChangedArgs);
                     break;
-                case "ShowPoints":
+                case nameof(ShowPoints):
                     if (_styleShowPoints.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(ShowPointsChangedArgs);
                     break;
-                case "SnapX":
+                case nameof(SnapX):
                     if (_styleSnapX.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SnapXChangedArgs);
                     break;
-                case "SnapY":
+                case nameof(SnapY):
                     if (_styleSnapY.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SnapYChangedArgs);
                     break;
-                case "CurveLineThickness":
+                case nameof(CurveLineThickness):
                     if (_styleCurveLineThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(CurveLineThicknessChangedArgs);
                     break;
-                case "PointRadius":
+                case nameof(PointRadius):
                     if (_stylePointRadius.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(PointRadiusChangedArgs);
                     break;
-                case "CurveColor":
+                case nameof(CurveColor):
                     if (_styleCurveColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(CurveColorChangedArgs);
                     break;
-                case "PointColor":
+                case nameof(PointColor):
                     if (_stylePointColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(PointColorChangedArgs);
                     break;
-                case "CurveViewMinimum":
+                case nameof(CurveViewMinimum):
                     if (_styleCurveViewMinimum.Apply(Converters.Convert<Vector2>("Vector2", entry.Value)))
                         NotifyPropertyChanged(CurveViewMinimumChangedArgs);
                     break;
-                case "CurveViewMaximum":
+                case nameof(CurveViewMaximum):
                     if (_styleCurveViewMaximum.Apply(Converters.Convert<Vector2>("Vector2", entry.Value)))
                         NotifyPropertyChanged(CurveViewMaximumChangedArgs);
                     break;
@@ -1166,41 +972,42 @@ public class CurveControl : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "IsReadOnly":
+            case nameof(IsReadOnly):
                 return _styleIsReadOnly.HasLocalValue;
-            case "SelectedIndex":
+            case nameof(SelectedIndex):
                 return _styleSelectedIndex.HasLocalValue;
-            case "Command":
+            case nameof(Command):
                 return _styleCommand.HasLocalValue;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 return _styleCommandParameter.HasLocalValue;
-            case "Curve":
+            case nameof(Curve):
                 return _styleCurve.HasLocalValue;
-            case "Interpolation":
+            case nameof(Interpolation):
                 return _styleInterpolation.HasLocalValue;
-            case "ShowGrid":
+            case nameof(ShowGrid):
                 return _styleShowGrid.HasLocalValue;
-            case "ShowPoints":
+            case nameof(ShowPoints):
                 return _styleShowPoints.HasLocalValue;
-            case "SnapX":
+            case nameof(SnapX):
                 return _styleSnapX.HasLocalValue;
-            case "SnapY":
+            case nameof(SnapY):
                 return _styleSnapY.HasLocalValue;
-            case "CurveLineThickness":
+            case nameof(CurveLineThickness):
                 return _styleCurveLineThickness.HasLocalValue;
-            case "PointRadius":
+            case nameof(PointRadius):
                 return _stylePointRadius.HasLocalValue;
-            case "CurveColor":
+            case nameof(CurveColor):
                 return _styleCurveColor.HasLocalValue;
-            case "PointColor":
+            case nameof(PointColor):
                 return _stylePointColor.HasLocalValue;
-            case "CurveViewMinimum":
+            case nameof(CurveViewMinimum):
                 return _styleCurveViewMinimum.HasLocalValue;
-            case "CurveViewMaximum":
+            case nameof(CurveViewMaximum):
                 return _styleCurveViewMaximum.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -1214,67 +1021,67 @@ public class CurveControl : Control
     {
         switch (property)
         {
-            case "IsReadOnly":
+            case nameof(IsReadOnly):
                 if (_styleIsReadOnly.ClearLocal())
                     NotifyPropertyChanged(IsReadOnlyChangedArgs);
                 return;
-            case "SelectedIndex":
+            case nameof(SelectedIndex):
                 if (_styleSelectedIndex.ClearLocal())
                     NotifyPropertyChanged(SelectedIndexChangedArgs);
                 return;
-            case "Command":
+            case nameof(Command):
                 if (_styleCommand.ClearLocal())
                     NotifyPropertyChanged(CommandChangedArgs);
                 return;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 if (_styleCommandParameter.ClearLocal())
                     NotifyPropertyChanged(CommandParameterChangedArgs);
                 return;
-            case "Curve":
+            case nameof(Curve):
                 if (_styleCurve.ClearLocal())
                     NotifyPropertyChanged(CurveChangedArgs);
                 return;
-            case "Interpolation":
+            case nameof(Interpolation):
                 if (_styleInterpolation.ClearLocal())
                     NotifyPropertyChanged(InterpolationChangedArgs);
                 return;
-            case "ShowGrid":
+            case nameof(ShowGrid):
                 if (_styleShowGrid.ClearLocal())
                     NotifyPropertyChanged(ShowGridChangedArgs);
                 return;
-            case "ShowPoints":
+            case nameof(ShowPoints):
                 if (_styleShowPoints.ClearLocal())
                     NotifyPropertyChanged(ShowPointsChangedArgs);
                 return;
-            case "SnapX":
+            case nameof(SnapX):
                 if (_styleSnapX.ClearLocal())
                     NotifyPropertyChanged(SnapXChangedArgs);
                 return;
-            case "SnapY":
+            case nameof(SnapY):
                 if (_styleSnapY.ClearLocal())
                     NotifyPropertyChanged(SnapYChangedArgs);
                 return;
-            case "CurveLineThickness":
+            case nameof(CurveLineThickness):
                 if (_styleCurveLineThickness.ClearLocal())
                     NotifyPropertyChanged(CurveLineThicknessChangedArgs);
                 return;
-            case "PointRadius":
+            case nameof(PointRadius):
                 if (_stylePointRadius.ClearLocal())
                     NotifyPropertyChanged(PointRadiusChangedArgs);
                 return;
-            case "CurveColor":
+            case nameof(CurveColor):
                 if (_styleCurveColor.ClearLocal())
                     NotifyPropertyChanged(CurveColorChangedArgs);
                 return;
-            case "PointColor":
+            case nameof(PointColor):
                 if (_stylePointColor.ClearLocal())
                     NotifyPropertyChanged(PointColorChangedArgs);
                 return;
-            case "CurveViewMinimum":
+            case nameof(CurveViewMinimum):
                 if (_styleCurveViewMinimum.ClearLocal())
                     NotifyPropertyChanged(CurveViewMinimumChangedArgs);
                 return;
-            case "CurveViewMaximum":
+            case nameof(CurveViewMaximum):
                 if (_styleCurveViewMaximum.ClearLocal())
                     NotifyPropertyChanged(CurveViewMaximumChangedArgs);
                 return;
@@ -1322,23 +1129,6 @@ public class CurveControl : Control
         if (_styleCurveViewMaximum.BeginStyle(Vector2.One))
             NotifyPropertyChanged(CurveViewMaximumChangedArgs);
     }
-
-    private StyleProperty<Color> _gridColor = new(new Color(43, 57, 76));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs GridColorChangedArgs = new(nameof(GridColor));
-    internal Color ConfigGridColor
-    {
-        get => _gridColor.Value;
-        set
-        {
-            if (_gridColor.SetLocal(value))
-                NotifyPropertyChanged(GridColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the curve grid color.
-    /// </summary>
-    public Color GridColor { get => ConfigGridColor; set => ConfigGridColor = value; }
 
     /// <summary>
     /// Commits final style values and notifies once per effective property change.

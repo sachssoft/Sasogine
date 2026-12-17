@@ -12,34 +12,250 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Virtualized text cells, stable explicit sorting, column resizing, row activation and optional inline editing.
 /// </summary>
-public class DataTable : ContainerControl
+public partial class DataTable : ContainerControl
 {
-    private ItemsProjection<object>? _dataRows;
+    /// <summary>Stores can user resize columns storage args.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CanUserResizeColumnsStorageArgs = new("CanUserResizeColumns");
 
-    /// <summary>Gets or sets the observable data source for the table rows.</summary>
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => _dataRows?.Source;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataRows?.Source, value))
-                return;
-            var projection = _dataRows ??= new ItemsProjection<object>(InvalidateMeasure);
-            projection.SetSource(value, Items.Count != 0);
-            if (Workspace is not null)
-                projection.Attach();
-            NotifyPropertyChanged(ItemsSourceChangedArgs);
-        }
-    }
+    /// <summary>Stores can user sort columns storage args.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CanUserSortColumnsStorageArgs = new("CanUserSortColumns");
 
+    /// <summary>Stores column definitions collection args.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ColumnDefinitionsCollectionArgs = new("Tracks");
+
+    /// <summary>Identifies changes to Command.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
+
+    /// <summary>Identifies changes to CommandParameter.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
+
+    /// <summary>Identifies changes to HeaderHeight.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderHeightChangedArgs = new(nameof(HeaderHeight));
+
+    /// <summary>Identifies changes to ItemHeight.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
+
+    /// <summary>Stores items collection args.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsCollectionArgs = new("Items");
+
+    /// <summary>Identifies changes to ItemsSource.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsSourceChangedArgs = new(nameof(ItemsSource));
 
+    /// <summary>Identifies changes to MultiSelect.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MultiSelectChangedArgs = new(nameof(MultiSelect));
+
+    /// <summary>Identifies changes to ScrollBarThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
+
+    /// <summary>Identifies changes to SelectedIndex.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
+
+    /// <summary>Stores show grid lines storage args.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowGridLinesStorageArgs = new("ShowGridLines");
+
+    /// <summary>Stores show headers storage args.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowHeadersStorageArgs = new("ShowHeaders");
+
+    /// <summary>Stores comparison.</summary>
+    private readonly Comparison<int> _comparison;
+
+    /// <summary>Stores cell pool.</summary>
     private readonly Dictionary<DataTableColumn, ViewportTemplatePool> _cellPool = new();
+
+    /// <summary>Stores visible template columns.</summary>
     private readonly HashSet<DataTableColumn> _visibleTemplateColumns = new();
+
+    /// <summary>Stores inactive template columns.</summary>
     private readonly List<DataTableColumn> _inactiveTemplateColumns = new();
+
+    /// <summary>Stores columns.</summary>
+    private readonly List<DataTableColumnLayout> _columns = new();
+
+    /// <summary>Stores source.</summary>
+    private readonly List<object> _source = new();
+
+    /// <summary>Stores order.</summary>
+    private readonly List<int> _order = new();
+
+    /// <summary>Stores selected rows.</summary>
+    private readonly SortedSet<int> _selectedRows = new();
+
+    /// <summary>Stores selected objects.</summary>
+    private readonly List<object> _selectedObjects = new();
+
+    /// <summary>Stores editor.</summary>
+    private readonly TextBox _editor = new()
+    {
+        IsVisible = false,
+        ZIndex = 1,
+        Padding = new Insets2(5, 3)
+    };
+
+    /// <summary>Stores the arranged body bounds.</summary>
+    private Bounds2 _body;
+
+    /// <summary>Stores the arranged header bounds.</summary>
+    private Bounds2 _header;
+
+    /// <summary>Tracks effective header-height changes.</summary>
+    private ChangeTracker<float> _headerHeight;
+
+    /// <summary>Tracks effective row-height changes.</summary>
+    private ChangeTracker<float> _rowHeight;
+
+    /// <summary>Stores primary selection.</summary>
+    private ChangeTracker<int> _primarySelection;
+
+    /// <summary>Stores refresh.</summary>
+    private ChangeTracker<int> _refresh;
+
+    /// <summary>Stores cell layout.</summary>
     private ControlLayoutContext? _cellLayout;
+
+    /// <summary>Tracks the currently edited column.</summary>
+    private DataTableColumn? _editingColumn;
+
+    /// <summary>Tracks the column currently being resized.</summary>
+    private DataTableColumn? _resizing;
+
+    /// <summary>Stores the current sort column.</summary>
+    private DataTableColumn? _sortColumn;
+
+    /// <summary>Stores owned column definitions.</summary>
+    private ElementCollection<DataTableColumn>? _ownedColumnDefinitions;
+
+    /// <summary>Stores owned items.</summary>
+    private ElementCollection<object>? _ownedItems;
+
+    /// <summary>Stores font.</summary>
+    private IFont? _font;
+
+    /// <summary>Stores read only items.</summary>
+    private IList<object>? _readOnlyItems;
+
+    /// <summary>Stores data rows.</summary>
+    private ItemsProjection<object>? _dataRows;
+
+    /// <summary>Stores direction.</summary>
+    private Sachssoft.Engine.SortDirection? _direction;
+
+    /// <summary>Stores style command.</summary>
+    private StyleProperty<System.Windows.Input.ICommand?> _styleCommand = new(null);
+
+    /// <summary>Stores style multi select.</summary>
+    private StyleProperty<bool> _styleMultiSelect = new(false);
+
+    /// <summary>Stores style header height.</summary>
+    private StyleProperty<float> _styleHeaderHeight = new(38f);
+
+    /// <summary>Stores style item height.</summary>
+    private StyleProperty<float> _styleItemHeight = new(30f);
+
+    /// <summary>Stores style scroll bar thickness.</summary>
+    private StyleProperty<float> _styleScrollBarThickness = new(20f);
+
+    /// <summary>Stores style selected index.</summary>
+    private StyleProperty<int> _styleSelectedIndex = new(-1);
+
+    /// <summary>Stores style command parameter.</summary>
+    private StyleProperty<object?> _styleCommandParameter = new(null);
+
+    /// <summary>Stores ensure visible.</summary>
+    private bool _ensureVisible;
+
+    /// <summary>Stores has cell templates.</summary>
     private bool _hasCellTemplates;
+
+    /// <summary>Stores stored can user resize columns.</summary>
+    private bool _storedCanUserResizeColumns = true;
+
+    /// <summary>Stores stored can user sort columns.</summary>
+    private bool _storedCanUserSortColumns = true;
+
+    /// <summary>Stores stored show grid lines.</summary>
+    private bool _storedShowGridLines = true;
+
+    /// <summary>Stores stored show headers.</summary>
+    private bool _storedShowHeaders = true;
+
+    /// <summary>Stores the time of the previous click.</summary>
+    private double _lastClickTime;
+
+    /// <summary>Tracks elapsed interaction time.</summary>
+    private double _time;
+
+    /// <summary>Stores the measured horizontal table extent.</summary>
+    private float _extentWidth;
+
+    /// <summary>Stores the column width at the start of resizing.</summary>
+    private float _resizeStartWidth;
+
+    /// <summary>Stores the pointer x-coordinate at the start of resizing.</summary>
+    private float _resizeStartX;
+
+    /// <summary>Stores the selection range anchor.</summary>
+    private int _anchor = -1;
+
+    /// <summary>Stores the index of the edited row.</summary>
+    private int _editRow = -1;
+
+    /// <summary>Stores the index of the last clicked row.</summary>
+    private int _lastClick = -1;
+
+    /// <summary>Stores the last published selection index.</summary>
+    private int _notifiedIndex = -1;
+
+    /// <summary>Tracks the last published selection revision.</summary>
+    private int _notifiedSelectionVersion;
+
+    /// <summary>Tracks the current revision.</summary>
+    private int _revision;
+
+    /// <summary>Stores the currently selected column index.</summary>
+    private int _selectedColumn;
+
+    /// <summary>Tracks selection revisions.</summary>
+    private int _selectionVersion;
+
+    /// <summary>Stores notified item.</summary>
+    private object? _notifiedItem;
+
+    /// <summary>
+    /// Occurs when selection changes.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Occurs after an allowed row activation.
+    /// </summary>
+    public event EventHandler? RowActivated;
+
+    /// <summary>
+    /// Occurs after a cell is committed.
+    /// </summary>
+    public event EventHandler? CellEdited;
+
+    /// <summary>
+    /// Creates a table.
+    /// </summary>
+    public DataTable() : base()
+    {
+        _comparison = CompareRows;
+        HorizontalScrollBar = new ScrollBar()
+        {
+            Orientation = Orientation.Horizontal
+        };
+        VerticalScrollBar = new ScrollBar()
+        {
+            Orientation = Orientation.Vertical
+        };
+        base.Add(HorizontalScrollBar);
+        base.Add(VerticalScrollBar);
+        base.Add(_editor);
+        HorizontalScrollBar.PropertyChanged += OnCellScrollChanged;
+        VerticalScrollBar.PropertyChanged += OnCellScrollChanged;
+        _editor.Submitted += (_, _) => CommitEdit();
+    }
 
     /// <summary>Refreshes a row source without collection-change notifications.</summary>
     public void RefreshItems()
@@ -93,25 +309,6 @@ public class DataTable : ContainerControl
             SetRows(indices, primary);
         }
     }
-    private readonly List<DataTableColumnLayout> _columns = new();
-    private readonly List<object> _source = new();
-    private readonly List<int> _order = new();
-    private readonly SortedSet<int> _selectedRows = new();
-    private readonly List<object> _selectedObjects = new();
-    private ChangeTracker<int> _primarySelection;
-    private int _selectionVersion, _notifiedSelectionVersion, _anchor = -1;
-    /// <summary>
-    /// Gets or sets whether Ctrl/Shift and Ctrl+A select multiple full rows.
-    /// </summary>
-    public bool MultiSelect { get => ConfigMultiSelect; set => ConfigMultiSelect = value; }
-    /// <summary>
-    /// Gets selected source row indices in source order.
-    /// </summary>
-    public IReadOnlyList<int> SelectedIndices => Array.AsReadOnly(_selectedRows.ToArray());
-    /// <summary>
-    /// Gets selected source objects in source order.
-    /// </summary>
-    public IReadOnlyList<object> SelectedItems => Array.AsReadOnly(_selectedRows.Where(i => i >= 0 && i < Items.Count).Select(i => Items[i]).ToArray());
 
     /// <summary>
     /// Selects all rows in multi-selection mode.
@@ -159,6 +356,7 @@ public class DataTable : ContainerControl
     /// Clears the full-row selection.
     /// </summary>
     public void ClearSelection() => SetRows(Array.Empty<int>(), -1);
+
     private void SetRows(IEnumerable<int> rows, int primary)
     {
         var next = new SortedSet<int>(rows);
@@ -211,138 +409,6 @@ public class DataTable : ContainerControl
         }
     }
 
-    private readonly Comparison<int> _comparison;
-    private readonly TextBox _editor = new()
-    {
-        IsVisible = false,
-        ZIndex = 1,
-        Padding = new Insets2(5, 3)
-    };
-    private ChangeTracker<int> _refresh;
-    private ChangeTracker<float> _rowHeight, _headerHeight;
-    private DataTableColumn? _sortColumn, _resizing, _editingColumn;
-    private Sachssoft.Engine.SortDirection? _direction;
-    private float _extentWidth, _resizeStartWidth, _resizeStartX;
-    private Bounds2 _body, _header;
-    private int _selectedColumn, _editRow = -1, _notifiedIndex = -1, _lastClick = -1, _revision;
-    private bool _ensureVisible;
-    private object? _notifiedItem;
-    private double _time, _lastClickTime;
-    private IFont? _font;
-    /// <summary>
-    /// Creates a table.
-    /// </summary>
-    public DataTable() : base()
-    {
-        _comparison = CompareRows;
-        HorizontalScrollBar = new ScrollBar()
-        {
-            Axis = Orientation.Horizontal
-        };
-        VerticalScrollBar = new ScrollBar()
-        {
-            Axis = Orientation.Vertical
-        };
-        base.Add(HorizontalScrollBar);
-        base.Add(VerticalScrollBar);
-        base.Add(_editor);
-        HorizontalScrollBar.PropertyChanged += OnCellScrollChanged;
-        VerticalScrollBar.PropertyChanged += OnCellScrollChanged;
-        _editor.Submitted += (_, _) => CommitEdit();
-    }
-
-    /// <summary>
-    /// Gets source rows.
-    /// </summary>
-    public IList<object> Items => _dataRows?.OwnsItems == true
-        ? _readOnlyItems ??= new System.Collections.ObjectModel.ReadOnlyCollection<object>(ConfigItems)
-        : ConfigItems;
-
-    private IList<object>? _readOnlyItems;
-    /// <summary>
-    /// Gets explicit column propertiess.
-    /// </summary>
-    public IList<DataTableColumn> Columns => ConfigColumnDefinitions;
-    /// <summary>
-    /// Gets the independent horizontal scrollbar.
-    /// </summary>
-    public ScrollBar HorizontalScrollBar { get; }
-    /// <summary>
-    /// Gets the independent vertical scrollbar.
-    /// </summary>
-    public ScrollBar VerticalScrollBar { get; }
-    /// <summary>
-    /// Gets visible row viewport bounds.
-    /// </summary>
-    public Bounds2 ViewportBounds => _body;
-
-    /// <summary>
-    /// Gets or sets source row selection; sorting does not change source indices.
-    /// </summary>
-    public int SelectedIndex
-    {
-        get => ConfigSelectedIndex >= 0 && ConfigSelectedIndex < Items.Count ? ConfigSelectedIndex : -1;
-        set
-        {
-            if (value < -1 || value >= Items.Count)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            _anchor = value;
-            SetRows(value >= 0 ? new[] { value } : Array.Empty<int>(), value);
-        }
-    }
-
-    /// <summary>
-    /// Gets the selected source item.
-    /// </summary>
-    public object? SelectedItem => SelectedIndex < 0 ? null : Items[SelectedIndex];
-    /// <summary>
-    /// Gets the current sort column.
-    /// </summary>
-    public DataTableColumn? SortColumn => _sortColumn;
-    /// <summary>
-    /// Gets the current sorting direction, or <see langword="null"/> for source order.
-    /// </summary>
-    public Sachssoft.Engine.SortDirection? SortDirection => _direction;
-    /// <summary>
-    /// Gets whether an inline editor is active.
-    /// </summary>
-    public bool IsEditing => _editRow >= 0;
-    /// <summary>
-    /// Gets the inline editor for validation and customization.
-    /// </summary>
-    public TextBox CellEditor => _editor;
-    /// <summary>
-    /// Gets the last expected conversion/validation error.
-    /// </summary>
-    public string EditError { get; private set; } = string.Empty;
-    /// <summary>
-    /// Gets or sets the command executed by Enter or double-click. Null parameter defaults to the selected row.
-    /// </summary>
-    public System.Windows.Input.ICommand? Command { get => ConfigCommand; set => ConfigCommand = value; }
-    /// <summary>
-    /// Gets or sets an explicit row activation parameter.
-    /// </summary>
-    public  object? CommandParameter
-    {
-        get => ConfigCommandParameter;
-        set => ConfigCommandParameter = value;
-    }
-
-    /// <summary>
-    /// Occurs when selection changes.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
-    /// <summary>
-    /// Occurs after an allowed row activation.
-    /// </summary>
-    public event EventHandler? RowActivated;
-    /// <summary>
-    /// Occurs after a cell is committed.
-    /// </summary>
-    public event EventHandler? CellEdited;
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "DataTable";
-
     /// <summary>
     /// Invalidates sorted order after application row values have changed.
     /// </summary>
@@ -380,6 +446,7 @@ public class DataTable : ContainerControl
     /// Gets an item in displayed, sorted order.
     /// </summary>
     public object GetDisplayItem(int displayIndex) => Items[_order[displayIndex]];
+
     private int CompareRows(int a, int b)
     {
         int result = _sortColumn!.Compare(_source[a], _source[b]);
@@ -445,30 +512,6 @@ public class DataTable : ContainerControl
         NotifySelection();
     }
 
-    private float RowHeight
-    {
-        get
-        {
-            _rowHeight.EnsureChange(ConfigItemHeight);
-            float value = _rowHeight.NewValue;
-            if (!float.IsFinite(value) || value <= 0)
-                throw new InvalidOperationException("Invalid table row height.");
-            return value;
-        }
-    }
-
-    private float HeaderHeight
-    {
-        get
-        {
-            _headerHeight.EnsureChange(ConfigHeaderHeight);
-            float value = _headerHeight.NewValue;
-            if (!float.IsFinite(value) || value < 0)
-                throw new InvalidOperationException("Invalid table header height.");
-            return ConfigShowHeaders ? value : 0;
-        }
-    }
-
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
     {
@@ -495,7 +538,7 @@ public class DataTable : ContainerControl
         HorizontalScrollBar.Measure(context, available);
         VerticalScrollBar.Measure(context, available);
         _editor.Measure(context, available);
-        return new Size2(MathF.Min(available.Width, _extentWidth), MathF.Min(available.Height, HeaderHeight + MathF.Max(1, Math.Min(8, Items.Count)) * RowHeight));
+        return new Size2(MathF.Min(available.Width, _extentWidth), MathF.Min(available.Height, EffectiveHeaderHeight + MathF.Max(1, Math.Min(8, Items.Count)) * RowHeight));
     }
 
     /// <inheritdoc/>
@@ -508,13 +551,13 @@ public class DataTable : ContainerControl
         for (int i = 0; i < 3; i++)
         {
             horizontal = _extentWidth > MathF.Max(0, b.Width - (vertical ? t : 0));
-            vertical = Items.Count * (double)RowHeight > MathF.Max(0, b.Height - HeaderHeight - (horizontal ? t : 0));
+            vertical = Items.Count * (double)RowHeight > MathF.Max(0, b.Height - EffectiveHeaderHeight - (horizontal ? t : 0));
         }
 
         HorizontalScrollBar.IsVisible = horizontal;
         VerticalScrollBar.IsVisible = vertical;
-        float w = MathF.Max(0, b.Width - (vertical ? t : 0)), h = MathF.Max(0, b.Height - HeaderHeight - (horizontal ? t : 0));
-        _header = new Bounds2(b.X, b.Y, w, MathF.Min(b.Height, HeaderHeight));
+        float w = MathF.Max(0, b.Width - (vertical ? t : 0)), h = MathF.Max(0, b.Height - EffectiveHeaderHeight - (horizontal ? t : 0));
+        _header = new Bounds2(b.X, b.Y, w, MathF.Min(b.Height, EffectiveHeaderHeight));
         _body = new Bounds2(b.X, _header.Bottom, w, h);
         HorizontalScrollBar.Maximum = MathF.Max(0, _extentWidth - w);
         HorizontalScrollBar.ViewportSize = w;
@@ -549,6 +592,7 @@ public class DataTable : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override Bounds2 GetChildClip(Control child) =>
         ReferenceEquals(child, HorizontalScrollBar) || ReferenceEquals(child, VerticalScrollBar) ? ContentBounds : _body;
 
@@ -597,6 +641,7 @@ public class DataTable : ContainerControl
             _cellPool.Remove(column);
         }
     }
+
     private void NotifySelection()
     {
         int index = SelectedIndex;
@@ -749,6 +794,7 @@ public class DataTable : ContainerControl
 
     /// <inheritdoc/>
     protected override void OnInteractionCancelled() => _resizing = null;
+
     /// <inheritdoc/>
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
@@ -985,177 +1031,6 @@ public class DataTable : ContainerControl
         }
     }
 
-    private StyleProperty<float> _styleScrollBarThickness = new(20f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
-    internal float ConfigScrollBarThickness
-    {
-        get => _styleScrollBarThickness.Value;
-        set
-        {
-            if (_styleScrollBarThickness.SetLocal(value))
-                NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ScrollBarThickness; a local assignment overrides the style.
-    /// </summary>
-    public  float ScrollBarThickness
-    {
-        get => ConfigScrollBarThickness;
-        set => ConfigScrollBarThickness = value;
-    }
-
-    private StyleProperty<float> _styleItemHeight = new(30f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
-    internal float ConfigItemHeight
-    {
-        get => _styleItemHeight.Value;
-        set
-        {
-            if (_styleItemHeight.SetLocal(value))
-                NotifyPropertyChanged(ItemHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ItemHeight; a local assignment overrides the style.
-    /// </summary>
-    public float ItemHeight { get => ConfigItemHeight; set => ConfigItemHeight = value; }
-
-    private StyleProperty<bool> _styleMultiSelect = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MultiSelectChangedArgs = new(nameof(MultiSelect));
-    internal bool ConfigMultiSelect
-    {
-        get => _styleMultiSelect.Value;
-        set
-        {
-            if (_styleMultiSelect.SetLocal(value))
-                NotifyPropertyChanged(MultiSelectChangedArgs);
-        }
-    }
-
-    private StyleProperty<int> _styleSelectedIndex = new(-1);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
-    internal int ConfigSelectedIndex
-    {
-        get => _styleSelectedIndex.Value;
-        set
-        {
-            if (_styleSelectedIndex.SetLocal(value))
-                NotifyPropertyChanged(SelectedIndexChangedArgs);
-        }
-    }
-
-    private StyleProperty<System.Windows.Input.ICommand?> _styleCommand = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
-    internal System.Windows.Input.ICommand? ConfigCommand
-    {
-        get => _styleCommand.Value;
-        set
-        {
-            if (_styleCommand.SetLocal(value))
-                NotifyPropertyChanged(CommandChangedArgs);
-        }
-    }
-
-    private StyleProperty<object?> _styleCommandParameter = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
-    internal object? ConfigCommandParameter
-    {
-        get => _styleCommandParameter.Value;
-        set
-        {
-            if (_styleCommandParameter.SetLocal(value))
-                NotifyPropertyChanged(CommandParameterChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleHeaderHeight = new(38f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderHeightChangedArgs = new(nameof(HeaderHeight));
-    internal float ConfigHeaderHeight
-    {
-        get => _styleHeaderHeight.Value;
-        set
-        {
-            if (_styleHeaderHeight.SetLocal(value))
-                NotifyPropertyChanged(HeaderHeightChangedArgs);
-        }
-    }
-
-    private ElementCollection<object>? _ownedItems;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsCollectionArgs = new("Items");
-    internal IList<object> ConfigItems => _ownedItems ??= new(this, ItemsCollectionArgs);
-    internal IList<object> ConfigRows => ConfigItems;
-    /// <summary>
-    /// Gets the owned collection for Rows.
-    /// </summary>
-    public IList<object> Rows { get => Items; }
-
-    private ElementCollection<DataTableColumn>? _ownedColumnDefinitions;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ColumnDefinitionsCollectionArgs = new("Tracks");
-    internal IList<DataTableColumn> ConfigColumnDefinitions => _ownedColumnDefinitions ??= new(this, ColumnDefinitionsCollectionArgs);
-    /// <summary>
-    /// Gets the owned collection for Tracks.
-    /// </summary>
-    public IList<DataTableColumn> Tracks { get => ConfigColumnDefinitions; }
-
-    private bool _storedShowHeaders = true;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowHeadersStorageArgs = new("ShowHeaders");
-    internal  bool ConfigShowHeaders
-    {
-        get => _storedShowHeaders;
-        set => SetNotify(ref _storedShowHeaders, value, ShowHeadersStorageArgs);
-    }
-    /// <summary>
-    /// Gets or sets the value for ShowHeaders.
-    /// </summary>
-    public bool ShowHeaders { get => ConfigShowHeaders; set => ConfigShowHeaders = value; }
-
-    private bool _storedCanUserResizeColumns = true;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CanUserResizeColumnsStorageArgs = new("CanUserResizeColumns");
-    internal  bool ConfigCanUserResizeColumns
-    {
-        get => _storedCanUserResizeColumns;
-        set => SetNotify(ref _storedCanUserResizeColumns, value, CanUserResizeColumnsStorageArgs);
-    }
-    /// <summary>
-    /// Gets or sets the value for CanUserResizeColumns.
-    /// </summary>
-    public  bool CanUserResizeColumns
-    {
-        get => ConfigCanUserResizeColumns;
-        set => ConfigCanUserResizeColumns = value;
-    }
-
-    private bool _storedCanUserSortColumns = true;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CanUserSortColumnsStorageArgs = new("CanUserSortColumns");
-    internal  bool ConfigCanUserSortColumns
-    {
-        get => _storedCanUserSortColumns;
-        set => SetNotify(ref _storedCanUserSortColumns, value, CanUserSortColumnsStorageArgs);
-    }
-    /// <summary>
-    /// Gets or sets the value for CanUserSortColumns.
-    /// </summary>
-    public  bool CanUserSortColumns
-    {
-        get => ConfigCanUserSortColumns;
-        set => ConfigCanUserSortColumns = value;
-    }
-
-    private bool _storedShowGridLines = true;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowGridLinesStorageArgs = new("ShowGridLines");
-    internal  bool ConfigShowGridLines
-    {
-        get => _storedShowGridLines;
-        set => SetNotify(ref _storedShowGridLines, value, ShowGridLinesStorageArgs);
-    }
-    /// <summary>
-    /// Gets or sets the value for ShowGridLines.
-    /// </summary>
-    public bool ShowGridLines { get => ConfigShowGridLines; set => ConfigShowGridLines = value; }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -1166,31 +1041,31 @@ public class DataTable : ContainerControl
         {
             switch (entry.Key)
             {
-                case "ScrollBarThickness":
+                case nameof(ScrollBarThickness):
                     if (_styleScrollBarThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
                     break;
-                case "ItemHeight":
+                case nameof(ItemHeight):
                     if (_styleItemHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ItemHeightChangedArgs);
                     break;
-                case "MultiSelect":
+                case nameof(MultiSelect):
                     if (_styleMultiSelect.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(MultiSelectChangedArgs);
                     break;
-                case "SelectedIndex":
+                case nameof(SelectedIndex):
                     if (_styleSelectedIndex.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(SelectedIndexChangedArgs);
                     break;
-                case "Command":
+                case nameof(Command):
                     if (_styleCommand.Apply(Converters.Convert<System.Windows.Input.ICommand?>("Command", entry.Value)))
                         NotifyPropertyChanged(CommandChangedArgs);
                     break;
-                case "CommandParameter":
+                case nameof(CommandParameter):
                     if (_styleCommandParameter.Apply(Converters.Convert<object?>("CommandParameter", entry.Value)))
                         NotifyPropertyChanged(CommandParameterChangedArgs);
                     break;
-                case "HeaderHeight":
+                case nameof(HeaderHeight):
                     if (_styleHeaderHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(HeaderHeightChangedArgs);
                     break;
@@ -1198,23 +1073,24 @@ public class DataTable : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "ScrollBarThickness":
+            case nameof(ScrollBarThickness):
                 return _styleScrollBarThickness.HasLocalValue;
-            case "ItemHeight":
+            case nameof(ItemHeight):
                 return _styleItemHeight.HasLocalValue;
-            case "MultiSelect":
+            case nameof(MultiSelect):
                 return _styleMultiSelect.HasLocalValue;
-            case "SelectedIndex":
+            case nameof(SelectedIndex):
                 return _styleSelectedIndex.HasLocalValue;
-            case "Command":
+            case nameof(Command):
                 return _styleCommand.HasLocalValue;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 return _styleCommandParameter.HasLocalValue;
-            case "HeaderHeight":
+            case nameof(HeaderHeight):
                 return _styleHeaderHeight.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -1228,31 +1104,31 @@ public class DataTable : ContainerControl
     {
         switch (property)
         {
-            case "ScrollBarThickness":
+            case nameof(ScrollBarThickness):
                 if (_styleScrollBarThickness.ClearLocal())
                     NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
                 return;
-            case "ItemHeight":
+            case nameof(ItemHeight):
                 if (_styleItemHeight.ClearLocal())
                     NotifyPropertyChanged(ItemHeightChangedArgs);
                 return;
-            case "MultiSelect":
+            case nameof(MultiSelect):
                 if (_styleMultiSelect.ClearLocal())
                     NotifyPropertyChanged(MultiSelectChangedArgs);
                 return;
-            case "SelectedIndex":
+            case nameof(SelectedIndex):
                 if (_styleSelectedIndex.ClearLocal())
                     NotifyPropertyChanged(SelectedIndexChangedArgs);
                 return;
-            case "Command":
+            case nameof(Command):
                 if (_styleCommand.ClearLocal())
                     NotifyPropertyChanged(CommandChangedArgs);
                 return;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 if (_styleCommandParameter.ClearLocal())
                     NotifyPropertyChanged(CommandParameterChangedArgs);
                 return;
-            case "HeaderHeight":
+            case nameof(HeaderHeight):
                 if (_styleHeaderHeight.ClearLocal())
                     NotifyPropertyChanged(HeaderHeightChangedArgs);
                 return;

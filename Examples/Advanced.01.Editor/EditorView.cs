@@ -59,9 +59,9 @@ internal sealed class EditorView
     };
     private readonly NumericSpinner _angle = new()
     {
-        NumericMinimum = 0,
-        NumericMaximum = 359.9m,
-        NumericIncrement = 1,
+        Minimum = 0,
+        Maximum = 359.9m,
+        Increment = 1,
         DecimalPlaces = 1,
         Height = 36
     };
@@ -139,7 +139,7 @@ internal sealed class EditorView
             Width = 72
         };
         viewTools.Children.Add(grid);
-        grid.CheckedChanged += (_, _) => Canvas.ShowGrid = grid.IsChecked;
+        grid.CheckedChanged += (_, _) => Canvas.ShowGrid = grid.IsChecked == true;
         var snap = new ToggleButton()
         {
             Content = new TextBlock
@@ -150,7 +150,7 @@ internal sealed class EditorView
             Width = 115
         };
         viewTools.Children.Add(snap);
-        snap.CheckedChanged += (_, _) => Canvas.Snap = snap.IsChecked;
+        snap.CheckedChanged += (_, _) => Canvas.Snap = snap.IsChecked == true;
         var body = new Grid()
         {
             Spacing = 12
@@ -257,9 +257,9 @@ internal sealed class EditorView
             inspector.Add(new Label() { Text = captions[j] });
             var number = new NumericSpinner()
             {
-                NumericMinimum = j < 2 ? 0 : 24,
-                NumericMaximum = j % 2 == 0 ? 960 : 540,
-                NumericIncrement = 1,
+                Minimum = j < 2 ? 0 : 24,
+                Maximum = j % 2 == 0 ? 960 : 540,
+                Increment = 1,
                 DecimalPlaces = 0,
                 Height = 36
             };
@@ -372,10 +372,10 @@ internal sealed class EditorView
             _name.Text = o?.Name ?? "";
             if (o is not null)
             {
-                _numbers[0].NumericMaximum = (decimal)(960 - o.Width);
-                _numbers[1].NumericMaximum = (decimal)(540 - o.Height);
-                _numbers[2].NumericMaximum = (decimal)(960 - o.X);
-                _numbers[3].NumericMaximum = (decimal)(540 - o.Y);
+                _numbers[0].Maximum = (decimal)(960 - o.Width);
+                _numbers[1].Maximum = (decimal)(540 - o.Height);
+                _numbers[2].Maximum = (decimal)(960 - o.X);
+                _numbers[3].Maximum = (decimal)(540 - o.Y);
                 float[] values = [o.X, o.Y, o.Width, o.Height];
                 for (int i = 0; i < 4; i++)
                     _numbers[i].Value = (decimal)values[i];

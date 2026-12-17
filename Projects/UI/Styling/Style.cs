@@ -197,17 +197,11 @@ public sealed class Style
         get => _values.TryGetValue("CloseButtonPlacement", out string? text) ? ShorthandConverters.Convert<CloseButtonPlacement>("CloseButtonPlacement", text) : Sachssoft.Engine.Controls.CloseButtonPlacement.Right;
         set => this["CloseButtonPlacement"] = ShorthandConverters.Format("CloseButtonPlacement", value);
     }
-    /// <summary>Gets or sets whether to display the close button. CanClose must also be true; hiding the button does not block programmatic closing.</summary>
+    /// <summary>Gets or sets whether to display the close button independently of its enabled state.</summary>
     public bool ShowCloseButton
     {
         get => _values.TryGetValue("ShowCloseButton", out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
         set => this["ShowCloseButton"] = ShorthandConverters.Format("Boolean", value);
-    }
-    /// <summary>Gets or sets whether the visible close button accepts pointer input. False keeps a disabled button visible and does not block programmatic closing.</summary>
-    public bool IsCloseButtonEnabled
-    {
-        get => _values.TryGetValue("IsCloseButtonEnabled", out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : true;
-        set => this["IsCloseButtonEnabled"] = ShorthandConverters.Format("Boolean", value);
     }
 
     /// <summary>Gets or sets the header-strip edge; the default is Top.</summary>
@@ -667,10 +661,10 @@ public sealed class Style
     /// <summary>
     /// Typed shorthand for the string value Orientation.
     /// </summary>
-    public  Orientation Orientation
+    public Orientation Orientation
     {
-        get => _values.TryGetValue("Orientation", out string? text) ? ShorthandConverters.Convert<Orientation>("Orientation", text) : Orientation.Vertical;
-        set => this["Orientation"] = ShorthandConverters.Format("Orientation", value);
+        get => _values.TryGetValue(nameof(Orientation), out string? text) ? ShorthandConverters.Convert<Orientation>("Orientation", text) : Orientation.Vertical;
+        set => this[nameof(Orientation)] = ShorthandConverters.Format("Orientation", value);
     }
     /// <summary>
     /// Typed shorthand for the string value Spacing.
@@ -737,36 +731,31 @@ public sealed class Style
         set => this["TextSpacing"] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value Axis.
+    /// Typed shorthand for the string value Minimum in single-precision controls.
     /// </summary>
-    public  Orientation Axis
+    /// <remarks>Use the string indexer to author exact decimal values for NumericSpinner.</remarks>
+    public float Minimum
     {
-        get => _values.TryGetValue("Axis", out string? text) ? ShorthandConverters.Convert<Orientation>("Orientation", text) : Orientation.Horizontal;
-        set => this["Axis"] = ShorthandConverters.Format("Orientation", value);
+        get => _values.TryGetValue(nameof(Minimum), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
+        set => this[nameof(Minimum)] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value Minimum.
+    /// Typed shorthand for the string value Maximum in single-precision controls.
     /// </summary>
-    public  float Minimum
+    /// <remarks>Use the string indexer to author exact decimal values for NumericSpinner.</remarks>
+    public float Maximum
     {
-        get => _values.TryGetValue("Minimum", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
-        set => this["Minimum"] = ShorthandConverters.Format("Single", value);
+        get => _values.TryGetValue(nameof(Maximum), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 100f;
+        set => this[nameof(Maximum)] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value Maximum.
+    /// Typed shorthand for the string value Value in single-precision controls.
     /// </summary>
-    public  float Maximum
+    /// <remarks>Use the string indexer to author exact decimal values for NumericSpinner.</remarks>
+    public float Value
     {
-        get => _values.TryGetValue("Maximum", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 100f;
-        set => this["Maximum"] = ShorthandConverters.Format("Single", value);
-    }
-    /// <summary>
-    /// Typed shorthand for the string value Value.
-    /// </summary>
-    public  float Value
-    {
-        get => _values.TryGetValue("Value", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
-        set => this["Value"] = ShorthandConverters.Format("Single", value);
+        get => _values.TryGetValue(nameof(Value), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
+        set => this[nameof(Value)] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
     /// Typed shorthand for the string value SmallChange.
@@ -1009,7 +998,7 @@ public sealed class Style
         set => this["CanMove"] = ShorthandConverters.Format("Boolean", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value CanClose.
+    /// Gets or sets whether a visible window close button accepts pointer input.
     /// </summary>
     public  bool CanClose
     {
@@ -1258,36 +1247,12 @@ public sealed class Style
         set => this["AnimationSpeed"] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for NumericMinimum.
+    /// Typed shorthand for Increment.
     /// </summary>
-    public  decimal NumericMinimum
+    public decimal Increment
     {
-        get => _values.TryGetValue("NumericMinimum", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 0m;
-        set => this["NumericMinimum"] = ShorthandConverters.Format("Decimal", value);
-    }
-    /// <summary>
-    /// Typed shorthand for NumericMaximum.
-    /// </summary>
-    public  decimal NumericMaximum
-    {
-        get => _values.TryGetValue("NumericMaximum", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 100m;
-        set => this["NumericMaximum"] = ShorthandConverters.Format("Decimal", value);
-    }
-    /// <summary>
-    /// Typed shorthand for NumericValue.
-    /// </summary>
-    public  decimal NumericValue
-    {
-        get => _values.TryGetValue("NumericValue", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 0m;
-        set => this["NumericValue"] = ShorthandConverters.Format("Decimal", value);
-    }
-    /// <summary>
-    /// Typed shorthand for NumericIncrement.
-    /// </summary>
-    public  decimal NumericIncrement
-    {
-        get => _values.TryGetValue("NumericIncrement", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 1m;
-        set => this["NumericIncrement"] = ShorthandConverters.Format("Decimal", value);
+        get => _values.TryGetValue(nameof(Increment), out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 1m;
+        set => this[nameof(Increment)] = ShorthandConverters.Format("Decimal", value);
     }
     /// <summary>
     /// Gets or sets the numeric display format. The control supplies its default when omitted.

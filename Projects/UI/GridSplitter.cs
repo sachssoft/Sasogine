@@ -16,11 +16,8 @@ namespace Sachssoft.Engine.Controls;
 /// Automatic dimensions become fixed sizes after editing. Proportional dimensions
 /// retain proportional sizing. Escape cancels the current pointer gesture.
 /// </remarks>
-public sealed class GridSplitter : Control
+public sealed partial class GridSplitter : Control
 {
-    /// <summary>Cached notification for the resizing orientation.</summary>
-    private static readonly PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
-
     /// <summary>Cached notification for pointer editing state.</summary>
     private static readonly PropertyChangedEventArgs IsDraggingChangedArgs = new(nameof(IsDragging));
 
@@ -30,11 +27,8 @@ public sealed class GridSplitter : Control
     /// <summary>Cached notification for the interactive pane minimum.</summary>
     private static readonly PropertyChangedEventArgs MinimumPaneSizeChangedArgs = new(nameof(MinimumPaneSize));
 
-    /// <summary>The orientation captured when editing begins.</summary>
-    private Orientation _activeOrientation;
-
-    /// <summary>The configured resize orientation.</summary>
-    private Orientation _orientation = Orientation.Horizontal;
+    /// <summary>Cached notification for the resizing orientation.</summary>
+    private static readonly PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
 
     /// <summary>The captured pointer identity.</summary>
     private ControlPointer? _pointer;
@@ -60,6 +54,12 @@ public sealed class GridSplitter : Control
     /// <summary>The original trailing sizing rule.</summary>
     private GridLength _secondLength;
 
+    /// <summary>The orientation captured when editing begins.</summary>
+    private Orientation _activeOrientation;
+
+    /// <summary>The configured resize orientation.</summary>
+    private Orientation _orientation = Orientation.Horizontal;
+
     /// <summary>The leading pane's arranged size at the start of editing.</summary>
     private float _firstSize;
 
@@ -74,51 +74,6 @@ public sealed class GridSplitter : Control
 
     /// <summary>The pointer coordinate at the start of editing.</summary>
     private float _startPosition;
-
-    /// <summary>Gets or sets the axis along which adjacent panes are resized.</summary>
-    public Orientation Orientation
-    {
-        get => _orientation;
-        set
-        {
-            if (value is not (Orientation.Horizontal or Orientation.Vertical))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_orientation == value)
-                return;
-            Stop(true);
-            SetNotify(ref _orientation, value, OrientationChangedArgs);
-        }
-    }
-
-    /// <summary>Gets whether a pointer gesture is currently resizing the grid.</summary>
-    public bool IsDragging => _pointer.HasValue;
-
-    /// <summary>Gets or sets the positive arrow-key increment in logical pixels. Shift multiplies it by ten.</summary>
-    public float KeyboardIncrement
-    {
-        get => _keyboardIncrement;
-        set
-        {
-            if (!float.IsFinite(value) || value <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            SetNotify(ref _keyboardIncrement, value, KeyboardIncrementChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the nonnegative interactive minimum for both panes, in addition to their grid limits.</summary>
-    public float MinimumPaneSize
-    {
-        get => _minimumPaneSize;
-        set
-        {
-            if (!float.IsFinite(value) || value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            SetNotify(ref _minimumPaneSize, value, MinimumPaneSizeChangedArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(GridSplitter);
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)

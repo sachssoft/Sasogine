@@ -5,23 +5,69 @@ using Sachssoft.Engine.Controls.Styling;
 using Sachssoft.Sasogine.Analyzers;
 
 var registry = new UIRegistry().Metadata;
-var properties = registry.GetProperties(typeof(Switch)).ToDictionary(p => p.Name);
+var properties = registry.GetProperties(typeof(ToggleSwitch)).ToDictionary(p => p.Name);
 Require(properties.ContainsKey(nameof(Control.Padding)), "Forwarded inherited property was not generated.");
 Require(properties.ContainsKey(nameof(Control.FontSize)), "Inherited font property was not generated.");
-Require(properties[nameof(Switch.ThumbSize)].DefaultValue is float size && size == 24f, "Wrong thumb fallback.");
-Require(properties[nameof(Switch.ThumbSize)].Converter == "Single", "Wrong persisted converter.");
-Require(properties[nameof(Switch.ThumbSize)].Category == "Appearance", "Explicit category was lost.");
-Require(properties[nameof(Switch.ThumbColor)].HasDefaultValue, "Known color fallback was not generated.");
+Require(properties[nameof(ToggleSwitch.ThumbSize)].DefaultValue is float size && size == 24f, "Wrong thumb fallback.");
+Require(properties[nameof(ToggleSwitch.ThumbSize)].Converter == "Single", "Wrong persisted converter.");
+Require(properties[nameof(ToggleSwitch.ThumbSize)].Category == "Appearance", "Explicit category was lost.");
+Require(properties[nameof(ToggleSwitch.ThumbColor)].HasDefaultValue, "Known color fallback was not generated.");
 Require(properties[nameof(Control.Width)].IsNullable, "Nullable style value was not detected.");
-Require(registry.Find(typeof(Switch))?.Factory?.Invoke() is Switch, "Concrete factory was not generated.");
+Require(registry.Find(typeof(ToggleSwitch))?.Factory?.Invoke() is ToggleSwitch, "Concrete factory was not generated.");
 Require(registry.Find(typeof(Control))?.Factory is null, "Root control should not have a factory.");
+Require(registry.Find(typeof(ToggleButtonBase))?.Factory is null, "The shared toggle base must remain abstract.");
+Require(properties[nameof(ToggleButtonBase.IsChecked)].IsNullable, "The shared checked state must be nullable.");
+Require(registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(SelectorButton.GroupName)), "RadioButton must inherit selector metadata.");
+Require(!registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(ToggleButton.IsThreeState)), "RadioButton must not inherit three-state activation.");
+
+var rangeProperties = registry.GetProperties(typeof(Slider)).ToDictionary(p => p.Name);
+Require(rangeProperties[nameof(RangeControl.Value)].DefaultValue is float rangeValue && rangeValue == 0f,
+    "The clamped range getter did not resolve its own style field.");
+Require(rangeProperties[nameof(OrientedRangeControl.Orientation)].DefaultValue is Sachssoft.Engine.Orientation rangeOrientation &&
+    rangeOrientation == Sachssoft.Engine.Orientation.Horizontal, "Range orientation metadata is missing or incorrect.");
+Require(!rangeProperties.ContainsKey("Axis"), "The obsolete range axis key was registered.");
+Require(!registry.GetProperties(typeof(ValueBar)).Any(p => p.Name == nameof(OrientedRangeControl.Orientation)),
+    "ValueBar must not expose orientation metadata.");
+Require(registry.Find(typeof(OrientedRangeControl))?.Factory is null, "The oriented range base must remain abstract.");
+Require(registry.GetProperties(typeof(ProgressBar)).Any(p => p.Name == nameof(OrientedRangeControl.Orientation)) &&
+    registry.GetProperties(typeof(ScrollBar)).Any(p => p.Name == nameof(OrientedRangeControl.Orientation)),
+    "ProgressBar and ScrollBar must retain orientation metadata.");
+var wrapProperties = registry.GetProperties(typeof(Sachssoft.Engine.Controls.Layouts.WrapPanel)).ToDictionary(p => p.Name);
+Require(wrapProperties.ContainsKey(nameof(OrientedRangeControl.Orientation)) && !wrapProperties.ContainsKey("Axis"),
+    "WrapPanel must register only the unified orientation key.");
+
+var textAlignment = registry.GetProperties(typeof(TextBox)).Single(p => p.Name == nameof(TextBox.TextVerticalAlignment));
+Require(!textAlignment.IsNullable && !textAlignment.HasDefaultValue && textAlignment.Converter == "LayoutAlignment",
+    "The contextual text alignment must be registered without a fixed or nullable default.");
+
+var spinnerProperties = registry.GetProperties(typeof(NumericSpinner)).ToDictionary(p => p.Name);
+foreach (string name in new[] { nameof(NumericSpinner.Minimum), nameof(NumericSpinner.Maximum),
+    nameof(NumericSpinner.Value), nameof(NumericSpinner.Increment) })
+{
+    Require(spinnerProperties[name].Converter == "Decimal", "Spinner numeric metadata must use the decimal converter.");
+    Require(!spinnerProperties.ContainsKey("Numeric" + name), "The obsolete numeric prefix was registered.");
+}
+
+var tableHeader = registry.GetProperties(typeof(DataTable)).Single(p => p.Name == nameof(DataTable.HeaderHeight));
+Require(tableHeader.DefaultValue is float tableHeight && tableHeight == 38f && tableHeader.Converter == "Single",
+    "The configured table header height must be editable.");
+var statusLength = registry.GetProperties(typeof(StatusStrip)).Single(p => p.Name == nameof(StatusStrip.Length));
+Require(statusLength.Converter == "GridLength" && statusLength.HasDefaultValue,
+    "Direct style lookup must register the status-strip length.");
+var inspectorWidth = registry.GetProperties(typeof(Sachssoft.Engine.Controls.Inspection.InspectorView))
+    .Single(p => p.Name == "LabelInlineMinWidth");
+Require(inspectorWidth.Converter == "Single" && !inspectorWidth.IsNullable && !inspectorWidth.HasDefaultValue,
+    "A computed effective getter must resolve its directly assigned style field without inventing a default.");
+Require(registry.GetProperties(typeof(Control)).Any(p => p.Name == nameof(Control.Font)) &&
+    registry.GetProperties(typeof(Control)).Any(p => p.Name == nameof(Control.ToolTipContent)),
+    "Font and tooltip content must be registered.");
 
 const string nativeManifest = """
 <UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
   <Palette><Color name="Accent" value="#81AAE0" /></Palette>
   <Regions/>
   <Styles>
-    <Style key="Switch">
+    <Style key="ToggleSwitch">
       <Value property="TrackSize" value="60,32"/>
       <Value property="ThumbSize" value="20"/>
       <Value property="ThumbColor" value="{Color Accent}"/>
@@ -40,8 +86,8 @@ using var atlasStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(nati
 using var skin = ControlSkin.Read(manifestStream, atlasStream);
 var nativeRegistry = new UIRegistry();
 skin.Apply(nativeRegistry);
-var authored = nativeRegistry.Styles["Switch"];
-var nativeSwitch = (Switch)nativeRegistry.Create("Switch");
+var authored = nativeRegistry.Styles["ToggleSwitch"];
+var nativeSwitch = (ToggleSwitch)nativeRegistry.Create("ToggleSwitch");
 nativeSwitch.ApplyStyle(authored);
 Require(nativeSwitch.ThumbSize == 20f && nativeSwitch.TrackSize.Width == 60 &&
     nativeSwitch.Opacity == 0.6f && nativeSwitch.ThumbColor.R == 129, "Registered native values were filtered out.");

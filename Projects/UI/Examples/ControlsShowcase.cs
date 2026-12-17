@@ -32,11 +32,11 @@ public sealed class ControlsShowcase
         {
             StyleId = "Gallery.Page"
         };
-        tabs.Items.Add(new TabItem() { Header = "Controls", Content = page, Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Grid, table & commands", Content = new ControlsDataPage(Workspace), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Virtual joysticks", Content = new ControlsJoystickPage(), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Tree, input & dates", Content = new ControlsAdvancedPage(), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Curve editor", Content = new ControlsCurvePage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Controls", Content = page, Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Grid, table & commands", Content = new ControlsDataPage(Workspace), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Virtual joysticks", Content = new ControlsJoystickPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Tree, input & dates", Content = new ControlsAdvancedPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Curve editor", Content = new ControlsCurvePage(), Padding = Insets2.Zero });
         var menu = new MenuBar();
         var file = new MenuItem
         {
@@ -107,7 +107,7 @@ public sealed class ControlsShowcase
         };
         slider.ValueChanged += (_, _) => _status.Text = $"Slider: {slider.Value:0}";
         values.Add(slider);
-        values.Add(new ScrollBar() { Axis = Orientation.Horizontal, ViewportSize = 30, Value = 32, Height = 18 });
+        values.Add(new ScrollBar() { Orientation = Orientation.Horizontal, ViewportSize = 30, Value = 32, Height = 18 });
         var list = new ListBox()
         {
             Height = 166,

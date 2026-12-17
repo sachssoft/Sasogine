@@ -1,35 +1,68 @@
-using Microsoft.Xna.Framework;
-using System;
-
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
-/// A radio selection rendered as a toggle button.
+/// A button that selects itself exclusively within its parent or an explicitly named workspace group.
 /// </summary>
-public sealed class SelectorButton : RadioButton
+public partial class SelectorButton : ToggleButtonBase
 {
+    /// <summary>Identifies changes to GroupName.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs GroupNameChangedArgs = new(nameof(GroupName));
+
+    /// <summary>Stores the styled or locally assigned exclusive selection group name.</summary>
+    private StyleProperty<string> _styleGroupName = new(string.Empty);
+
+    /// <summary>Creates an unchecked selector button.</summary>
+    public SelectorButton()
+    {
+    }
+
+    /// <inheritdoc/>
+    protected override void ChangeCheckedState() => IsChecked = true;
+
+    /// <inheritdoc/>
+    protected override void OnUpdate(TimeSpan elapsed)
+    {
+        base.OnUpdate(elapsed);
+        if (IsChecked == true)
+            OnCheckedChanged();
+    }
+
+    /// <inheritdoc/>
+    protected override void OnCheckedChanged()
+    {
+        if (IsChecked != true || Workspace is null)
+            return;
+        foreach (Control node in Workspace.EnumerateControls())
+            if (node is SelectorButton other && other != this && other.IsChecked == true && (GroupName.Length > 0 ? other.GroupName == GroupName : other.GroupName.Length == 0 && other.Parent == Parent))
+                other.IsChecked = false;
+    }
+
     /// <summary>
-    /// Initializes a new selector button instance.
+    /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
-    public SelectorButton() : base()
+    /// <param name="style">The style containing the values to apply.</param>
+    public override void ApplyStyle(Style style)
     {
+        base.ApplyStyle(style);
+        foreach (var entry in style.Values)
+        {
+            switch (entry.Key)
+            {
+                case nameof(GroupName):
+                    if (_styleGroupName.Apply(Converters.Convert<string>("String", entry.Value)))
+                        NotifyPropertyChanged(GroupNameChangedArgs);
+                    break;
+            }
+        }
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "SelectorButton";
-    /// <inheritdoc/>
-    protected override bool HasGlyph => false;
-
-    /// <inheritdoc/>
-    protected override void OnDraw(ControlDrawContext context)
-    {
-        if (!context.DrawSkinPart(this, "Background", LocalBounds, SelectionState))
-            context.FillRectangle(LocalBounds, IsChecked == true ? PressedBackground : Background);
-    }
-
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
+            case nameof(GroupName):
+                return _styleGroupName.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
         }
@@ -38,10 +71,15 @@ public sealed class SelectorButton : RadioButton
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The style property whose local value is cleared.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
+            case nameof(GroupName):
+                if (_styleGroupName.ClearLocal())
+                    NotifyPropertyChanged(GroupNameChangedArgs);
+                return;
             default:
                 base.ResetStyleProperty(property);
                 return;
@@ -52,5 +90,17 @@ public sealed class SelectorButton : RadioButton
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
+        if (_styleGroupName.BeginStyle(string.Empty))
+            NotifyPropertyChanged(GroupNameChangedArgs);
+    }
+
+    /// <summary>
+    /// Commits final style values and notifies once per effective property change.
+    /// </summary>
+    protected override void CommitStyledValues()
+    {
+        base.CommitStyledValues();
+        if (_styleGroupName.CommitStyle())
+            NotifyPropertyChanged(GroupNameChangedArgs);
     }
 }

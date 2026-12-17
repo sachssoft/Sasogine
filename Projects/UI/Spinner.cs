@@ -5,11 +5,29 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Indeterminate loading indicator animated from frame time without a background timer.
 /// </summary>
-public class Spinner : Control
+public partial class Spinner : Control
 {
+    /// <summary>Identifies changes to AnimationSpeed.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs AnimationSpeedChangedArgs = new(nameof(AnimationSpeed));
+
+    /// <summary>Identifies changes to IsSpinning.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IsSpinningChangedArgs = new(nameof(IsSpinning));
+
+    /// <summary>Stores active.</summary>
     private ChangeTracker<bool> _active;
+
+    /// <summary>Stores speed.</summary>
     private ChangeTracker<float> _speed;
+
+    /// <summary>Stores style is spinning.</summary>
+    private StyleProperty<bool> _styleIsSpinning = new(true);
+
+    /// <summary>Stores style animation speed.</summary>
+    private StyleProperty<float> _styleAnimationSpeed = new(1f);
+
+    /// <summary>Stores phase.</summary>
     private double _phase;
+
     /// <summary>
     /// Creates a loading spinner.
     /// </summary>
@@ -17,17 +35,7 @@ public class Spinner : Control
     {
     }
 
-    /// <summary>
-    /// Gets or sets whether the indicator advances.
-    /// </summary>
-    public bool IsSpinning { get => ConfigIsSpinning; set => ConfigIsSpinning = value; }
-    /// <summary>
-    /// Gets normalized rotation phase.
-    /// </summary>
-    public float Phase => (float)_phase;
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "Spinner";
-
     internal override void Prepare()
     {
         base.Prepare();
@@ -39,6 +47,7 @@ public class Spinner : Control
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => new(MathF.Min(32, available.Width), MathF.Min(32, available.Height));
+
     /// <inheritdoc/>
     protected override void OnUpdate(TimeSpan elapsed)
     {
@@ -67,35 +76,6 @@ public class Spinner : Control
         }
     }
 
-    private StyleProperty<bool> _styleIsSpinning = new(true);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs IsSpinningChangedArgs = new(nameof(IsSpinning));
-    internal bool ConfigIsSpinning
-    {
-        get => _styleIsSpinning.Value;
-        set
-        {
-            if (_styleIsSpinning.SetLocal(value))
-                NotifyPropertyChanged(IsSpinningChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleAnimationSpeed = new(1f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs AnimationSpeedChangedArgs = new(nameof(AnimationSpeed));
-    internal float ConfigAnimationSpeed
-    {
-        get => _styleAnimationSpeed.Value;
-        set
-        {
-            if (_styleAnimationSpeed.SetLocal(value))
-                NotifyPropertyChanged(AnimationSpeedChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets AnimationSpeed; a local assignment overrides the style.
-    /// </summary>
-    public float AnimationSpeed { get => ConfigAnimationSpeed; set => ConfigAnimationSpeed = value; }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -106,11 +86,11 @@ public class Spinner : Control
         {
             switch (entry.Key)
             {
-                case "IsSpinning":
+                case nameof(IsSpinning):
                     if (_styleIsSpinning.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(IsSpinningChangedArgs);
                     break;
-                case "AnimationSpeed":
+                case nameof(AnimationSpeed):
                     if (_styleAnimationSpeed.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(AnimationSpeedChangedArgs);
                     break;
@@ -118,13 +98,14 @@ public class Spinner : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "IsSpinning":
+            case nameof(IsSpinning):
                 return _styleIsSpinning.HasLocalValue;
-            case "AnimationSpeed":
+            case nameof(AnimationSpeed):
                 return _styleAnimationSpeed.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -138,11 +119,11 @@ public class Spinner : Control
     {
         switch (property)
         {
-            case "IsSpinning":
+            case nameof(IsSpinning):
                 if (_styleIsSpinning.ClearLocal())
                     NotifyPropertyChanged(IsSpinningChangedArgs);
                 return;
-            case "AnimationSpeed":
+            case nameof(AnimationSpeed):
                 if (_styleAnimationSpeed.ClearLocal())
                     NotifyPropertyChanged(AnimationSpeedChangedArgs);
                 return;

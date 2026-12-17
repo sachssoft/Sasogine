@@ -2,18 +2,71 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// An editable multiline document with cached built-in or application-defined syntax highlighting.
 /// </summary>
-public class ScriptTextBox : TextBox
+public partial class ScriptTextBox : TextBox
 {
-    private string? _cachedText;
-    private ISyntaxHighlighter? _highlighter, _cachedHighlighter;
-    private bool _highlightingDirty = true;
-    private readonly List<SyntaxSpan> _spans = new();
+    /// <summary>Identifies changes to CommentColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommentColorArgs = new(nameof(CommentColor));
+
+    /// <summary>Identifies changes to Highlighter.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HighlighterArgs = new(nameof(Highlighter));
-    private IFont? _cachedFont;
-    private List<ScriptToken> _tokens = new();
-    private IReadOnlyList<ScriptToken> _view = Array.Empty<ScriptToken>();
+
+    /// <summary>Identifies changes to KeywordColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs KeywordColorArgs = new(nameof(KeywordColor));
+
+    /// <summary>Identifies changes to Language.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs LanguageArgs = new(nameof(Language));
+
+    /// <summary>Identifies changes to NumberColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberColorArgs = new(nameof(NumberColor));
+
+    /// <summary>Identifies changes to StringColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs StringColorArgs = new(nameof(StringColor));
+
+    /// <summary>Stores spans.</summary>
+    private readonly List<SyntaxSpan> _spans = new();
+
+    /// <summary>Stores lines.</summary>
     private readonly List<(int Start, int Count)> _lines = new();
+
+    /// <summary>Stores display tokens.</summary>
     private readonly List<string> _displayTokens = new();
+
+    /// <summary>Stores cached font.</summary>
+    private IFont? _cachedFont;
+
+    /// <summary>Stores view.</summary>
+    private IReadOnlyList<ScriptToken> _view = Array.Empty<ScriptToken>();
+
+    /// <summary>Stores the highlighter used for the cached tokens.</summary>
+    private ISyntaxHighlighter? _cachedHighlighter;
+
+    /// <summary>Stores the configured syntax highlighter.</summary>
+    private ISyntaxHighlighter? _highlighter;
+
+    /// <summary>Stores tokens.</summary>
+    private List<ScriptToken> _tokens = new();
+
+    /// <summary>Stores comment color.</summary>
+    private StyleProperty<Color> _CommentColor = new(new Color(115, 162, 104));
+
+    /// <summary>Stores keyword color.</summary>
+    private StyleProperty<Color> _KeywordColor = new(new Color(107, 177, 255));
+
+    /// <summary>Stores number color.</summary>
+    private StyleProperty<Color> _NumberColor = new(new Color(181, 206, 168));
+
+    /// <summary>Stores string color.</summary>
+    private StyleProperty<Color> _StringColor = new(new Color(215, 164, 112));
+
+    /// <summary>Stores language.</summary>
+    private StyleProperty<ScriptLanguage> _Language = new(ScriptLanguage.Lua);
+
+    /// <summary>Stores highlighting dirty.</summary>
+    private bool _highlightingDirty = true;
+
+    /// <summary>Stores cached text.</summary>
+    private string? _cachedText;
+
     /// <summary>
     /// Creates an editor with multiline and tab entry enabled.
     /// </summary>
@@ -21,40 +74,6 @@ public class ScriptTextBox : TextBox
     {
         AcceptsReturn = true;
         AcceptsTab = true;
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ScriptTextBox";
-
-    /// <summary>
-    /// Gets or sets the language. Tokenization is refreshed at the next layout boundary.
-    /// </summary>
-    public ScriptLanguage Language
-    {
-        get => _Language.Value;
-        set
-        {
-            if (_Language.SetLocal(value))
-                NotifyPropertyChanged(LanguageArgs);
-        }
-    }
-
-    private StyleProperty<ScriptLanguage> _Language = new(ScriptLanguage.Lua);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs LanguageArgs = new(nameof(Language));
-    /// <summary>
-    /// Gets or sets a custom highlighter; null uses the built-in Language selection.
-    /// </summary>
-    /// <remarks>Assign an instance directly. No language registration or reflection is required.</remarks>
-    public ISyntaxHighlighter? Highlighter
-    {
-        get => _highlighter;
-        set
-        {
-            if (ReferenceEquals(_highlighter, value))
-                return;
-            _highlighter = value;
-            NotifyPropertyChanged(HighlighterArgs);
-        }
     }
 
     /// <summary>
@@ -66,11 +85,6 @@ public class ScriptTextBox : TextBox
         _highlightingDirty = true;
         InvalidateLayout();
     }
-
-    /// <summary>
-    /// Gets the read-only token snapshot prepared by the latest update/layout.
-    /// </summary>
-    public IReadOnlyList<ScriptToken> Tokens => _view;
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
@@ -211,66 +225,6 @@ public class ScriptTextBox : TextBox
         }
     }
 
-    private StyleProperty<Color> _KeywordColor = new(new Color(107, 177, 255));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs KeywordColorArgs = new(nameof(KeywordColor));
-    /// <summary>
-    /// Gets the effective KeywordColor value or assigns a local override.
-    /// </summary>
-    public Color KeywordColor
-    {
-        get => _KeywordColor.Value;
-        set
-        {
-            if (_KeywordColor.SetLocal(value))
-                NotifyPropertyChanged(KeywordColorArgs);
-        }
-    }
-
-    private StyleProperty<Color> _StringColor = new(new Color(215, 164, 112));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs StringColorArgs = new(nameof(StringColor));
-    /// <summary>
-    /// Gets the effective StringColor value or assigns a local override.
-    /// </summary>
-    public Color StringColor
-    {
-        get => _StringColor.Value;
-        set
-        {
-            if (_StringColor.SetLocal(value))
-                NotifyPropertyChanged(StringColorArgs);
-        }
-    }
-
-    private StyleProperty<Color> _CommentColor = new(new Color(115, 162, 104));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommentColorArgs = new(nameof(CommentColor));
-    /// <summary>
-    /// Gets the effective CommentColor value or assigns a local override.
-    /// </summary>
-    public Color CommentColor
-    {
-        get => _CommentColor.Value;
-        set
-        {
-            if (_CommentColor.SetLocal(value))
-                NotifyPropertyChanged(CommentColorArgs);
-        }
-    }
-
-    private StyleProperty<Color> _NumberColor = new(new Color(181, 206, 168));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberColorArgs = new(nameof(NumberColor));
-    /// <summary>
-    /// Gets the effective NumberColor value or assigns a local override.
-    /// </summary>
-    public Color NumberColor
-    {
-        get => _NumberColor.Value;
-        set
-        {
-            if (_NumberColor.SetLocal(value))
-                NotifyPropertyChanged(NumberColorArgs);
-        }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -278,59 +232,61 @@ public class ScriptTextBox : TextBox
         foreach (var entry in style.Values)
             switch (entry.Key)
             {
-                case "Language":
+                case nameof(Language):
                     if (_Language.Apply(Converters.Convert<ScriptLanguage>("ScriptLanguage", entry.Value)))
                         NotifyPropertyChanged(LanguageArgs);
                     break;
-                case "KeywordColor":
+                case nameof(KeywordColor):
                     if (_KeywordColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(KeywordColorArgs);
                     break;
-                case "StringColor":
+                case nameof(StringColor):
                     if (_StringColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(StringColorArgs);
                     break;
-                case "CommentColor":
+                case nameof(CommentColor):
                     if (_CommentColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(CommentColorArgs);
                     break;
-                case "NumberColor":
+                case nameof(NumberColor):
                     if (_NumberColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(NumberColorArgs);
                     break;
             }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        "Language" => _Language.HasLocalValue,
-        "KeywordColor" => _KeywordColor.HasLocalValue,
-        "StringColor" => _StringColor.HasLocalValue,
-        "CommentColor" => _CommentColor.HasLocalValue,
-        "NumberColor" => _NumberColor.HasLocalValue,
+        nameof(Language) => _Language.HasLocalValue,
+        nameof(KeywordColor) => _KeywordColor.HasLocalValue,
+        nameof(StringColor) => _StringColor.HasLocalValue,
+        nameof(CommentColor) => _CommentColor.HasLocalValue,
+        nameof(NumberColor) => _NumberColor.HasLocalValue,
         _ => base.IsStyleLocal(property)};
+
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "Language":
+            case nameof(Language):
                 if (_Language.ClearLocal())
                     NotifyPropertyChanged(LanguageArgs);
                 break;
-            case "KeywordColor":
+            case nameof(KeywordColor):
                 if (_KeywordColor.ClearLocal())
                     NotifyPropertyChanged(KeywordColorArgs);
                 break;
-            case "StringColor":
+            case nameof(StringColor):
                 if (_StringColor.ClearLocal())
                     NotifyPropertyChanged(StringColorArgs);
                 break;
-            case "CommentColor":
+            case nameof(CommentColor):
                 if (_CommentColor.ClearLocal())
                     NotifyPropertyChanged(CommentColorArgs);
                 break;
-            case "NumberColor":
+            case nameof(NumberColor):
                 if (_NumberColor.ClearLocal())
                     NotifyPropertyChanged(NumberColorArgs);
                 break;

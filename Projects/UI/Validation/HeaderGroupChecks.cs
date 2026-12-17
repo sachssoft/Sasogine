@@ -129,8 +129,12 @@ internal static class HeaderGroupChecks
             Frame();
         long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
         check(bytes == 0, "Unchanged header groups preserve allocation-free cached layout");
-        check(workspace.Registry.Create("HeaderContentControl") is HeaderContentControl, "The shared base is registered explicitly");
-        var queued = new HeaderContentControl
+        var headerMetadata = workspace.Registry.Metadata.Find(typeof(HeaderContentControl));
+        check(headerMetadata is not null && headerMetadata.Factory is null, "The abstract shared header base supplies metadata without a factory");
+        check(workspace.Registry.Metadata.GetProperties(typeof(GroupBox)).Any(property => property.Name == nameof(GroupBox.HeaderHeight)) &&
+            !workspace.Registry.Metadata.GetProperties(typeof(TabItem)).Any(property => property.Name == nameof(GroupBox.HeaderHeight)),
+            "Header sizing belongs to layout hosts, not individual tab pages");
+        var queued = new GroupBox
         {
             HeaderContent = new Image(),
             Content = "Body"

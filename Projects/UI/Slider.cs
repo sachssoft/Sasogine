@@ -5,34 +5,32 @@ using Sachssoft.Engine.Input;
 using System;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// A draggable horizontal or vertical scalar slider.
 /// </summary>
-public sealed class Slider : RangeControl
+public sealed partial class Slider : OrientedRangeControl
 {
+    /// <summary>Identifies changes to ThumbSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeChangedArgs = new(nameof(ThumbSize));
+
+    /// <summary>Identifies changes to TrackThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TrackThicknessChangedArgs = new(nameof(TrackThickness));
+
+    /// <summary>Stores the styled or locally assigned thumb size.</summary>
+    private StyleProperty<Size2> _styleThumbSize = new(new Size2(24));
+
+    /// <summary>Stores the styled or locally assigned track thickness.</summary>
+    private StyleProperty<float> _styleTrackThickness = new(8f);
+
+    /// <summary>Indicates whether a pointer is currently dragging the thumb.</summary>
     private bool _dragging;
+
     /// <summary>
     /// Initializes a new slider instance.
     /// </summary>
     public Slider() : base()
     {
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Slider";
-    private float ThumbExtent => Orientation == Orientation.Horizontal ? ConfigThumbSize.Width : ConfigThumbSize.Height;
-
-    /// <summary>
-    /// Gets thumb bounds.
-    /// </summary>
-    public Bounds2 ThumbBounds
-    {
-        get
-        {
-            Size2 size = ConfigThumbSize;
-            Bounds2 b = ContentBounds;
-            return Orientation == Orientation.Horizontal ? new Bounds2(b.X + MathF.Max(0, b.Width - size.Width) * Fraction, b.Y + (b.Height - size.Height) / 2, size.Width, size.Height) : new Bounds2(b.X + (b.Width - size.Width) / 2, b.Y + MathF.Max(0, b.Height - size.Height) * (1 - Fraction), size.Width, size.Height);
-        }
     }
 
     /// <inheritdoc/>
@@ -56,6 +54,8 @@ public sealed class Slider : RangeControl
         return Orientation == Orientation.Horizontal ? new Size2(120, MathF.Max(size.Height, 24)) : new Size2(MathF.Max(size.Width, 24), 120);
     }
 
+    /// <summary>Updates the slider value from the pointer position, taking thumb size and orientation into account.</summary>
+    /// <param name="point">The pointer position in workspace coordinates.</param>
     private void Position(Vector2 point)
     {
         Bounds2 b = ContentBounds;
@@ -95,6 +95,7 @@ public sealed class Slider : RangeControl
 
     /// <inheritdoc/>
     protected override void OnInteractionCancelled() => _dragging = false;
+
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
@@ -112,49 +113,23 @@ public sealed class Slider : RangeControl
             context.FillRectangle(thumb, Color.LightGray);
     }
 
+    /// <summary>Draws the selected slider skin part, or fills its bounds with the fallback color.</summary>
+    /// <param name="context">The current drawing context.</param>
+    /// <param name="variant">The style identifier for the selected orientation.</param>
+    /// <param name="part">The skin part identifier.</param>
+    /// <param name="bounds">The control-local drawing bounds.</param>
+    /// <param name="state">The requested skin state.</param>
+    /// <param name="fallback">The fill color used when the skin part is unavailable.</param>
     private void DrawVariant(ControlDrawContext context, string variant, string part, Bounds2 bounds, string state, Color fallback)
     {
         if (!context.DrawSkinStylePart(variant, part, bounds, state))
             context.FillRectangle(bounds, fallback);
     }
 
-    private StyleProperty<float> _styleTrackThickness = new(8f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TrackThicknessChangedArgs = new(nameof(TrackThickness));
-    internal float ConfigTrackThickness
-    {
-        get => _styleTrackThickness.Value;
-        set
-        {
-            if (_styleTrackThickness.SetLocal(value))
-                NotifyPropertyChanged(TrackThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets TrackThickness; a local assignment overrides the style.
-    /// </summary>
-    public float TrackThickness { get => ConfigTrackThickness; set => ConfigTrackThickness = value; }
-
-    private StyleProperty<Size2> _styleThumbSize = new(new Size2(24));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeChangedArgs = new(nameof(ThumbSize));
-    internal Size2 ConfigThumbSize
-    {
-        get => _styleThumbSize.Value;
-        set
-        {
-            if (_styleThumbSize.SetLocal(value))
-                NotifyPropertyChanged(ThumbSizeChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ThumbSize; a local assignment overrides the style.
-    /// </summary>
-    public Size2 ThumbSize { get => ConfigThumbSize; set => ConfigThumbSize = value; }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -162,11 +137,11 @@ public sealed class Slider : RangeControl
         {
             switch (entry.Key)
             {
-                case "TrackThickness":
+                case nameof(TrackThickness):
                     if (_styleTrackThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(TrackThicknessChangedArgs);
                     break;
-                case "ThumbSize":
+                case nameof(ThumbSize):
                     if (_styleThumbSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
                         NotifyPropertyChanged(ThumbSizeChangedArgs);
                     break;
@@ -174,13 +149,14 @@ public sealed class Slider : RangeControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "TrackThickness":
+            case nameof(TrackThickness):
                 return _styleTrackThickness.HasLocalValue;
-            case "ThumbSize":
+            case nameof(ThumbSize):
                 return _styleThumbSize.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -190,15 +166,16 @@ public sealed class Slider : RangeControl
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The name of the style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "TrackThickness":
+            case nameof(TrackThickness):
                 if (_styleTrackThickness.ClearLocal())
                     NotifyPropertyChanged(TrackThicknessChangedArgs);
                 return;
-            case "ThumbSize":
+            case nameof(ThumbSize):
                 if (_styleThumbSize.ClearLocal())
                     NotifyPropertyChanged(ThumbSizeChangedArgs);
                 return;

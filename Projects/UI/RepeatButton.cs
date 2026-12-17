@@ -25,26 +25,46 @@ namespace Sachssoft.Engine.Controls;
 /// behavior, raising the Clicked event before executing the command.
 /// </para>
 /// </remarks>
-public class RepeatButton : ButtonBase
+public partial class RepeatButton : ButtonBase
 {
+    /// <summary>Identifies changes to RepeatDelay.</summary>
+    private static readonly PropertyChangedEventArgs RepeatDelayChangedArgs = new(nameof(RepeatDelay));
+
+    /// <summary>Identifies changes to RepeatInterval.</summary>
+    private static readonly PropertyChangedEventArgs RepeatIntervalChangedArgs = new(nameof(RepeatInterval));
+
+    /// <summary>Tracks the configured delay for beginning repeated activation.</summary>
     private ChangeTracker<float> _delay;
+
+    /// <summary>Tracks the configured interval between repeat activations.</summary>
     private ChangeTracker<float> _interval;
 
-    private bool _held;
-    private bool _keyboard;
-    private bool _inside;
-
-    private Keys _key;
+    /// <summary>Stores the pointer that started the active repeat sequence.</summary>
     private ControlPointer _pointer;
 
-    private double _elapsed;
-    private double _next;
+    /// <summary>Stores the keyboard key that started the active repeat sequence.</summary>
+    private Keys _key;
 
+    /// <summary>Stores the styled or locally assigned delay before repeating.</summary>
     private StyleProperty<float> _styleRepeatDelay = new(0.4f);
+
+    /// <summary>Stores the styled or locally assigned interval between repeated activations.</summary>
     private StyleProperty<float> _styleRepeatInterval = new(0.075f);
 
-    private static readonly PropertyChangedEventArgs RepeatDelayChangedArgs = new(nameof(RepeatDelay));
-    private static readonly PropertyChangedEventArgs RepeatIntervalChangedArgs = new(nameof(RepeatInterval));
+    /// <summary>Indicates that a repeat activation input is currently held.</summary>
+    private bool _held;
+
+    /// <summary>Indicates whether the captured pointer remains over the button.</summary>
+    private bool _inside;
+
+    /// <summary>Indicates that the active repeat sequence was started by a keyboard key.</summary>
+    private bool _keyboard;
+
+    /// <summary>Accumulates the elapsed time in the active repeat sequence.</summary>
+    private double _elapsed;
+
+    /// <summary>Stores the time at which the next repeat activation is due.</summary>
+    private double _next;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RepeatButton"/> class.
@@ -52,38 +72,6 @@ public class RepeatButton : ButtonBase
     public RepeatButton()
     {
     }
-
-    /// <summary>
-    /// Gets or sets the initial delay, in seconds, before repeated activation begins.
-    /// </summary>
-    /// <remarks>
-    /// The default value is 0.4 seconds.
-    /// The value must be finite and greater than or equal to zero.
-    /// </remarks>
-    public float RepeatDelay
-    {
-        get => ConfigRepeatDelay;
-        set => ConfigRepeatDelay = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the interval, in seconds, between repeated activations.
-    /// </summary>
-    /// <remarks>
-    /// The default value is 0.075 seconds.
-    /// The value must be finite and at least 0.01 seconds.
-    /// </remarks>
-    public float RepeatInterval
-    {
-        get => ConfigRepeatInterval;
-        set => ConfigRepeatInterval = value;
-    }
-
-    /// <inheritdoc/>
-    public override bool IsHeld => _held && (_keyboard || _inside);
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "RepeatButton";
 
     /// <inheritdoc/>
     internal override void Prepare()
@@ -210,26 +198,6 @@ public class RepeatButton : ButtonBase
         base.OnInteractionCancelled();
     }
 
-    internal float ConfigRepeatDelay
-    {
-        get => _styleRepeatDelay.Value;
-        set
-        {
-            if (_styleRepeatDelay.SetLocal(value))
-                NotifyPropertyChanged(RepeatDelayChangedArgs);
-        }
-    }
-
-    internal float ConfigRepeatInterval
-    {
-        get => _styleRepeatInterval.Value;
-        set
-        {
-            if (_styleRepeatInterval.SetLocal(value))
-                NotifyPropertyChanged(RepeatIntervalChangedArgs);
-        }
-    }
-
     /// <summary>
     /// Applies the control's explicit style values without replacing
     /// locally assigned property values.
@@ -243,12 +211,12 @@ public class RepeatButton : ButtonBase
         {
             switch (entry.Key)
             {
-                case "RepeatDelay":
+                case nameof(RepeatDelay):
                     if (_styleRepeatDelay.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(RepeatDelayChangedArgs);
                     break;
 
-                case "RepeatInterval":
+                case nameof(RepeatInterval):
                     if (_styleRepeatInterval.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(RepeatIntervalChangedArgs);
                     break;
@@ -261,8 +229,8 @@ public class RepeatButton : ButtonBase
     {
         return property switch
         {
-            "RepeatDelay" => _styleRepeatDelay.HasLocalValue,
-            "RepeatInterval" => _styleRepeatInterval.HasLocalValue,
+            nameof(RepeatDelay) => _styleRepeatDelay.HasLocalValue,
+            nameof(RepeatInterval) => _styleRepeatInterval.HasLocalValue,
             _ => base.IsStyleLocal(property)
         };
     }
@@ -275,12 +243,12 @@ public class RepeatButton : ButtonBase
     {
         switch (property)
         {
-            case "RepeatDelay":
+            case nameof(RepeatDelay):
                 if (_styleRepeatDelay.ClearLocal())
                     NotifyPropertyChanged(RepeatDelayChangedArgs);
                 return;
 
-            case "RepeatInterval":
+            case nameof(RepeatInterval):
                 if (_styleRepeatInterval.ClearLocal())
                     NotifyPropertyChanged(RepeatIntervalChangedArgs);
                 return;

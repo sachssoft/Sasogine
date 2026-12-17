@@ -6,14 +6,37 @@ using System.ComponentModel;
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>Displays progress without accepting user input.</summary>
-public sealed class ProgressBar : RangeControl
+public sealed partial class ProgressBar : OrientedRangeControl
 {
+    /// <summary>Identifies changes to AnimationSpeed.</summary>
+    private static readonly PropertyChangedEventArgs AnimationSpeedArgs = new(nameof(AnimationSpeed));
+
+    /// <summary>Identifies changes to FillPadding.</summary>
+    private static readonly PropertyChangedEventArgs FillPaddingArgs = new(nameof(FillPadding));
+
+    /// <summary>Identifies changes to Mode.</summary>
+    private static readonly PropertyChangedEventArgs ModeArgs = new(nameof(Mode));
+
+    /// <summary>Identifies changes to ShowPercentage.</summary>
+    private static readonly PropertyChangedEventArgs ShowPercentageArgs = new(nameof(ShowPercentage));
+
+    /// <summary>Stores the styled or locally assigned fill padding.</summary>
+    private StyleProperty<Insets2> _styleFillPadding = new(Insets2.Zero);
+
+    /// <summary>Stores the styled or locally assigned mode.</summary>
+    private StyleProperty<ProgressBarMode> _styleMode = new(ProgressBarMode.Determinate);
+
+    /// <summary>Stores the styled or locally assigned show percentage.</summary>
+    private StyleProperty<bool> _styleShowPercentage = new(false);
+
+    /// <summary>Stores the styled or locally assigned animation speed.</summary>
+    private StyleProperty<float> _styleAnimationSpeed = new(1f);
+
+    /// <summary>Stores the normalized animation phase of indeterminate progress.</summary>
     private double _phase;
+
     /// <summary>Creates a passive progress indicator.</summary>
     public ProgressBar() { }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ProgressBar";
 
     /// <inheritdoc/>
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args) { }
@@ -67,43 +90,6 @@ public sealed class ProgressBar : RangeControl
         }
     }
 
-    private StyleProperty<Insets2> _styleFillPadding = new(Insets2.Zero);
-    private static readonly PropertyChangedEventArgs FillPaddingArgs = new(nameof(FillPadding));
-    /// <summary>Gets or sets the insets between the track and the progress fill.</summary>
-    [StyleProperty(Category = "Layout")]
-    public Insets2 FillPadding
-    {
-        get => _styleFillPadding.Value;
-        set { if (_styleFillPadding.SetLocal(value)) NotifyPropertyChanged(FillPaddingArgs); }
-    }
-
-    private StyleProperty<ProgressBarMode> _styleMode = new(ProgressBarMode.Determinate);
-    private static readonly PropertyChangedEventArgs ModeArgs = new(nameof(Mode));
-    /// <summary>Gets or sets the display mode.</summary>
-    public ProgressBarMode Mode
-    {
-        get => _styleMode.Value;
-        set { if (_styleMode.SetLocal(value)) NotifyPropertyChanged(ModeArgs); }
-    }
-
-    private StyleProperty<bool> _styleShowPercentage = new(false);
-    private static readonly PropertyChangedEventArgs ShowPercentageArgs = new(nameof(ShowPercentage));
-    /// <summary>Gets or sets the visibility of the percentage label.</summary>
-    public bool ShowPercentage
-    {
-        get => _styleShowPercentage.Value;
-        set { if (_styleShowPercentage.SetLocal(value)) NotifyPropertyChanged(ShowPercentageArgs); }
-    }
-
-    private StyleProperty<float> _styleAnimationSpeed = new(1f);
-    private static readonly PropertyChangedEventArgs AnimationSpeedArgs = new(nameof(AnimationSpeed));
-    /// <summary>Gets or sets the animation cycles per second.</summary>
-    public float AnimationSpeed
-    {
-        get => _styleAnimationSpeed.Value;
-        set { if (_styleAnimationSpeed.SetLocal(value)) NotifyPropertyChanged(AnimationSpeedArgs); }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -111,27 +97,28 @@ public sealed class ProgressBar : RangeControl
         foreach (var entry in style.Values)
             switch (entry.Key)
             {
-                case "FillPadding":
+                case nameof(FillPadding):
                     if (_styleFillPadding.Apply(Converters.Convert<Insets2>("Insets2", entry.Value))) NotifyPropertyChanged(FillPaddingArgs);
                     break;
-                case "Mode":
+                case nameof(Mode):
                     if (_styleMode.Apply(Converters.Convert<ProgressBarMode>("ProgressBarMode", entry.Value))) NotifyPropertyChanged(ModeArgs);
                     break;
-                case "ShowPercentage":
+                case nameof(ShowPercentage):
                     if (_styleShowPercentage.Apply(Converters.Convert<bool>("Boolean", entry.Value))) NotifyPropertyChanged(ShowPercentageArgs);
                     break;
-                case "AnimationSpeed":
+                case nameof(AnimationSpeed):
                     if (_styleAnimationSpeed.Apply(Converters.Convert<float>("Single", entry.Value))) NotifyPropertyChanged(AnimationSpeedArgs);
                     break;
             }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        "FillPadding" => _styleFillPadding.HasLocalValue,
-        "Mode" => _styleMode.HasLocalValue,
-        "ShowPercentage" => _styleShowPercentage.HasLocalValue,
-        "AnimationSpeed" => _styleAnimationSpeed.HasLocalValue,
+        nameof(FillPadding) => _styleFillPadding.HasLocalValue,
+        nameof(Mode) => _styleMode.HasLocalValue,
+        nameof(ShowPercentage) => _styleShowPercentage.HasLocalValue,
+        nameof(AnimationSpeed) => _styleAnimationSpeed.HasLocalValue,
         _ => base.IsStyleLocal(property)
     };
 
@@ -140,16 +127,16 @@ public sealed class ProgressBar : RangeControl
     {
         switch (property)
         {
-            case "FillPadding":
+            case nameof(FillPadding):
                 if (_styleFillPadding.ClearLocal()) NotifyPropertyChanged(FillPaddingArgs);
                 return;
-            case "Mode":
+            case nameof(Mode):
                 if (_styleMode.ClearLocal()) NotifyPropertyChanged(ModeArgs);
                 return;
-            case "ShowPercentage":
+            case nameof(ShowPercentage):
                 if (_styleShowPercentage.ClearLocal()) NotifyPropertyChanged(ShowPercentageArgs);
                 return;
-            case "AnimationSpeed":
+            case nameof(AnimationSpeed):
                 if (_styleAnimationSpeed.ClearLocal()) NotifyPropertyChanged(AnimationSpeedArgs);
                 return;
             default: base.ResetStyleProperty(property); return;

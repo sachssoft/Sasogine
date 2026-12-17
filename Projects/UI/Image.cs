@@ -7,10 +7,11 @@ using Sachssoft.Engine.Resources;
 using System;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// A texture or atlas image suitable for arbitrary control content.
 /// </summary>
-public class Image : Control
+public partial class Image : Control
 {
     /// <summary>Reuses the notification arguments for changes to the alpha representation.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs AlphaModeChangedArgs = new(nameof(AlphaMode));
@@ -50,46 +51,12 @@ public class Image : Control
 
     /// <summary>References the caller-owned image texture.</summary>
     private Texture2D? _storedSource;
+
     /// <summary>
     /// Creates an image.
     /// </summary>
     public Image() : base()
     {
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Image";
-    /// <summary>
-    /// Gets or sets a borrowed texture.
-    /// </summary>
-    public Texture2D? Source { get => ConfigSource; set => ConfigSource = value; }
-    /// <summary>
-    /// Gets or sets a named region resolved by the UI texture region registry.
-    /// </summary>
-    public string Region { get => ConfigRegion; set => ConfigRegion = value; }
-    /// <summary>
-    /// Gets or sets image scaling for raw textures and legacy atlas image definitions.
-    /// </summary>
-    public StretchMode Stretch { get => ConfigStretch; set => ConfigStretch = value; }
-    /// <summary>
-    /// Gets or sets premultiplied tint.
-    /// </summary>
-    public Color Tint { get => ConfigTint; set => ConfigTint = value; }
-
-    /// <summary>
-    /// Gets or sets the source texture's alpha representation. The default is premultiplied.
-    /// </summary>
-    /// <remarks>The source remains caller-owned and is never converted or copied.</remarks>
-    public TextureAlphaMode AlphaMode
-    {
-        get => _styleAlphaMode.Value;
-        set
-        {
-            ControlAlpha.Validate(value);
-
-            if (_styleAlphaMode.SetLocal(value))
-                NotifyPropertyChanged(AlphaModeChangedArgs);
-        }
     }
 
     /// <summary>Resolves the explicitly assigned raw texture and its validated crop.</summary>
@@ -248,59 +215,10 @@ public class Image : Control
     private static Size2 GetPartSize(TextureRegion? part)
         => part is null ? new Size2(0, 0) : new Size2(part.SourceBounds.Width, part.SourceBounds.Height);
 
-    internal string ConfigRegion
-    {
-        get => _styleRegion.Value;
-        set
-        {
-            if (_styleRegion.SetLocal(value))
-                NotifyPropertyChanged(RegionChangedArgs);
-        }
-    }
-
-    internal StretchMode ConfigStretch
-    {
-        get => _styleStretch.Value;
-        set
-        {
-            if (_styleStretch.SetLocal(value))
-                NotifyPropertyChanged(StretchChangedArgs);
-        }
-    }
-
-    internal Color ConfigTint
-    {
-        get => _styleTint.Value;
-        set
-        {
-            if (_styleTint.SetLocal(value))
-                NotifyPropertyChanged(TintChangedArgs);
-        }
-    }
-
-    internal  Texture2D? ConfigSource
-    {
-        get => _storedSource;
-        set => SetNotify(ref _storedSource, value, SourceStorageArgs);
-    }
-
-    internal  Rectangle? ConfigSourceRectangle
-    {
-        get => _storedSourceRectangle;
-        set => SetNotify(ref _storedSourceRectangle, value, SourceRectangleStorageArgs);
-    }
-    /// <summary>
-    /// Gets or sets the value for SourceRectangle.
-    /// </summary>
-    public  Rectangle? SourceRectangle
-    {
-        get => ConfigSourceRectangle;
-        set => ConfigSourceRectangle = value;
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -312,15 +230,15 @@ public class Image : Control
                     if (_styleAlphaMode.Apply(Converters.Convert<TextureAlphaMode>(nameof(TextureAlphaMode), entry.Value)))
                         NotifyPropertyChanged(AlphaModeChangedArgs);
                     break;
-                case "Region":
+                case nameof(Region):
                     if (_styleRegion.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(RegionChangedArgs);
                     break;
-                case "Stretch":
+                case nameof(Stretch):
                     if (_styleStretch.Apply(Converters.Convert<StretchMode>("StretchMode", entry.Value)))
                         NotifyPropertyChanged(StretchChangedArgs);
                     break;
-                case "Tint":
+                case nameof(Tint):
                     if (_styleTint.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(TintChangedArgs);
                     break;
@@ -328,17 +246,18 @@ public class Image : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
             case nameof(AlphaMode):
                 return _styleAlphaMode.HasLocalValue;
-            case "Region":
+            case nameof(Region):
                 return _styleRegion.HasLocalValue;
-            case "Stretch":
+            case nameof(Stretch):
                 return _styleStretch.HasLocalValue;
-            case "Tint":
+            case nameof(Tint):
                 return _styleTint.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -348,6 +267,7 @@ public class Image : Control
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The name of the style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
@@ -356,15 +276,15 @@ public class Image : Control
                 if (_styleAlphaMode.ClearLocal())
                     NotifyPropertyChanged(AlphaModeChangedArgs);
                 return;
-            case "Region":
+            case nameof(Region):
                 if (_styleRegion.ClearLocal())
                     NotifyPropertyChanged(RegionChangedArgs);
                 return;
-            case "Stretch":
+            case nameof(Stretch):
                 if (_styleStretch.ClearLocal())
                     NotifyPropertyChanged(StretchChangedArgs);
                 return;
-            case "Tint":
+            case nameof(Tint):
                 if (_styleTint.ClearLocal())
                     NotifyPropertyChanged(TintChangedArgs);
                 return;

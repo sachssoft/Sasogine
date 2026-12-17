@@ -2,7 +2,7 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Noninteractive hover content drawn above the root without stealing focus or capture.
 /// </summary>
-public class ToolTip : ContentControl
+public partial class ToolTip : ContentControl
 {
     /// <summary>
     /// Creates a tooltip host.
@@ -12,8 +12,6 @@ public class ToolTip : ContentControl
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "ToolTip";
-
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

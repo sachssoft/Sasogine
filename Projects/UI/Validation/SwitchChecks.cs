@@ -12,61 +12,71 @@ internal static class SwitchChecks
 {
     internal static void Run(Action<bool, string> check, ControlLayoutContext layout)
     {
-        var control = new Switch();
+        var control = new ToggleSwitch();
         using var workspace = new Workspace(control);
         var idle = new ControlInputFrame(new Size2(200, 80), TimeSpan.Zero);
         void Frame(params ControlInputEvent[] events) => workspace.Update(new ControlInputFrame(idle.Size, TimeSpan.Zero, events), layout);
         workspace.Update(idle, layout);
-        check(control.DesiredSize.Width >= 52 && control.DesiredSize.Height >= 44, "Switch reserves a mobile touch target");
-        check(!control.IsChecked && control.ThumbBounds.X < control.TrackBounds.X + control.TrackBounds.Width / 2, "Unchecked thumb is on the left");
+        check(control.DesiredSize.Width >= 52 && control.DesiredSize.Height >= 44, "ToggleSwitch reserves a mobile touch target");
+        check(control.IsChecked == false && control.ThumbBounds.X < control.TrackBounds.X + control.TrackBounds.Width / 2, "Unchecked thumb is on the left");
         int clicks = 0, changes = 0, executions = 0;
         object parameter = new();
         control.CommandParameter = parameter;
         control.Command = new Command(value =>
         {
-            check(ReferenceEquals(value, parameter), "Switch forwards its command parameter");
+            check(ReferenceEquals(value, parameter), "ToggleSwitch forwards its command parameter");
             executions++;
         });
         control.Clicked += (_, _) => clicks++;
         control.CheckedChanged += (_, _) => changes++;
         Frame(new ControlInputEvent(ControlInputEventType.PointerDown, new Vector2(20, 20), PointerId: 5, PointerKind: ControlPointerKind.Touch));
-        check(!control.IsChecked && control.IsHeld, "Touch press does not activate before release");
+        check(control.IsChecked == false && control.IsHeld, "Touch press does not activate before release");
         Frame(new ControlInputEvent(ControlInputEventType.PointerUp, new Vector2(20, 20), PointerId: 5, PointerKind: ControlPointerKind.Touch));
-        check(control.IsChecked && control.IsPressed && clicks == 1 && changes == 1 && executions == 1, "Touch release toggles and executes exactly once");
+        check(control.IsChecked == true && control.IsPressed && clicks == 1 && changes == 1 && executions == 1, "Touch release toggles and executes exactly once");
         check(control.ThumbBounds.X + control.ThumbBounds.Width / 2 > control.TrackBounds.X + control.TrackBounds.Width / 2, "Checked thumb is on the right");
         workspace.Update(idle, layout);
         check(!control.IsPressed, "Activation polling resets on the next frame");
         Frame(new ControlInputEvent(ControlInputEventType.KeyDown, Key: Keys.Space), new ControlInputEvent(ControlInputEventType.KeyUp, Key: Keys.Space));
-        check(!control.IsChecked && clicks == 2 && executions == 2, "Keyboard activation toggles the switch");
+        check(control.IsChecked == false && clicks == 2 && executions == 2, "Keyboard activation toggles the switch");
         Frame(new ControlInputEvent(ControlInputEventType.PointerDown, new Vector2(20, 20), PointerId: 6, PointerKind: ControlPointerKind.Touch), new ControlInputEvent(ControlInputEventType.PointerCancel, new Vector2(20, 20), PointerId: 6, PointerKind: ControlPointerKind.Touch));
-        check(!control.IsChecked && !control.IsHeld && clicks == 2, "Cancelled touch does not toggle");
+        check(control.IsChecked == false && !control.IsHeld && clicks == 2, "Cancelled touch does not toggle");
         control.IsEnabled = false;
         control.PerformClick();
-        check(!control.IsChecked && executions == 2, "Disabled switch rejects activation");
+        check(control.IsChecked == false && executions == 2, "Disabled switch rejects activation");
         control.IsEnabled = true;
         control.PerformClick();
-        check(control.IsChecked && executions == 3, "Programmatic activation shares command behavior");
+        check(control.IsChecked == true && executions == 3, "Programmatic activation shares command behavior");
+        control.IsChecked = null;
+        check(control.ThumbBounds == Bounds2.Zero, "An indeterminate switch has no thumb bounds");
+        control.PerformClick();
+        check(control.IsChecked == true, "Binary activation from the indeterminate state selects true");
+        control.IsThreeState = true;
+        control.PerformClick();
+        check(control.IsChecked is null && control.ThumbBounds == Bounds2.Zero, "Three-state activation enters the indeterminate state");
+        control.PerformClick();
+        check(control.IsChecked == false, "Three-state activation returns from indeterminate to unchecked");
+        control.IsThreeState = false;
         var style = new Style
         {
-            BasedOn = "Switch",
+            BasedOn = "ToggleSwitch",
             ["TrackSize"] = "64,32",
             ["ThumbSize"] = "28",
             ["TextSpacing"] = "14"
         };
-        workspace.Registry.Styles.Register("Test.Switch", style);
-        control.StyleId = "Test.Switch";
+        workspace.Registry.Styles.Register("Test.ToggleSwitch", style);
+        control.StyleId = "Test.ToggleSwitch";
         workspace.Update(idle, layout);
-        check(control.TrackSize.Width == 64 && control.ThumbSize == 28 && control.TextSpacing == 14, "Switch-specific properties come from styles");
+        check(control.TrackSize.Width == 64 && control.ThumbSize == 28 && control.TextSpacing == 14, "ToggleSwitch-specific properties come from styles");
         control.TextSpacing = 3;
         style["TextSpacing"] = "18";
         workspace.Update(idle, layout);
         check(control.TextSpacing == 3, "Local switch values override live styles");
-        control.ResetStyleProperty(nameof(Switch.TextSpacing));
+        control.ResetStyleProperty(nameof(ToggleSwitch.TextSpacing));
         check(control.TextSpacing == 18, "Reset restores the effective switch style");
         control.Content = "Wi-Fi";
         workspace.Update(idle, layout);
         check(control.ContentPresenter is TextBlock label && label.Bounds.X >= control.TrackBounds.Right + 18, "Optional content is arranged beside the track");
-        check(workspace.Registry.Create("Switch") is Switch, "Switch is registered without reflection");
+        check(workspace.Registry.Create("ToggleSwitch") is ToggleSwitch, "ToggleSwitch is registered without reflection");
         for (int i = 0; i < 100; i++)
             workspace.Update(idle, layout);
         long before = GC.GetAllocatedBytesForCurrentThread();

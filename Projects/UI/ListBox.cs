@@ -13,102 +13,205 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A clipped, keyboard-accessible selectable list with an independent scrollbar.
 /// </summary>
-public class ListBox : ContainerControl
+public partial class ListBox : ContainerControl
 {
-    private ItemsProjection<SelectorItem>? _dataItems;
-    private Func<object?, string>? _itemTextSelector;
-    private object? _pendingSelectedValue;
-    private bool _hasPendingSelectedValue;
-    private SelectorItem? _notifiedSelectedItem;
-    private IRecyclingItemTemplate? _itemTemplate;
-    private ITemplate<ItemsControl, ContainerControl>? _itemsPanel;
+    /// <summary>Caches changes to the touch-scroll policy.</summary>
+    private static readonly PropertyChangedEventArgs IsSwipeEnabledArgs = new(nameof(IsSwipeEnabled));
 
-    private ItemsProjection<SelectorItem> DataItems => _dataItems ??= new ItemsProjection<SelectorItem>(InvalidateMeasure);
+    /// <summary>Caches changes to the active touch-scroll state.</summary>
+    private static readonly PropertyChangedEventArgs IsSwipingArgs = new(nameof(IsSwiping));
 
-    /// <summary>Gets or sets the observable source of selectable entries.</summary>
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => _dataItems?.Source;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataItems?.Source, value))
-                return;
-            DataItems.SetSource(value, Items.Count != 0);
-            if (Workspace is not null)
-                DataItems.Attach();
-            OnItemPresentationChanged();
-            NotifyPropertyChanged(ItemsSourceArgs);
-        }
-    }
+    /// <summary>Caches notifications for changes to item height.</summary>
+    private static readonly PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
 
+    /// <summary>Caches notifications raised by mutations of the item collection.</summary>
+    private static readonly PropertyChangedEventArgs ItemsCollectionArgs = new(nameof(Items));
+
+    /// <summary>Caches notifications for changes to multiple selection.</summary>
+    private static readonly PropertyChangedEventArgs MultiSelectChangedArgs = new(nameof(MultiSelect));
+
+    /// <summary>Caches notifications for changes to scrollbar width.</summary>
+    private static readonly PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
+
+    /// <summary>Caches notifications for changes to the primary selection.</summary>
+    private static readonly PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
+
+    /// <summary>Caches changes to the movement threshold.</summary>
+    private static readonly PropertyChangedEventArgs SwipeThresholdArgs = new(nameof(SwipeThreshold));
+
+    /// <summary>Identifies changes to ItemsSource.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ItemsSourceArgs = new(nameof(ItemsSource));
+
+    /// <summary>Identifies changes to SelectedValue.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedValueArgs = new(nameof(SelectedValue));
 
-    /// <summary>Gets or sets the optional caption selector for data items.</summary>
-    public Func<object?, string>? ItemTextSelector
-    {
-        get => _itemTextSelector;
-        set
-        {
-            if (ReferenceEquals(_itemTextSelector, value))
-                return;
-            _itemTextSelector = value;
-            DataItems.Refresh(recreate: true);
-            OnItemPresentationChanged();
-        }
-    }
+    /// <summary>Identifies changes to the internal template host.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TemplateHostArgs = new("TemplateHost");
 
-    /// <summary>Gets or sets the reusable control template for data items.</summary>
-    public IRecyclingItemTemplate? ItemTemplate
-    {
-        get => _itemTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemTemplate, value))
-                return;
-            _itemTemplate = value;
-            OnItemPresentationChanged();
-        }
-    }
+    /// <summary>Caches the predicate used to discard removed or disabled selections.</summary>
+    private readonly Predicate<int> _invalidSelection;
 
-    /// <summary>Gets or sets the panel factory for templated items.</summary>
-    public ITemplate<ItemsControl, ContainerControl>? ItemsPanel
-    {
-        get => _itemsPanel;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_itemsPanel, value))
-                return;
-            _itemsPanel = value;
-            OnItemPresentationChanged();
-        }
-    }
+    /// <summary>Retains the scrollbar used by the non-templated list.</summary>
+    private readonly ScrollBar _legacyScrollBar;
 
-    /// <summary>Gets or sets the primary selection by its application data.</summary>
-    public object? SelectedValue
+    /// <summary>Stores the selected item indices independently of the primary selection.</summary>
+    private readonly SortedSet<int> _selected = new();
+
+    /// <summary>Stores the arranged item area excluding the scrollbar.</summary>
+    private Bounds2 _viewport;
+
+    /// <summary>Stores the host of the templated items viewport.</summary>
+    private Control? _templateHost;
+
+    /// <summary>Retains the layout context used to measure the scrollbar during arrangement.</summary>
+    private ControlLayoutContext? _layout;
+
+    /// <summary>Identifies the pointer owning the pending or active gesture.</summary>
+    private ControlPointer _swipePointer;
+
+    /// <summary>Stores the pointer tracked by the templated list.</summary>
+    private ControlPointer _templatePointer;
+
+    /// <summary>Lazily stores the observable list-owned item collection.</summary>
+    private ElementCollection<SelectorItem>? _ownedItems;
+
+    /// <summary>Stores the optional caption selector for application data.</summary>
+    private Func<object?, string>? _itemTextSelector;
+
+    /// <summary>Caches the font resolved during measurement for item rendering.</summary>
+    private IFont? _font;
+
+    /// <summary>Stores the font used to measure the current item captions.</summary>
+    private IFont? _itemWidthFont;
+
+    /// <summary>Caches the read-only view of the projected collection.</summary>
+    private IList<SelectorItem>? _readOnlyItems;
+
+    /// <summary>Stores the recyclable template used for item presentation.</summary>
+    private IRecyclingItemTemplate? _itemTemplate;
+
+    /// <summary>Stores the factory for the templated items panel.</summary>
+    private ITemplate<ItemsControl, ContainerControl>? _itemsPanel;
+
+    /// <summary>Stores the active templated items presenter.</summary>
+    private ItemsControl? _itemsPresenter;
+
+    /// <summary>Stores the lazily initialized projection of the external items source.</summary>
+    private ItemsProjection<SelectorItem>? _dataItems;
+
+    /// <summary>Tracks swipe position and motion for scrolling.</summary>
+    private ScrollGestureMotion _swipeMotion;
+
+    /// <summary>Stores the item identity reported by the most recent selection notification.</summary>
+    private SelectorItem? _notifiedSelectedItem;
+
+    /// <summary>Stores the styled touch-scroll policy.</summary>
+    private StyleProperty<bool> _styleIsSwipeEnabled = new(true);
+
+    /// <summary>Stores the styled multiple-selection policy and any local override.</summary>
+    private StyleProperty<bool> _styleMultiSelect = new(false);
+
+    /// <summary>Stores the styled item height and any local override.</summary>
+    private StyleProperty<float> _styleItemHeight = new(30f);
+
+    /// <summary>Stores the styled scrollbar width and any local override.</summary>
+    private StyleProperty<float> _styleScrollBarThickness = new(20f);
+
+    /// <summary>Stores the styled positive touch movement threshold.</summary>
+    private StyleProperty<float> _styleSwipeThreshold = new(12);
+
+    /// <summary>Stores the styled primary selection and any local override.</summary>
+    private StyleProperty<int> _styleSelectedIndex = new(-1);
+
+    /// <summary>Stores the latest position for incremental scrolling.</summary>
+    private Vector2 _swipePrevious;
+
+    /// <summary>Stores the touch-down position used to distinguish tapping from scrolling.</summary>
+    private Vector2 _swipeStart;
+
+    /// <summary>Requests bringing the primary selection into view after arrangement.</summary>
+    private bool _ensureSelection;
+
+    /// <summary>Distinguishes a deferred selection request from an absent request, including null values.</summary>
+    private bool _hasPendingSelectedValue;
+
+    /// <summary>Stores the last observed scrollbar overlay policy.</summary>
+    private bool _hoverOverlayEnabled;
+
+    /// <summary>Tracks whether the list has captured an active scrolling gesture.</summary>
+    private bool _isSwiping;
+
+    /// <summary>Requests selection reconciliation after item or selection changes.</summary>
+    private bool _selectionDirty = true;
+
+    /// <summary>Tracks whether the arranged content exceeds its viewport.</summary>
+    private bool _showBar;
+
+    /// <summary>Prevents activation after a movement exceeding the tap threshold.</summary>
+    private bool _swipeMoved;
+
+    /// <summary>Indicates that the templated items host needs rebuilding.</summary>
+    private bool _templateHostDirty;
+
+    /// <summary>Tracks whether a touch is waiting to become a tap or scroll gesture.</summary>
+    private bool _trackingSwipe;
+
+    /// <summary>Tracks whether a descendant consumed earlier movement before boundary handoff.</summary>
+    private bool _yieldedSwipe;
+
+    /// <summary>Stores the update time of the previous item activation.</summary>
+    private double _clickTime;
+
+    /// <summary>Accumulates update time for deterministic double-click detection.</summary>
+    private double _time;
+
+    /// <summary>Stores the preferred width of the current item captions.</summary>
+    private float _itemWidth;
+
+    /// <summary>Stores the starting index for range selection.</summary>
+    private int _anchor = -1;
+
+    /// <summary>Stores the number of item columns in the arranged viewport.</summary>
+    private int _columns = 1;
+
+    /// <summary>Stores the previously activated item for double-click detection.</summary>
+    private int _lastClick = -1;
+
+    /// <summary>Stores the primary index last reported to selection listeners.</summary>
+    private int _lastPrimary = -1;
+
+    /// <summary>Stores the item pressed by the primary pointer, or minus one.</summary>
+    private int _pressed = -1;
+
+    /// <summary>Stores a requested selection until the items source is synchronized.</summary>
+    private object? _pendingSelectedValue;
+
+    /// <summary>
+    /// Occurs when selection changed.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Occurs when item activated.
+    /// </summary>
+    public event EventHandler? ItemActivated;
+
+    /// <summary>
+    /// Occurs when item double clicked.
+    /// </summary>
+    public event EventHandler? ItemDoubleClicked;
+
+    /// <summary>
+    /// Initializes a new list box instance.
+    /// </summary>
+    public ListBox() : base()
     {
-        get => _hasPendingSelectedValue ? _pendingSelectedValue : SelectedItem?.Value;
-        set
+        _invalidSelection = IsInvalidSelection;
+        _legacyScrollBar = new ScrollBar
         {
-            if (_dataItems is { NeedsSynchronization: true })
-            {
-                _pendingSelectedValue = value;
-                _hasPendingSelectedValue = true;
-                return;
-            }
-            int index = -1;
-            if (value is not null)
-                for (int i = 0; i < Items.Count; i++)
-                    if (ReferenceEquals(Items[i].Value, value) || Equals(Items[i].Value, value))
-                    {
-                        index = i;
-                        break;
-                    }
-            SelectedIndex = index;
-        }
+            Orientation = Orientation.Vertical
+        };
+        base.Add(_legacyScrollBar);
     }
 
     /// <summary>Refreshes a data source without collection-change notifications.</summary>
@@ -154,6 +257,7 @@ public class ListBox : ContainerControl
                 if ((uint)index < (uint)Items.Count)
                     selectedItems.Add(Items[index]);
         }
+
         if (_dataItems?.Synchronize(ConfigItems, CreateSelectorItem) == true)
         {
             int index = selected is null ? SelectedIndex : Items.IndexOf(selected);
@@ -173,6 +277,7 @@ public class ListBox : ContainerControl
             else if (index != SelectedIndex)
                 SelectedIndex = index;
         }
+
         if (_hasPendingSelectedValue && _dataItems?.NeedsSynchronization != true)
         {
             object? requested = _pendingSelectedValue;
@@ -199,13 +304,6 @@ public class ListBox : ContainerControl
     /// <returns>The caption shown by the default template.</returns>
     protected string GetItemCaption(object? item) => item is SelectorItem selector ? selector.Text
         : ItemTextSelector?.Invoke(item) ?? GetDefaultItemText(item);
-
-    private Control? _templateHost;
-    private ItemsControl? _itemsPresenter;
-    private readonly ScrollBar _legacyScrollBar;
-    private ControlPointer _templatePointer;
-    private bool _templateHostDirty;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TemplateHostArgs = new("TemplateHost");
 
     /// <summary>Schedules a new items host for the changed presentation configuration.</summary>
     protected void OnItemPresentationChanged()
@@ -255,347 +353,6 @@ public class ListBox : ContainerControl
     /// <returns>A template for the standard item caption.</returns>
     protected virtual IRecyclingItemTemplate CreateDefaultItemTemplate() =>
         new RecyclingItemTemplate<ItemContainer>(static () => new ItemContainer(null), (row, item) => row.Content = GetItemCaption(item));
-
-    /// <summary>Gets the shared items host when the list uses a template or custom panel.</summary>
-    public ItemsControl? ItemsPresenter => _itemsPresenter;
-
-    /// <summary>Gets the viewport used for the templated list, when active.</summary>
-    public ScrollViewer? ItemsViewport => ItemsPresenter?.ItemsScrollViewer ?? _templateHost as ScrollViewer;
-
-    /// <summary>Caches changes to the touch-scroll policy.</summary>
-    private static readonly PropertyChangedEventArgs IsSwipeEnabledArgs = new(nameof(IsSwipeEnabled));
-
-    /// <summary>Caches changes to the active touch-scroll state.</summary>
-    private static readonly PropertyChangedEventArgs IsSwipingArgs = new(nameof(IsSwiping));
-
-    /// <summary>Caches notifications for changes to item height.</summary>
-    private static readonly PropertyChangedEventArgs ItemHeightChangedArgs = new(nameof(ItemHeight));
-
-    /// <summary>Caches notifications raised by mutations of the item collection.</summary>
-    private static readonly PropertyChangedEventArgs ItemsCollectionArgs = new(nameof(Items));
-
-    /// <summary>Caches notifications for changes to multiple selection.</summary>
-    private static readonly PropertyChangedEventArgs MultiSelectChangedArgs = new(nameof(MultiSelect));
-
-    /// <summary>Caches notifications for changes to scrollbar width.</summary>
-    private static readonly PropertyChangedEventArgs ScrollBarThicknessChangedArgs = new(nameof(ScrollBarThickness));
-
-    /// <summary>Caches notifications for changes to the primary selection.</summary>
-    private static readonly PropertyChangedEventArgs SelectedIndexChangedArgs = new(nameof(SelectedIndex));
-
-    /// <summary>Caches changes to the movement threshold.</summary>
-    private static readonly PropertyChangedEventArgs SwipeThresholdArgs = new(nameof(SwipeThreshold));
-
-    /// <summary>Caches the predicate used to discard removed or disabled selections.</summary>
-    private readonly Predicate<int> _invalidSelection;
-
-    /// <summary>Stores the selected item indices independently of the primary selection.</summary>
-    private readonly SortedSet<int> _selected = new();
-
-    /// <summary>Stores the arranged item area excluding the scrollbar.</summary>
-    private Bounds2 _viewport;
-
-    /// <summary>Retains the layout context used to measure the scrollbar during arrangement.</summary>
-    private ControlLayoutContext? _layout;
-
-    /// <summary>Identifies the pointer owning the pending or active gesture.</summary>
-    private ControlPointer _swipePointer;
-
-    /// <summary>Lazily stores the observable list-owned item collection.</summary>
-    private ElementCollection<SelectorItem>? _ownedItems;
-
-    /// <summary>Stores the font used to measure the current item captions.</summary>
-    private IFont? _itemWidthFont;
-
-    /// <summary>Stores the preferred width of the current item captions.</summary>
-    private float _itemWidth;
-
-    /// <summary>Caches the font resolved during measurement for item rendering.</summary>
-    private IFont? _font;
-
-    /// <summary>Stores the styled touch-scroll policy.</summary>
-    private StyleProperty<bool> _styleIsSwipeEnabled = new(true);
-
-    /// <summary>Stores the styled multiple-selection policy and any local override.</summary>
-    private StyleProperty<bool> _styleMultiSelect = new(false);
-
-    /// <summary>Stores the styled item height and any local override.</summary>
-    private StyleProperty<float> _styleItemHeight = new(30f);
-
-    /// <summary>Stores the styled scrollbar width and any local override.</summary>
-    private StyleProperty<float> _styleScrollBarThickness = new(20f);
-
-    /// <summary>Stores the styled positive touch movement threshold.</summary>
-    private StyleProperty<float> _styleSwipeThreshold = new(12);
-
-    /// <summary>Stores the styled primary selection and any local override.</summary>
-    private StyleProperty<int> _styleSelectedIndex = new(-1);
-
-    /// <summary>Stores the latest position for incremental scrolling.</summary>
-    private Vector2 _swipePrevious;
-
-    /// <summary>Stores the touch-down position used to distinguish tapping from scrolling.</summary>
-    private Vector2 _swipeStart;
-
-    /// <summary>Requests bringing the primary selection into view after arrangement.</summary>
-    private bool _ensureSelection;
-
-    /// <summary>Tracks whether the list has captured an active scrolling gesture.</summary>
-    private bool _isSwiping;
-
-    /// <summary>Requests selection reconciliation after item or selection changes.</summary>
-    private bool _selectionDirty = true;
-
-    /// <summary>Tracks whether the arranged content exceeds its viewport.</summary>
-    private bool _showBar;
-    private bool _hoverOverlayEnabled;
-
-    /// <summary>Prevents activation after a movement exceeding the tap threshold.</summary>
-    private bool _swipeMoved;
-
-    /// <summary>Tracks whether a touch is waiting to become a tap or scroll gesture.</summary>
-    private bool _trackingSwipe;
-
-    /// <summary>Tracks whether a descendant consumed earlier movement before boundary handoff.</summary>
-    private bool _yieldedSwipe;
-
-    /// <summary>Stores the update time of the previous item activation.</summary>
-    private double _clickTime;
-
-    /// <summary>Accumulates update time for deterministic double-click detection.</summary>
-    private double _time;
-    private ScrollGestureMotion _swipeMotion;
-
-    /// <summary>Stores the starting index for range selection.</summary>
-    private int _anchor = -1;
-
-    /// <summary>Stores the number of item columns in the arranged viewport.</summary>
-    private int _columns = 1;
-
-    /// <summary>Stores the previously activated item for double-click detection.</summary>
-    private int _lastClick = -1;
-
-    /// <summary>Stores the primary index last reported to selection listeners.</summary>
-    private int _lastPrimary = -1;
-
-    /// <summary>Stores the item pressed by the primary pointer, or minus one.</summary>
-    private int _pressed = -1;
-
-    /// <summary>
-    /// Occurs when selection changed.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
-
-    /// <summary>
-    /// Occurs when item activated.
-    /// </summary>
-    public event EventHandler? ItemActivated;
-
-    /// <summary>
-    /// Occurs when item double clicked.
-    /// </summary>
-    public event EventHandler? ItemDoubleClicked;
-
-    /// <summary>
-    /// Initializes a new list box instance.
-    /// </summary>
-    public ListBox() : base()
-    {
-        _invalidSelection = IsInvalidSelection;
-        _legacyScrollBar = new ScrollBar
-        {
-            Orientation = Orientation.Vertical
-        };
-        base.Add(_legacyScrollBar);
-    }
-
-    /// <summary>
-    /// Gets the arranged item viewport in workspace coordinates.
-    /// </summary>
-    protected Bounds2 ItemViewport => _viewport;
-
-    /// <summary>
-    /// Gets the arranged number of item columns.
-    /// </summary>
-    protected int ItemColumns => _columns;
-
-    /// <summary>
-    /// Gets the spacing between rows and columns.
-    /// </summary>
-    protected virtual float ItemSpacing => 0;
-
-    /// <summary>
-    /// Gets the effective item height.
-    /// </summary>
-    protected virtual float ItemExtent => ItemHeight;
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ListBox";
-
-    /// <summary>
-    /// Gets the observable collection of selectable items.
-    /// </summary>
-    public IList<SelectorItem> Items => _dataItems?.OwnsItems == true
-        ? _readOnlyItems ??= new System.Collections.ObjectModel.ReadOnlyCollection<SelectorItem>(ConfigItems)
-        : ConfigItems;
-
-    private IList<SelectorItem>? _readOnlyItems;
-
-    /// <summary>
-    /// Gets the independent vertical scrollbar.
-    /// </summary>
-    public ScrollBar ScrollBar => ItemsViewport?.VerticalScrollBar ?? _legacyScrollBar;
-
-    /// <summary>Gets or sets whether fingers can scroll the list vertically. Defaults to true; mouse and keyboard behavior is preserved.</summary>
-    public bool IsSwipeEnabled
-    {
-        get => _styleIsSwipeEnabled.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleIsSwipeEnabled.SetLocal(value))
-                NotifyPropertyChanged(IsSwipeEnabledArgs);
-        }
-    }
-
-    /// <summary>Gets whether a finger currently owns an active scroll gesture.</summary>
-    public bool IsSwiping => ItemsViewport?.IsSwiping ?? _isSwiping;
-
-    /// <summary>Gets or sets the positive touch movement threshold in logical UI units. Defaults to 12.</summary>
-    /// <exception cref = "ArgumentOutOfRangeException">The threshold is nonfinite or not positive.</exception>
-    public float SwipeThreshold
-    {
-        get => _styleSwipeThreshold.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (!float.IsFinite(value) || value <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleSwipeThreshold.SetLocal(value))
-                NotifyPropertyChanged(SwipeThresholdArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the logical height of each item row.
-    /// </summary>
-    public float ItemHeight
-    {
-        get => ConfigItemHeight;
-        set => ConfigItemHeight = value;
-    }
-
-    /// <summary>
-    /// Gets or sets whether range and additive selection are enabled.
-    /// </summary>
-    public bool MultiSelect
-    {
-        get => ConfigMultiSelect;
-        set => ConfigMultiSelect = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the primary selected item index, or minus one for no selection.
-    /// </summary>
-    public int SelectedIndex
-    {
-        get
-        {
-            int value = ConfigSelectedIndex;
-            return value >= 0 && value < Items.Count && Items[value].IsEnabled ? value : -1;
-        }
-
-        set
-        {
-            if (value < -1 || value >= Items.Count)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (value >= 0 && !Items[value].IsEnabled)
-                return;
-            _selected.Clear();
-            if (value >= 0)
-                _selected.Add(value);
-            ConfigSelectedIndex = value;
-            _anchor = value;
-            _ensureSelection = true;
-            Notify();
-            EnsureVisible(value);
-        }
-    }
-
-    /// <summary>
-    /// Gets the primary selected item, or null when no enabled item is selected.
-    /// </summary>
-    public SelectorItem? SelectedItem => SelectedIndex < 0 ? null : Items[SelectedIndex];
-
-    /// <summary>
-    /// Gets a newly allocated snapshot of the selected item indices.
-    /// </summary>
-    public IReadOnlyList<int> SelectedIndices => new ReadOnlyCollection<int>(_selected.ToList());
-
-    /// <summary>
-    /// Identifies keyboard activation during the ItemActivated callback.
-    /// </summary>
-    public bool IsKeyboardActivation
-    {
-        get;
-        private set;
-    }
-
-    /// <summary>Gets or sets the resolved scrollbar width through its style storage.</summary>
-    internal float ConfigScrollBarThickness
-    {
-        get => _styleScrollBarThickness.Value;
-        set
-        {
-            if (_styleScrollBarThickness.SetLocal(value))
-                NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ScrollBarThickness; a local assignment overrides the style.
-    /// </summary>
-    public float ScrollBarThickness
-    {
-        get => ConfigScrollBarThickness;
-        set => ConfigScrollBarThickness = value;
-    }
-
-    /// <summary>Gets or sets the resolved row height through its style storage.</summary>
-    internal float ConfigItemHeight
-    {
-        get => _styleItemHeight.Value;
-        set
-        {
-            if (_styleItemHeight.SetLocal(value))
-                NotifyPropertyChanged(ItemHeightChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the resolved multiple-selection policy through its style storage.</summary>
-    internal bool ConfigMultiSelect
-    {
-        get => _styleMultiSelect.Value;
-        set
-        {
-            if (_styleMultiSelect.SetLocal(value))
-                NotifyPropertyChanged(MultiSelectChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the resolved primary index through its style storage.</summary>
-    internal int ConfigSelectedIndex
-    {
-        get => _styleSelectedIndex.Value;
-        set
-        {
-            if (_styleSelectedIndex.SetLocal(value))
-                NotifyPropertyChanged(SelectedIndexChangedArgs);
-        }
-    }
-
-    /// <summary>Gets the lazily created collection owned by this list.</summary>
-    internal IList<SelectorItem> ConfigItems => _ownedItems ??= new(this, ItemsCollectionArgs);
 
     /// <summary>
     /// Computes the number of columns for an available width.
@@ -915,6 +672,7 @@ public class ListBox : ContainerControl
                     return host.IndexFromContainer(item);
             return -1;
         }
+
         if (!Contains(_viewport, point.X, point.Y))
             return -1;
         int column = (int)((point.X - _viewport.X) / (GetItemWidth(_viewport.Width) + ItemSpacing));
@@ -964,6 +722,7 @@ public class ListBox : ContainerControl
             }
             return;
         }
+
         if (_trackingSwipe && e.Pointer != _swipePointer && e.Type is ControlInputEventType.PointerDown or ControlInputEventType.PointerMove or ControlInputEventType.PointerUp)
         {
             args.Handled = true;
@@ -1182,6 +941,8 @@ public class ListBox : ContainerControl
     }
 
     /// <summary>Checks whether the pointer can start a list swipe.</summary>
+    /// <param name="kind">The kind of pointer initiating the gesture.</param>
+    /// <returns>Whether swipe scrolling is allowed for this pointer.</returns>
     private bool CanStartSwipe(ControlPointerKind kind) =>
         IsSwipeEnabled && (kind == ControlPointerKind.Touch || Workspace?.IsMouseDragScrollingEnabled == true);
 

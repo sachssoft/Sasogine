@@ -6,13 +6,31 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// Edits a typed value using explicit formatting and parsing; commits on Enter or focus loss.
 /// </summary>
 /// <typeparam name = "T">The value type.</typeparam>
-public sealed class TypedValueTextBox<T> : TextBox
+public sealed partial class TypedValueTextBox<T> : TextBox
 {
-    private readonly Func<T, string> _format;
-    private readonly TryParseInspectorValue<T> _parse;
+    /// <summary>Identifies changes to Value.</summary>
     private static readonly PropertyChangedEventArgs ValueArgs = new(nameof(Value));
+
+    /// <summary>Stores format.</summary>
+    private readonly Func<T, string> _format;
+
+    /// <summary>Stores parse.</summary>
+    private readonly TryParseInspectorValue<T> _parse;
+
+    /// <summary>Stores value.</summary>
     private T _value;
-    private bool _syncing, _dirty;
+
+    /// <summary>Indicates that cached content needs refreshing.</summary>
+    private bool _dirty;
+
+    /// <summary>Prevents feedback during synchronization.</summary>
+    private bool _syncing;
+
+    /// <summary>
+    /// Occurs after a committed value changes.
+    /// </summary>
+    public event EventHandler? ValueChanged;
+
     /// <summary>
     /// Creates an editor with a formatter and parser that work under NativeAOT.
     /// </summary>
@@ -36,27 +54,6 @@ public sealed class TypedValueTextBox<T> : TextBox
         Submitted += (_, _) => CommitEdit();
     }
 
-    /// <summary>
-    /// Gets or sets the last committed value, preserving text currently being edited.
-    /// </summary>
-    public T Value
-    {
-        get => _value;
-        set
-        {
-            if (SetNotify(ref _value, value, ValueArgs))
-            {
-                if (!IsFocused)
-                    Sync();
-                ValueChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Occurs after a committed value changes.
-    /// </summary>
-    public event EventHandler? ValueChanged;
     /// <summary>
     /// Validates and commits pending text; invalid input preserves the source.
     /// </summary>
@@ -102,6 +99,7 @@ public sealed class TypedValueTextBox<T> : TextBox
     /// Discards pending text and displays the latest committed source value.
     /// </summary>
     public void CancelEdit() => Sync();
+
     private void Sync()
     {
         _syncing = true;

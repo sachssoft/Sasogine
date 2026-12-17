@@ -44,10 +44,10 @@ internal sealed class CarouselIndicatorButton : ToggleButton
     protected override void OnDraw(ControlDrawContext context)
     {
         bool available = IsAvailable();
-        string state = IsChecked ? !available ? "Checked.Disabled" : IsHovered ? "Checked.Hover" : "Checked.Normal" : !available ? "Unchecked.Disabled" : IsHovered ? "Unchecked.Hover" : "Unchecked.Normal";
+        string state = IsChecked == true ? !available ? "Checked.Disabled" : IsHovered ? "Checked.Hover" : "Checked.Normal" : !available ? "Unchecked.Disabled" : IsHovered ? "Unchecked.Hover" : "Unchecked.Normal";
         if (context.DrawSkinPart(this, "Indicator", LocalBounds, state))
             return;
-        var color = !available ? DisabledTextColor : IsChecked ? PressedBackground : IsHovered ? TextColor : TextColor * .45f;
+        var color = !available ? DisabledTextColor : IsChecked == true ? PressedBackground : IsHovered ? TextColor : TextColor * .45f;
         foreach (Bounds2 line in _scanLines)
             context.FillRectangle(line, color);
     }

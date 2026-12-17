@@ -122,11 +122,11 @@ public sealed class ControlsAdvancedPage : Grid
         inputCard.Add(new Label() { Text = "Decimal number / 0.25 steps" });
         Number = new NumericSpinner()
         {
-            NumericMinimum = -100,
-            NumericMaximum = 100,
-            NumericValue = 12.5m,
-            NumericIncrement = .25m,
+            Minimum = -100,
+            Maximum = 100,
+            Increment = .25m,
             DecimalPlaces = 2,
+            Value = 12.5m,
             Height = 38,
             ToolTip = "Hold an arrow, or use Up/Down. Invalid text keeps the previous number."
         };

@@ -10,102 +10,10 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Presents arbitrary pages with a scrollable header strip on any edge and keyboard navigation.
 /// </summary>
-public class TabControl : ContainerControl
+public partial class TabControl : ContainerControl
 {
-    private ItemsProjection<TabItem>? _dataItems;
-    private ITemplate<object?, Control>? _dataTemplate;
-
-    private ItemsProjection<TabItem> Projection => _dataItems ??= new ItemsProjection<TabItem>(InvalidateMeasure);
-
-    /// <summary>Gets or sets the observable data source for the displayed items.</summary>
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => _dataItems?.Source;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataItems?.Source, value))
-                return;
-            Projection.SetSource(value, Items.Count != 0);
-            if (Workspace is not null)
-                Projection.Attach();
-            CollectionChanged(DataItemsSourceChangedArgs);
-        }
-    }
-
+    /// <summary>Identifies changes to ItemsSource.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DataItemsSourceChangedArgs = new(nameof(ItemsSource));
-
-    /// <summary>Gets or sets the factory used to present an entry from the data source.</summary>
-    public ITemplate<object?, Control>? ContentTemplate
-    {
-        get => _dataTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataTemplate, value))
-                return;
-            _dataTemplate = value;
-            Projection.Refresh(recreate: true);
-        }
-    }
-
-    private ITemplate<object?, Control>? _headerTemplate;
-
-    /// <summary>Gets or sets the presentation of each data-driven tab header.</summary>
-    public ITemplate<object?, Control>? HeaderTemplate
-    {
-        get => _headerTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_headerTemplate, value))
-                return;
-            _headerTemplate = value;
-            Projection.Refresh(recreate: true);
-        }
-    }
-
-    /// <summary>Schedules synchronization of a source that does not notify collection changes.</summary>
-    public void RefreshItems() => _dataItems?.Refresh();
-
-    /// <inheritdoc/>
-    protected override void OnAttached()
-    {
-        base.OnAttached();
-        _dataItems?.Attach();
-    }
-
-    /// <inheritdoc/>
-    protected override void OnDetached()
-    {
-        _dataItems?.Detach();
-        base.OnDetached();
-    }
-
-    /// <summary>Creates an item presentation for one source entry.</summary>
-    /// <param name="item">The source entry.</param>
-    /// <returns>The presentation added to the existing items collection.</returns>
-    private TabItem CreateDataItem(object? item)
-    {
-        if (HeaderTemplate is null && ContentTemplate is null && item is TabItem existing)
-            return existing;
-        var tab = new TabItem { DataContext = item, Header = item?.ToString() ?? string.Empty };
-        if (HeaderTemplate is not null)
-        {
-            Control header = HeaderTemplate.Create(item);
-            header.DataContext = item;
-            tab.HeaderContent = header;
-        }
-        if (ContentTemplate is not null)
-        {
-            Control content = ContentTemplate.Create(item);
-            content.DataContext = item;
-            tab.Content = content;
-        }
-        else
-            tab.Content = item;
-        return tab;
-    }
 
     /// <summary>Caches notifications for changes to natural header height.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderHeightChangedArgs = new(nameof(HeaderHeight));
@@ -127,9 +35,6 @@ public class TabControl : ContainerControl
 
     /// <summary>Caches page identities to rebuild header ownership only after item changes.</summary>
     private readonly List<TabItem> _known = new();
-
-    /// <summary>Retains the generated captions used when pages have no custom header content.</summary>
-    private readonly List<TextBlock> _captions = new();
 
     /// <summary>Retains the toggle buttons associated with the known pages.</summary>
     private readonly List<ToggleButton> _buttons = new();
@@ -162,6 +67,18 @@ public class TabControl : ContainerControl
 
     /// <summary>Retains the latest context for constrained child measurement during arrangement.</summary>
     private ControlLayoutContext? _layoutContext;
+
+    /// <summary>Caches the read-only view of the projected page collection.</summary>
+    private IList<TabItem>? _readOnlyItems;
+
+    /// <summary>Stores the factory creating the content of data-driven tabs.</summary>
+    private ITemplate<object?, Control>? _dataTemplate;
+
+    /// <summary>Stores the factory creating headers for data-driven tabs.</summary>
+    private ITemplate<object?, Control>? _headerTemplate;
+
+    /// <summary>Stores the lazily initialized projection of the external tab source.</summary>
+    private ItemsProjection<TabItem>? _dataItems;
 
     /// <summary>Stores the styled header placement and its local override.</summary>
     private StyleProperty<TabPlacement> _styleTabStripPlacement = new(TabPlacement.Top);
@@ -204,149 +121,48 @@ public class TabControl : ContainerControl
         base.Add(_headerView);
     }
 
-    /// <summary>
-    /// Gets the retained pages.
-    /// </summary>
-    public IList<TabItem> Items => _dataItems?.OwnsItems == true
-        ? _readOnlyItems ??= new System.Collections.ObjectModel.ReadOnlyCollection<TabItem>(ConfigItems)
-        : ConfigItems;
+    /// <summary>Schedules synchronization of a source that does not notify collection changes.</summary>
+    public void RefreshItems() => _dataItems?.Refresh();
 
-    private IList<TabItem>? _readOnlyItems;
-
-    /// <summary>
-    /// Gets or sets the selected source index; -1 leaves the content empty.
-    /// </summary>
-    public int SelectedIndex
+    /// <inheritdoc/>
+    protected override void OnAttached()
     {
-        get
-        {
-            int index = ConfigSelectedIndex;
-            return index >= 0 && index < Items.Count ? index : -1;
-        }
-
-        set
-        {
-            if (value < -1 || value >= Items.Count)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (value >= 0 && !Items[value].IsEnabled)
-                return;
-            ConfigSelectedIndex = value;
-        }
-    }
-
-    /// <summary>
-    /// Gets the selected page.
-    /// </summary>
-    public TabItem? SelectedItem => SelectedIndex < 0 ? null : Items[SelectedIndex];
-
-    /// <summary>
-    /// Gets the independent header scroll viewer.
-    /// </summary>
-    public ScrollViewer HeaderScrollViewer => _headerView;
-
-    /// <summary>Gets or sets whether visible header buttons share the available strip length equally. Defaults to false.</summary>
-    /// <remarks>Top and Bottom share width; Left and Right share height. False preserves natural sizing and overflow scrolling.
-    /// Stretched captions are clipped when necessary. Unbounded measurement remains natural until a finite arrangement is available.</remarks>
-    public bool StretchHeaders
-    {
-        get => _styleStretchHeaders.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleStretchHeaders.SetLocal(value))
-                NotifyPropertyChanged(StretchHeadersChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the edge containing the header strip. The default is Top; changing it preserves the selected page.</summary>
-    /// <exception cref = "ArgumentOutOfRangeException">The value is not a supported edge.</exception>
-    public TabPlacement TabStripPlacement
-    {
-        get => _styleTabStripPlacement.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value is not (TabPlacement.Top or TabPlacement.Left or TabPlacement.Bottom or TabPlacement.Right))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleTabStripPlacement.SetLocal(value))
-                NotifyPropertyChanged(TabStripPlacementArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the logical header width for Left and Right placement, excluding the scrollbar. Defaults to 160.</summary>
-    /// <exception cref = "ArgumentOutOfRangeException">The width is not finite or is less than one.</exception>
-    public float HeaderWidth
-    {
-        get => _styleHeaderWidth.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (!float.IsFinite(value) || value < 1)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleHeaderWidth.SetLocal(value))
-                NotifyPropertyChanged(HeaderWidthArgs);
-        }
+        base.OnAttached();
+        _dataItems?.Attach();
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(TabControl);
-
-    /// <summary>Gets whether the strip uses its vertical axis for header placement.</summary>
-    private bool VerticalHeaders => TabStripPlacement is TabPlacement.Left or TabPlacement.Right;
-
-    /// <summary>Gets or sets the effective natural-layout scrollbar thickness.</summary>
-    internal float ConfigScrollBarThickness
+    protected override void OnDetached()
     {
-        get => _styleScrollBarThickness.Value;
-        set
+        _dataItems?.Detach();
+        base.OnDetached();
+    }
+
+    /// <summary>Creates an item presentation for one source entry.</summary>
+    /// <param name="item">The source entry.</param>
+    /// <returns>The presentation added to the existing items collection.</returns>
+    private TabItem CreateDataItem(object? item)
+    {
+        if (HeaderTemplate is null && ContentTemplate is null && item is TabItem existing)
+            return existing;
+        var tab = new TabItem { DataContext = item, HeaderContent = item?.ToString() ?? string.Empty };
+        if (HeaderTemplate is not null)
         {
-            if (_styleScrollBarThickness.SetLocal(value))
-                NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
+            Control header = HeaderTemplate.Create(item);
+            header.DataContext = item;
+            tab.HeaderContent = header;
         }
-    }
 
-    /// <summary>
-    /// Gets or sets ScrollBarThickness; a local assignment overrides the style.
-    /// </summary>
-    public float ScrollBarThickness
-    {
-        get => ConfigScrollBarThickness;
-        set => ConfigScrollBarThickness = value;
-    }
-
-    /// <summary>Gets or sets the selected source index using the existing style storage.</summary>
-    internal int ConfigSelectedIndex
-    {
-        get => _styleSelectedIndex.Value;
-        set
+        if (ContentTemplate is not null)
         {
-            if (_styleSelectedIndex.SetLocal(value))
-                NotifyPropertyChanged(SelectedIndexChangedArgs);
+            Control content = ContentTemplate.Create(item);
+            content.DataContext = item;
+            tab.Content = content;
         }
+        else
+            tab.Content = item;
+        return tab;
     }
-
-    /// <summary>Gets or sets the natural header and horizontal-strip height.</summary>
-    internal float ConfigHeaderHeight
-    {
-        get => _styleHeaderHeight.Value;
-        set
-        {
-            if (_styleHeaderHeight.SetLocal(value))
-                NotifyPropertyChanged(HeaderHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the horizontal strip and natural side-header height. StretchHeaders overrides individual side-header heights.
-    /// </summary>
-    public float HeaderHeight
-    {
-        get => ConfigHeaderHeight;
-        set => ConfigHeaderHeight = value;
-    }
-
-    /// <summary>Gets the lazily created ownership-aware page collection.</summary>
-    internal IList<TabItem> ConfigItems => _ownedItems ??= new(this);
 
     /// <summary>Releases a removed page and its retained header from this host.</summary>
     /// <param name = "item">The page being removed.</param>
@@ -379,6 +195,29 @@ public class TabControl : ContainerControl
     /// <inheritdoc/>
     internal override Bounds2 GetChildClip(Control child) => child == _headerView ? ContentBounds : _body;
 
+    /// <summary>Resolves the requested index against the current collection and enabled pages.</summary>
+    /// <param name="index">The requested source index.</param>
+    /// <returns>The effective selected index, or minus one when no page is selected.</returns>
+    private int ResolveSelectedIndex(int index)
+    {
+        if (index < 0)
+            return -1;
+
+        int count = Items.Count;
+        if (count == 0)
+            return -1;
+
+        index = Math.Min(index, count - 1);
+        if (Items[index].IsEnabled)
+            return index;
+
+        for (int i = 0; i < count; i++)
+            if (Items[i].IsEnabled)
+                return i;
+
+        return -1;
+    }
+
     /// <inheritdoc/>
     internal override void Prepare()
     {
@@ -390,6 +229,7 @@ public class TabControl : ContainerControl
             if (index >= 0)
                 SelectedIndex = index;
         }
+
         if (_headers.StretchHeaders != StretchHeaders)
         {
             _headers.StretchHeaders = StretchHeaders;
@@ -423,12 +263,10 @@ public class TabControl : ContainerControl
                 _headers.ReplaceOwnedChild(button, null);
             _known.Clear();
             _buttons.Clear();
-            _captions.Clear();
             for (int i = 0; i < Items.Count; i++)
             {
                 var item = Items[i];
                 _known.Add(item);
-                _captions.Add(item.HeaderCaption);
                 var header = item.HeaderButton;
                 _buttons.Add(header);
                 _headers.ReplaceOwnedChild(null, header);
@@ -441,23 +279,13 @@ public class TabControl : ContainerControl
             item.EnsureStyle();
         }
 
-        int selected = ConfigSelectedIndex;
-        if (selected < -1)
+        int requested = ConfigSelectedIndex;
+        if (requested < -1)
             throw new InvalidOperationException("Invalid tab selection.");
-        if (selected >= Items.Count)
-            selected = Items.Count - 1;
-        if (selected >= 0 && !Items[selected].IsEnabled)
-        {
-            selected = -1;
-            for (int i = 0; i < Items.Count; i++)
-                if (Items[i].IsEnabled)
-                {
-                    selected = i;
-                    break;
-                }
-        }
 
-        ConfigSelectedIndex = selected;
+        int selected = ResolveSelectedIndex(requested);
+        if (_styleSelectedIndex.HasLocalValue && requested != selected)
+            ConfigSelectedIndex = selected;
         TabItem? next = selected >= 0 ? Items[selected] : null;
         bool changed = !ReferenceEquals(next, _active);
         ReplaceOwnedChild(_active, next, retainOwnership: true);
@@ -466,8 +294,6 @@ public class TabControl : ContainerControl
         {
             var header = _buttons[i];
             var item = Items[i];
-            _captions[i].Text = item.Header;
-            header.Content = item.HeaderContent ?? _captions[i];
             header.IsChecked = i == selected;
             header.IsEnabled = item.IsEnabled;
             header.Height = StretchHeaders && VerticalHeaders ? null : VerticalHeaders ? ConfigHeaderHeight :

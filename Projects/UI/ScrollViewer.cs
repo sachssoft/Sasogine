@@ -10,7 +10,7 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A clipped content viewport with independent scrollbars and threshold-based touch scrolling.
 /// </summary>
-public sealed class ScrollViewer : ContainerControl
+public sealed partial class ScrollViewer : ContainerControl
 {
     /// <summary>Caches the notification for IsMouseDragEnabled changes.</summary>
     private static readonly PropertyChangedEventArgs IsMouseDragEnabledArgs = new(nameof(IsMouseDragEnabled));
@@ -57,6 +57,9 @@ public sealed class ScrollViewer : ContainerControl
     /// <summary>Retains the default font identity used by the last complete content measurement.</summary>
     private IFont? _lastDefaultFont;
 
+    /// <summary>Tracks the pointer gesture motion used for scroll inertia.</summary>
+    private ScrollGestureMotion _swipeMotion;
+
     /// <summary>Retains the desired size produced by the last successful measurement.</summary>
     private Size2 _cachedDesiredSize;
 
@@ -96,6 +99,9 @@ public sealed class ScrollViewer : ContainerControl
     /// <summary>Stores the horizontal scrollbar decision for the arranged viewport.</summary>
     private bool _horizontal;
 
+    /// <summary>Stores the last observed workspace policy for hover-only scrollbar overlays.</summary>
+    private bool _hoverOverlayEnabled;
+
     /// <summary>Records whether this viewer has taken capture for an active scroll gesture.</summary>
     private bool _isSwiping;
 
@@ -104,11 +110,9 @@ public sealed class ScrollViewer : ContainerControl
 
     /// <summary>Records whether a pointer is a pending scroll gesture candidate.</summary>
     private bool _trackingSwipe;
-    private ScrollGestureMotion _swipeMotion;
 
     /// <summary>Stores the vertical scrollbar decision for the arranged viewport.</summary>
     private bool _vertical;
-    private bool _hoverOverlayEnabled;
 
     /// <summary>Records whether a descendant has consumed movement before this viewer takes over.</summary>
     private bool _yieldedSwipe;
@@ -130,138 +134,6 @@ public sealed class ScrollViewer : ContainerControl
         VerticalScrollBar.PropertyChanged += ScrollBarPropertyChanged;
         base.Add(HorizontalScrollBar);
         base.Add(VerticalScrollBar);
-    }
-
-    /// <summary>Gets whether retained geometry still belongs to unchanged, successfully measured content.</summary>
-    private bool CanReuseGeometry => _layoutCacheReady && ReferenceEquals(_cachedContent, _content) && (_content?.HasValidMeasure ?? true);
-
-    /// <summary>Gets whether this viewer currently owns a pointer-driven scroll gesture.</summary>
-    public bool IsSwiping => _isSwiping;
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ScrollViewer";
-
-    /// <summary>
-    /// Gets the independent horizontal scrollbar controlling the content offset.
-    /// </summary>
-    public ScrollBar HorizontalScrollBar
-    {
-        get;
-    }
-
-    /// <summary>
-    /// Gets the independent vertical scrollbar controlling the content offset.
-    /// </summary>
-    public ScrollBar VerticalScrollBar
-    {
-        get;
-    }
-
-    /// <summary>
-    /// Gets the arranged content viewport in workspace logical coordinates.
-    /// </summary>
-    public Bounds2 ViewportBounds => _viewport;
-
-    /// <summary>
-    /// Gets the measured content extent before clipping or scrolling.
-    /// </summary>
-    public Size2 Extent => _extent;
-
-    /// <summary>
-    /// Gets or sets horizontal scroll bar visibility.
-    /// </summary>
-    public ScrollBarVisibility HorizontalScrollBarVisibility { get => ConfigHorizontalScrollBarVisibility; set => ConfigHorizontalScrollBarVisibility = value; }
-
-    /// <summary>
-    /// Gets or sets vertical scroll bar visibility.
-    /// </summary>
-    public ScrollBarVisibility VerticalScrollBarVisibility { get => ConfigVerticalScrollBarVisibility; set => ConfigVerticalScrollBarVisibility = value; }
-
-    /// <summary>
-    /// Gets or sets the single owned content control, or null for an empty viewport.
-    /// </summary>
-    public Control? Content { get => ConfigContent; set => ConfigContent = value; }
-
-    /// <summary>Gets whether at least one arranged scroll axis has a nonempty range.</summary>
-    private bool HasScrollableAxis => _horizontal && HorizontalScrollBar.Maximum > HorizontalScrollBar.Minimum || _vertical && VerticalScrollBar.Maximum > VerticalScrollBar.Minimum;
-
-    /// <summary>Gets or locally overrides the effective scrollbar thickness.</summary>
-    internal float ConfigScrollBarThickness
-    {
-        get => _styleScrollBarThickness.Value;
-        set
-        {
-            if (_styleScrollBarThickness.SetLocal(value))
-                NotifyPropertyChanged(ScrollBarThicknessChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets ScrollBarThickness; a local assignment overrides the style.
-    /// </summary>
-    public float ScrollBarThickness { get => ConfigScrollBarThickness; set => ConfigScrollBarThickness = value; }
-
-    /// <summary>Gets or locally overrides the horizontal scrollbar visibility policy.</summary>
-    internal ScrollBarVisibility ConfigHorizontalScrollBarVisibility
-    {
-        get => _styleHorizontalScrollBarVisibility.Value;
-        set
-        {
-            if (_styleHorizontalScrollBarVisibility.SetLocal(value))
-                NotifyPropertyChanged(HorizontalScrollBarVisibilityChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or locally overrides the vertical scrollbar visibility policy.</summary>
-    internal ScrollBarVisibility ConfigVerticalScrollBarVisibility
-    {
-        get => _styleVerticalScrollBarVisibility.Value;
-        set
-        {
-            if (_styleVerticalScrollBarVisibility.SetLocal(value))
-                NotifyPropertyChanged(VerticalScrollBarVisibilityChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or replaces logically owned content through the shared ownership mechanism.</summary>
-    internal Control? ConfigContent { get => _storedContent; set => SetOwnedControl(ref _storedContent, value, ContentChangedArgs); }
-
-    /// <summary>Gets or sets whether touch swiping and optional mouse dragging can scroll the viewport. Defaults to true.</summary>
-    public bool IsSwipeEnabled
-    {
-        get => _styleIsSwipeEnabled.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleIsSwipeEnabled.SetLocal(value))
-                NotifyPropertyChanged(IsSwipeEnabledArgs);
-        }
-    }
-
-    /// <summary>Gets or sets whether the primary mouse button can drag-scroll content when IsSwipeEnabled is true. Defaults to false.</summary>
-    public bool IsMouseDragEnabled
-    {
-        get => _styleIsMouseDragEnabled.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleIsMouseDragEnabled.SetLocal(value))
-                NotifyPropertyChanged(IsMouseDragEnabledArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the positive movement threshold in logical UI units before scrolling captures the pointer. Defaults to 12.</summary>
-    public float SwipeThreshold
-    {
-        get => _styleSwipeThreshold.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (!float.IsFinite(value) || value <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleSwipeThreshold.SetLocal(value))
-                NotifyPropertyChanged(SwipeThresholdArgs);
-        }
     }
 
     /// <summary>Clamps the cached content extent and visible scrollbar reservations to the available size.</summary>
@@ -681,6 +553,7 @@ public sealed class ScrollViewer : ContainerControl
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
+    /// <param name="style">The explicit style values to apply.</param>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
@@ -755,6 +628,7 @@ public sealed class ScrollViewer : ContainerControl
     /// <summary>
     /// Removes a local override and restores the current style value.
     /// </summary>
+    /// <param name="property">The name of the style property whose local assignment is removed.</param>
     public override void ResetStyleProperty(string property)
     {
         switch (property)

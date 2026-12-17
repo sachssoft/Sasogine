@@ -4,32 +4,32 @@ namespace Sachssoft.Engine.Controls.Layouts;
 /// <summary>
 /// Arranges children in equal-size tiles, wrapping to the available width.
 /// </summary>
-public sealed class TiledPanel : ContainerControl
+public sealed partial class TiledPanel : ContainerControl
 {
+    /// <summary>Identifies changes to Columns.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ColumnsChangedArgs = new(nameof(Columns));
+
+    /// <summary>Identifies changes to Spacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
+
+    /// <summary>Identifies changes to TileSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TileSizeChangedArgs = new(nameof(TileSize));
+
+    /// <summary>Stores style tile size.</summary>
+    private StyleProperty<Size2> _styleTileSize = new(new Size2(120, 80));
+
+    /// <summary>Stores style spacing.</summary>
+    private StyleProperty<float> _styleSpacing = new(8f);
+
+    /// <summary>Stores style columns.</summary>
+    private StyleProperty<int> _styleColumns = new(0);
+
     /// <summary>
     /// Initializes a new tiled panel instance.
     /// </summary>
     public TiledPanel() : base()
     {
     }
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
-    /// <summary>
-    /// Gets or sets tile size.
-    /// </summary>
-    public Size2 TileSize { get => ConfigTileSize; set => ConfigTileSize = value; }
-    /// <summary>
-    /// Gets or sets spacing.
-    /// </summary>
-    public float Spacing { get => ConfigSpacing; set => ConfigSpacing = value; }
-    /// <summary>
-    /// Gets or sets columns.
-    /// </summary>
-    public int Columns { get => ConfigColumns; set => ConfigColumns = value; }
 
     private int CountColumns(float width)
     {
@@ -72,42 +72,6 @@ public sealed class TiledPanel : ContainerControl
         }
     }
 
-    private StyleProperty<float> _styleSpacing = new(8f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
-    internal float ConfigSpacing
-    {
-        get => _styleSpacing.Value;
-        set
-        {
-            if (_styleSpacing.SetLocal(value))
-                NotifyPropertyChanged(SpacingChangedArgs);
-        }
-    }
-
-    private StyleProperty<Size2> _styleTileSize = new(new Size2(120, 80));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TileSizeChangedArgs = new(nameof(TileSize));
-    internal Size2 ConfigTileSize
-    {
-        get => _styleTileSize.Value;
-        set
-        {
-            if (_styleTileSize.SetLocal(value))
-                NotifyPropertyChanged(TileSizeChangedArgs);
-        }
-    }
-
-    private StyleProperty<int> _styleColumns = new(0);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ColumnsChangedArgs = new(nameof(Columns));
-    internal int ConfigColumns
-    {
-        get => _styleColumns.Value;
-        set
-        {
-            if (_styleColumns.SetLocal(value))
-                NotifyPropertyChanged(ColumnsChangedArgs);
-        }
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -118,15 +82,15 @@ public sealed class TiledPanel : ContainerControl
         {
             switch (entry.Key)
             {
-                case "Spacing":
+                case nameof(Spacing):
                     if (_styleSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SpacingChangedArgs);
                     break;
-                case "TileSize":
+                case nameof(TileSize):
                     if (_styleTileSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
                         NotifyPropertyChanged(TileSizeChangedArgs);
                     break;
-                case "Columns":
+                case nameof(Columns):
                     if (_styleColumns.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(ColumnsChangedArgs);
                     break;
@@ -134,15 +98,16 @@ public sealed class TiledPanel : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "Spacing":
+            case nameof(Spacing):
                 return _styleSpacing.HasLocalValue;
-            case "TileSize":
+            case nameof(TileSize):
                 return _styleTileSize.HasLocalValue;
-            case "Columns":
+            case nameof(Columns):
                 return _styleColumns.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -156,15 +121,15 @@ public sealed class TiledPanel : ContainerControl
     {
         switch (property)
         {
-            case "Spacing":
+            case nameof(Spacing):
                 if (_styleSpacing.ClearLocal())
                     NotifyPropertyChanged(SpacingChangedArgs);
                 return;
-            case "TileSize":
+            case nameof(TileSize):
                 if (_styleTileSize.ClearLocal())
                     NotifyPropertyChanged(TileSizeChangedArgs);
                 return;
-            case "Columns":
+            case nameof(Columns):
                 if (_styleColumns.ClearLocal())
                     NotifyPropertyChanged(ColumnsChangedArgs);
                 return;

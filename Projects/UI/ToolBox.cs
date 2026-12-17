@@ -6,12 +6,31 @@ namespace Sachssoft.Engine.Controls;
 /// Arranges ButtonBase controls in equal-size cells using fixed columns, fixed rows or automatic wrapping.
 /// </summary>
 /// <remarks>Positive Columns takes precedence over Rows. Rows-only layout fills each column from top to bottom.</remarks>
-public class ToolBox : ContainerControl
+public partial class ToolBox : ContainerControl
 {
+    /// <summary>Identifies changes to Columns.</summary>
+    private static readonly PropertyChangedEventArgs ColumnsChangedArgs = new(nameof(Columns));
+
+    /// <summary>Identifies changes to Rows.</summary>
+    private static readonly PropertyChangedEventArgs RowsChangedArgs = new(nameof(Rows));
+
+    /// <summary>Identifies changes to Spacing.</summary>
+    private static readonly PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
+
+    /// <summary>Stores cell size.</summary>
     private Size2 _cellSize;
+
+    /// <summary>Stores spacing.</summary>
+    private StyleProperty<float> _spacing = new(4f);
+
+    /// <summary>Stores columns.</summary>
+    private StyleProperty<int> _columns = new(0);
+
+    /// <summary>Stores rows.</summary>
+    private StyleProperty<int> _rows = new(0);
+
+    /// <summary>Stores visible count.</summary>
     private int _visibleCount;
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ToolBox";
 
     /// <summary>
     /// Adds a button, toggle, selector or another ButtonBase-derived control.
@@ -97,57 +116,6 @@ public class ToolBox : ContainerControl
         }
     }
 
-    private StyleProperty<int> _columns = new(0);
-    private static readonly PropertyChangedEventArgs ColumnsChangedArgs = new(nameof(Columns));
-    /// <summary>
-    /// Gets or sets the fixed column count; zero allows Rows or automatic width-based wrapping.
-    /// </summary>
-    public int Columns
-    {
-        get => _columns.Value;
-        set
-        {
-            if (value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_columns.SetLocal(value))
-                NotifyPropertyChanged(ColumnsChangedArgs);
-        }
-    }
-
-    private StyleProperty<int> _rows = new(0);
-    private static readonly PropertyChangedEventArgs RowsChangedArgs = new(nameof(Rows));
-    /// <summary>
-    /// Gets or sets the fixed row count when Columns is zero; zero enables automatic wrapping.
-    /// </summary>
-    public int Rows
-    {
-        get => _rows.Value;
-        set
-        {
-            if (value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_rows.SetLocal(value))
-                NotifyPropertyChanged(RowsChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _spacing = new(4f);
-    private static readonly PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
-    /// <summary>
-    /// Gets or sets the gap between adjacent cells.
-    /// </summary>
-    public float Spacing
-    {
-        get => _spacing.Value;
-        set
-        {
-            if (!float.IsFinite(value) || value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_spacing.SetLocal(value))
-                NotifyPropertyChanged(SpacingChangedArgs);
-        }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -155,42 +123,44 @@ public class ToolBox : ContainerControl
         foreach (var entry in style.Values)
             switch (entry.Key)
             {
-                case "Columns":
+                case nameof(Columns):
                     if (_columns.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(ColumnsChangedArgs);
                     break;
-                case "Rows":
+                case nameof(Rows):
                     if (_rows.Apply(Converters.Convert<int>("Int32", entry.Value)))
                         NotifyPropertyChanged(RowsChangedArgs);
                     break;
-                case "Spacing":
+                case nameof(Spacing):
                     if (_spacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SpacingChangedArgs);
                     break;
             }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        "Columns" => _columns.HasLocalValue,
-        "Rows" => _rows.HasLocalValue,
-        "Spacing" => _spacing.HasLocalValue,
+        nameof(Columns) => _columns.HasLocalValue,
+        nameof(Rows) => _rows.HasLocalValue,
+        nameof(Spacing) => _spacing.HasLocalValue,
         _ => base.IsStyleLocal(property)
     };
+
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "Columns":
+            case nameof(Columns):
                 if (_columns.ClearLocal())
                     NotifyPropertyChanged(ColumnsChangedArgs);
                 return;
-            case "Rows":
+            case nameof(Rows):
                 if (_rows.ClearLocal())
                     NotifyPropertyChanged(RowsChangedArgs);
                 return;
-            case "Spacing":
+            case nameof(Spacing):
                 if (_spacing.ClearLocal())
                     NotifyPropertyChanged(SpacingChangedArgs);
                 return;

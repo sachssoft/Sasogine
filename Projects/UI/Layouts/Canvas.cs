@@ -10,7 +10,7 @@ namespace Sachssoft.Engine.Controls.Layouts;
 /// content origin; CanvasItem exposes editable geometry. Drag the body to move, edges/corners to
 /// resize, Alt-drag a size handle to scale, the upper round handle to rotate, and the cross to move
 /// the pivot. Shift preserves proportions or snaps rotation to 15 degrees. Escape cancels a gesture.</remarks>
-public class Canvas : ContainerControl, IControlAdornment
+public partial class Canvas : ContainerControl, IControlAdornment
 {
     /// <summary>Identifies changes to editing availability.</summary>
     private static readonly PropertyChangedEventArgs IsEditingEnabledArgs = new(nameof(IsEditingEnabled));
@@ -18,29 +18,14 @@ public class Canvas : ContainerControl, IControlAdornment
     /// <summary>Identifies selection changes.</summary>
     private static readonly PropertyChangedEventArgs SelectedItemArgs = new(nameof(SelectedItem));
 
-    /// <summary>Stores whether pointer editing is enabled.</summary>
-    private bool _isEditingEnabled = true;
-
-    /// <summary>Stores whether an editor gesture is active.</summary>
-    private bool _dragging;
+    /// <summary>Stores the active transformation kind.</summary>
+    private CanvasEditOperation _operation;
 
     /// <summary>Stores the selected editable child.</summary>
     private CanvasItem? _selectedItem;
 
-    /// <summary>Stores the active transformation kind.</summary>
-    private CanvasEditOperation _operation;
-
     /// <summary>Stores the pointer captured for the current gesture.</summary>
     private ControlPointer _pointer;
-
-    /// <summary>Stores accumulated rotation to avoid discontinuities at the angle wrap.</summary>
-    private float _angle;
-
-    /// <summary>Stores the preceding pointer angle.</summary>
-    private float _lastAngle;
-
-    /// <summary>Stores the active resize handle, numbered clockwise from the upper-left corner.</summary>
-    private int _handle;
 
     /// <summary>Stores the inverse visual transform at the start of a gesture.</summary>
     private Matrix _startInverse;
@@ -51,6 +36,21 @@ public class Canvas : ContainerControl, IControlAdornment
     /// <summary>Stores the initial pointer in canvas layout coordinates.</summary>
     private Vector2 _startPointer;
 
+    /// <summary>Stores whether an editor gesture is active.</summary>
+    private bool _dragging;
+
+    /// <summary>Stores whether pointer editing is enabled.</summary>
+    private bool _isEditingEnabled = true;
+
+    /// <summary>Stores accumulated rotation to avoid discontinuities at the angle wrap.</summary>
+    private float _angle;
+
+    /// <summary>Stores the preceding pointer angle.</summary>
+    private float _lastAngle;
+
+    /// <summary>Stores the active resize handle, numbered clockwise from the upper-left corner.</summary>
+    private int _handle;
+
     /// <summary>Occurs at the start, during updates, and at completion or cancellation of a gesture.</summary>
     public event EventHandler<CanvasTransformEventArgs>? TransformChanged;
 
@@ -59,42 +59,6 @@ public class Canvas : ContainerControl, IControlAdornment
     {
         IsFocusable = true;
     }
-
-    /// <summary>Gets or sets the selected direct child. Null clears the selection.</summary>
-    public CanvasItem? SelectedItem
-    {
-        get => _selectedItem;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(value, _selectedItem))
-                return;
-            if (value is not null && !ReferenceEquals(value.Parent, this))
-                throw new InvalidOperationException("Only a direct child of this canvas can be selected.");
-            FinishGesture(true);
-            SetNotify(ref _selectedItem, value, SelectedItemArgs);
-        }
-    }
-
-    /// <summary>Gets or sets whether selecting and transforming items through input is enabled.</summary>
-    public bool IsEditingEnabled
-    {
-        get => _isEditingEnabled;
-        set
-        {
-            VerifyTreeMutation();
-            if (!SetNotify(ref _isEditingEnabled, value, IsEditingEnabledArgs))
-                return;
-            if (!value)
-                FinishGesture(true);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
 
     /// <summary>Draws selection geometry after item content in canvas-local coordinates.</summary>
     /// <param name="context">The current canvas drawing context.</param>
