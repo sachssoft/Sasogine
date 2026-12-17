@@ -82,6 +82,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed missing NuGet README metadata.
 
 ## [0.15.0-alpha] - 2026-12-07
+
+### Basic
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.
 * [Feature] Added optional global depth ordering and immediate rendering to `MultiFrameBatch`, retaining texture grouping by default.
 * [Feature] Added optional text depth ordering and immediate rendering to `FontBatch`.
@@ -90,98 +92,121 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added `IHttpService` for asynchronous HTTP communication and API requests.
 * [Feature] Added `IDownloadService` for asynchronous file downloads with progress reporting and cancellation support.
 * [Feature] Added a localization source generator that creates typed text and asset keys from `.xdlt` templates and validates `.xdl` translations.
+* [Change] Updated MonoGame framework and runtime dependencies to `3.8.7-preview.1`.
+* [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
+* [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
+* [Improve] Added typed equality to `Coordinate2` to avoid boxing during tile drawing and grid collection lookups.
+* [Improve] Reused a small Immediate-mode quad buffer to avoid discarding oversized GPU buffers after batch growth.
+* [Bug] Restored font batch state after rendering failures so subsequent batches can start normally.
+* [Bug] Fixed generated source-name collisions for same-named localization templates in separate namespaces.
+* [Bug] Fixed nullable localization diagnostic locations and registered localization analyzer rules for warning-free builds.
+
+### Templates
 * [Feature] Added six project templates: Empty, Empty with Scene, Desktop, Editor Desktop, Crossplatform, and Mobile.
 * [Feature] Extended project templates with configurable namespaces, target frameworks, graphics backends, and Sasogine version selection.
-* [Feature] **Controls**: Added per-workspace, per-texture sampler selection for sharp pixel artwork without changing other textures.
-* [Feature] **Toolkit**: Added skew-aware selection transformation matrices and bounds fitting while preserving scale, rotation, and pivot.
-* [Feature] **Toolkit**: Added the internal selection skew interaction helper with four directional handles, optional grid snapping, target coercion, and cancellation restoring the original transform.
-* [Feature] **Toolkit**: Integrated optional skew handles into the selection transform layer, including shear-aware bounds, hit testing, resizing, and rotation pivots.
-* [Feature] **Toolkit**: Added directional skew handle arrows and an optional viewport cursor symbol that follows the active shear axis.
-* [Feature] **Toolkit**: Added affine skew support for vector paths, preserving circular and elliptical arc geometry across editing and serialization while transforming shared nodes once.
-* [Feature] **Toolkit**: Added the tile drawing operation context, application-owned handler contract, extensible shape base, and deterministic brush density.
-* [Feature] **Toolkit**: Added orthogonal grid coordinates and rasterized line, rectangle, circle, ellipse, triangle, and polygon drawing shapes.
-* [Feature] **Toolkit**: Added the interactive tile drawing tool with freehand strokes, erasing, tile picking, transactional previews, and a shader-independent cursor.
-* [Feature] **Toolkit**: Added bounded flood, boundary and whole-layer replacement fills with application-defined tile matching and optional diagonal connectivity.
-* [Feature] **Toolkit**: Extended tile drawing brushes with adjustable footprints, spacing, scatter, falloff, repeating patterns, random tile alternatives, and two-axis symmetry.
-* [Feature] **Toolkit**: Added rectangular tile selection, copyable stamps with layout rotation and flipping, and atomic overlap-safe area movement.
-* [Feature] **Toolkit**: Added destination placement filters and optional transactional tile drawing integration with the existing undo and redo history service.
+* [Improve] Added automatic template package version synchronization and simplified project generation for Visual Studio and .NET CLI.
+* [Bug] Fixed missing camera factories in all project templates and early mobile platform condition evaluation.
+
+### Toolkit
+* [Feature] Added skew-aware selection transformation matrices and bounds fitting while preserving scale, rotation, and pivot.
+* [Feature] Added the internal selection skew interaction helper with four directional handles, optional grid snapping, target coercion, and cancellation restoring the original transform.
+* [Feature] Integrated optional skew handles into the selection transform layer, including shear-aware bounds, hit testing, resizing, and rotation pivots.
+* [Feature] Added directional skew handle arrows and an optional viewport cursor symbol that follows the active shear axis.
+* [Feature] Added affine skew support for vector paths, preserving circular and elliptical arc geometry across editing and serialization while transforming shared nodes once.
+* [Feature] Added the tile drawing operation context, application-owned handler contract, extensible shape base, and deterministic brush density.
+* [Feature] Added orthogonal grid coordinates and rasterized line, rectangle, circle, ellipse, triangle, and polygon drawing shapes.
+* [Feature] Added the interactive tile drawing tool with freehand strokes, erasing, tile picking, transactional previews, and a shader-independent cursor.
+* [Feature] Added bounded flood, boundary and whole-layer replacement fills with application-defined tile matching and optional diagonal connectivity.
+* [Feature] Extended tile drawing brushes with adjustable footprints, spacing, scatter, falloff, repeating patterns, random tile alternatives, and two-axis symmetry.
+* [Feature] Added rectangular tile selection, copyable stamps with layout rotation and flipping, and atomic overlap-safe area movement.
+* [Feature] Added destination placement filters and optional transactional tile drawing integration with the existing undo and redo history service.
+* [Improve] Added bilingual tile drawing integration documentation and graphics-free regression checks.
+* [Bug] Fixed vector path serialization to persist segment types and endpoints and register circular arcs.
+
+### Controls
+* [Feature] Added per-workspace, per-texture sampler selection for sharp pixel artwork without changing other textures.
+* [Bug] Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.
+* [Bug] Preserved rapid primary mouse presses and releases between frames on Windows when native mouse events are available, so fast joystick drags start at the original press position.
+* [Bug] Migrated the Controls example to the current application configuration and shared font API.
+
+### Platforms
+* [Bug] Fixed WindowsDX12 compiler constants containing invalid line breaks.
+* [Bug] Fixed iOS platform builds by implementing the native window handle and using the managed home-directory API.
+
+### Misc
 * [Feature] Added optional typed custom properties to engine objects and definitions, with independent runtime values and explicit script access permissions.
 * [Feature] Added the optional language-independent scripting project with script source and binary payloads, engine registration, and isolated instance contracts.
 * [Feature] Added script service orchestration, guarded custom property access, explicit application function registration, and optional source compilation for export.
 * [Feature] Added an optional script component with multiple independent attachments, lifecycle callbacks, application events, and explicit scene execution permissions.
 * [Feature] Added versioned script configuration serialization and per-attachment fault isolation with contextual diagnostics and explicit retry.
-* [Change] Updated MonoGame framework and runtime dependencies to `3.8.7-preview.1`.
-* [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
-* [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
 * [Improve] Updated the Sasogine branding with the Homotherium logo and embedded its icon in NuGet packages.
-* [Improve] Added automatic template package version synchronization and simplified project generation for Visual Studio and .NET CLI.
-* [Improve] **Toolkit**: Added bilingual tile drawing integration documentation and graphics-free regression checks.
 * [Improve] Added bilingual scripting integration documentation and interpreter-free regression checks.
 * [Improve] Avoided timed callback argument allocations for script components whose host disables execution.
-* [Improve] Added typed equality to `Coordinate2` to avoid boxing during tile drawing and grid collection lookups.
-* [Improve] Reused a small Immediate-mode quad buffer to avoid discarding oversized GPU buffers after batch growth.
-* [Bug] Restored font batch state after rendering failures so subsequent batches can start normally.
-* [Bug] Fixed generated source-name collisions for same-named localization templates in separate namespaces.
-* [Bug] Fixed WindowsDX12 compiler constants containing invalid line breaks.
-* [Bug] Fixed missing camera factories in all project templates and early mobile platform condition evaluation.
-* [Bug] Fixed iOS platform builds by implementing the native window handle and using the managed home-directory API.
-* [Bug] Fixed nullable localization diagnostic locations and registered localization analyzer rules for warning-free builds.
-* [Bug] **Controls**: Fixed virtual joysticks staying deflected after release outside the control, touch cancellation, capture loss, or window focus loss. The stick and its output reset immediately.
-* [Bug] **Controls**: Preserved rapid primary mouse presses and releases between frames on Windows when native mouse events are available, so fast joystick drags start at the original press position.
-* [Bug] **Toolkit**: Fixed vector path serialization to persist segment types and endpoints and register circular arcs.
 * [Bug] Fixed duplicate NuGet icon packing in the core package.
-* [Bug] Migrated the Controls example to the current application configuration and shared font API.
 
 ## [0.14.1-alpha] - 2026-11-12 (Boilerplate Reduction and Performance Optimization)
-* [Feature] **Controls**: Added recycling item templates and virtual stack, tile, and adaptive tile panels for `ItemsControl`.
-* [Feature] **Controls**: Added observable sources and templates to selectors, asset views, trees, tables, tabs, carousels, and menus.
-* [Feature] **Controls**: Embedded all five bundled skins and added typed loading via `ControlSkin.LoadEmbedded()` to simplify skin setup.
-* [Feature] **Controls**: Added automatic workspace skins, named registration, and cached runtime switching.
-* [Feature] **Controls**: Embedded three Noto families and enabled default UI text without font setup.
+
+### Basic
 * [Change] Renamed `FontAssetDefinition.WeightDefinition` and `StyleDefinition` to `Weight` and `Style` for improved API clarity and consistency.
 * [Change] Replaced application factory overrides with `ConfigureApplication()` and pre-device graphics configuration.
 * [Change] Made `MeshRenderer` internal and moved public mesh drawing to `RenderScope.DrawMesh()` to reduce rendering boilerplate.
-* [Change] **Controls**: Replaced Controls font adapters with the shared `IFont` API and isolated FontStashSharp in the engine.
-* [Change] **Controls**: Renamed `GridSplitter.Direction` to `GridSplitter.Orientation`.
-* [Improve] **Controls**: Improved nullable string support, along with various minor fixes and improvements.
-* [Improve] **Controls**: Isolated scrolling from workspace layout and reduced hover, hit-testing, and rendering traversal costs.
-* [Improve] **Controls**: Carousel slides now move page visuals without rearranging page content every frame.
-* [Improve] **Controls**: Reused font inheritance and text measurements to reduce layout spikes when opening dense pages.
-* [Improve] **Controls**: Reduced host setup with workspace-owned input sampling, layout, and drawing.
-* [Improve] **Controls**: Simplified `SceneViewport` with an owned render target, pixel mapping, and color picking.
-* [Improve] **Controls**: Coalesced layout and visual invalidations and limited layout preparation to affected branches.
-* [Bug] **Controls**: Fixed `Grid.Place()` ignoring the `columnSpan` parameter.
-* [Bug] **Controls**: Fixed menu measurement, drawing, and access keys for entries without text.
+
+### Controls
+* [Feature] Added recycling item templates and virtual stack, tile, and adaptive tile panels for `ItemsControl`.
+* [Feature] Added observable sources and templates to selectors, asset views, trees, tables, tabs, carousels, and menus.
+* [Feature] Embedded all five bundled skins and added typed loading via `ControlSkin.LoadEmbedded()` to simplify skin setup.
+* [Feature] Added automatic workspace skins, named registration, and cached runtime switching.
+* [Feature] Embedded three Noto families and enabled default UI text without font setup.
+* [Change] Replaced Controls font adapters with the shared `IFont` API and isolated FontStashSharp in the engine.
+* [Change] Renamed `GridSplitter.Direction` to `GridSplitter.Orientation`.
+* [Improve] Improved nullable string support, along with various minor fixes and improvements.
+* [Improve] Isolated scrolling from workspace layout and reduced hover, hit-testing, and rendering traversal costs.
+* [Improve] Carousel slides now move page visuals without rearranging page content every frame.
+* [Improve] Reused font inheritance and text measurements to reduce layout spikes when opening dense pages.
+* [Improve] Reduced host setup with workspace-owned input sampling, layout, and drawing.
+* [Improve] Simplified `SceneViewport` with an owned render target, pixel mapping, and color picking.
+* [Improve] Coalesced layout and visual invalidations and limited layout preparation to affected branches.
+* [Bug] Fixed `Grid.Place()` ignoring the `columnSpan` parameter.
+* [Bug] Fixed menu measurement, drawing, and access keys for entries without text.
 
 ## [0.14.0-alpha] - 2026-11-09
-* [Feature] **Controls**: Added visible glyph bounds measurement to FontFaceControlFont for aligning text from different font families.
-* [Feature] **Controls**: Added templated ItemsControl with observable sources, item factories, interchangeable panels and editable Canvas items.
-* [Feature] **Controls**: Added move, resize, independent scale, rotation and pivot gestures with affine drawing/input, exact nested clipping and scene composition.
-* [Feature] **Controls**: Added JavaScript syntax highlighting, including module keywords and multiline template strings.
+
+### Basic
 * [Feature] Added XML localization tables and a managed translation-table asset with text and plural variants.
 * [Feature] Added immutable `ProductInfo` with currency metadata, localized prices, and separate price components for custom font selection.
 * [Feature] Added `CornerType` and corner-size overloads to `ShapeBatch` for filled and stroked rectangles, including brush, pen, and transformation support.
 * [Feature] Added PackageContainer for versioned packages with application-defined identifiers, separate metadata streams, and per-entry Brotli compression.
 * [Change] Changed `IProductInfo.Id` to `string` and `Price` to `decimal`; pseudo-product factories now require currency metadata and culture. See `Docs/in_app_purchases.md` for migration guidance.
-* [Change] **Controls**: Replaced redundant enums with shared engine types and moved `CurveInterpolation` to `Gameplay.Curves`. Public API types and some numeric values changed; named style values remain compatible.
 * [Change] Renamed `EdgeType` to `CornerType` and corrected `Below` to `Bevel`; numeric values remain unchanged.
 * [Improve] Extended `PseudoPurchaseService` with localized prices, a EUR/USD demo catalog, validated read-only catalog snapshots, and synchronized ownership checks.
-* [Improve] **Controls**: Standardized enum reuse: shared types belong in engine modules; control-specific enums remain in Controls.
 * [Improve] Added an allocation-free geometry path for ordinary `ShapeBatch` rectangle outlines and reusable buffers for polygon strokes.
-* [Improve] **Documents**: Added missing `ReadCoordinate2`, `ReadCoordinate3`, `WriteCoordinate2`, and `WriteCoordinate3` methods for serialization.
-* [Bug] Isolated desktop keyboard events and Controls text subscriptions to prevent Android startup crashes when MonoGame lacks InputKeyEventArgs or GameWindow.TextInput.
-* [Bug] Fixed Android platform compilation with the required window handle, application-context imports, display-density conversion, and version-aware clipboard access.
 * [Bug] Localization falls back per missing text key and uses language-specific plural forms through the manager. Failed initial bindings no longer leave an event subscription behind.
 * [Bug] Fixed reversed `LowTieredScore` and `HighTieredScore` thresholds and edits resetting or moving values to another tier; the edited value now stays in its selected tier.
 * [Bug] Fixed `PseudoPurchaseService` accepting unknown product IDs and duplicate or invalid catalog entries.
-* [Bug] **Controls**: Fixed `ValueTextBox` overwriting numeric input during repeated updates; decimal input accepts dot and comma separators without floating-point display artifacts.
 * [Bug] Fixed overlapping `ShapeBatch` stroke geometry causing darker transparent joins and crossings and added finite-input checks and rollback after brush failures.
 * [Bug] Fixed `ShapeBatch` ignoring the selected shader technique and rendering with the first technique instead.
 * [Bug] Fixed overlapping shape-path corners, duplicate contour points, and invalid geometry parameters.
-* [Bug] **Controls**: Aligned text origins and rectangular drawing edges to device pixels while preserving fractional layout coordinates.
+
+### Controls
+* [Feature] Added visible glyph bounds measurement to FontFaceControlFont for aligning text from different font families.
+* [Feature] Added templated ItemsControl with observable sources, item factories, interchangeable panels and editable Canvas items.
+* [Feature] Added move, resize, independent scale, rotation and pivot gestures with affine drawing/input, exact nested clipping and scene composition.
+* [Feature] Added JavaScript syntax highlighting, including module keywords and multiline template strings.
+* [Change] Replaced redundant enums with shared engine types and moved `CurveInterpolation` to `Gameplay.Curves`. Public API types and some numeric values changed; named style values remain compatible.
+* [Improve] Standardized enum reuse: shared types belong in engine modules; control-specific enums remain in Controls.
+* [Bug] Fixed `ValueTextBox` overwriting numeric input during repeated updates; decimal input accepts dot and comma separators without floating-point display artifacts.
+* [Bug] Aligned text origins and rectangular drawing edges to device pixels while preserving fractional layout coordinates.
+
+### Platforms
+* [Bug] Isolated desktop keyboard events and Controls text subscriptions to prevent Android startup crashes when MonoGame lacks InputKeyEventArgs or GameWindow.TextInput.
+* [Bug] Fixed Android platform compilation with the required window handle, application-context imports, display-density conversion, and version-aware clipboard access.
+
+### Misc
+* [Improve] Added missing `ReadCoordinate2`, `ReadCoordinate3`, `WriteCoordinate2`, and `WriteCoordinate3` methods for serialization.
 
 ## [0.13.0-alpha] - 2026-11-02
-* [Feature] **Controls**: Introduced Sasogine Controls, a new UI system.
+
+### Basic
 * [Feature] Added generic `ValueChangingEventArgs<T>` and `ValueChangedEventArgs<T>` for value change notifications, with cancellation support before changes are applied.
 * [Feature] Added support for registering cleanup actions in `DisposeManager`.
 * [Feature] Added a scene transition system with timed and asynchronous transitions, including update and rendering support.
@@ -197,21 +222,27 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added optional definition cloning, settings copying, and reset support through `IDefinitionCloneable`, `IDefinitionSettingsCopyable`, `IDefinitionResettable`, and `DefinitionExtensions`, including `Try` methods.
 * [Improve] Added automatic initialization of registered `IPlatformInitializable` services during application startup.
 * [Improve] Extended all frame sets and tile frame sets with multiple texture pages, per-frame texture indices, and matching XML/JSON import, asset loading, and `MultiFrameBatch` support.
-* [Improve] **Toolkit**: Added `SelectionTool.CanSelectLockedEntities`, disabled by default, to skip locked entities during pointer and area selection while preserving programmatic selection.
-* [Improve] Updated `WindowsWindow` to support parameterless construction and deferred initialization.* [Improve] **Toolkit**: Added proportional resizing with Shift to preserve the original aspect ratio.
 * [Improve] Unified service resolution in `GameServiceManager` and removed inconsistent interface validation.
 * [Improve] Improved `DisposeManager` with thread-safe registration, duplicate resource detection, and aggregated disposal exceptions.
 * [Improve] Enhanced `HistoryService` with undo/redo history access, change notifications, save-point tracking, and unsaved modification detection.
 * [Bug] Fixed history trimming to preserve the correct undo order.
 * [Bug] Fixed persistent scenes being loaded multiple times when reactivated.
-* [Bug] **Toolkit**: Fixed `SelectionTool` allowing transformations of locked entities, including in mixed selections.
+
+### Toolkit
+* [Improve] Added `SelectionTool.CanSelectLockedEntities`, disabled by default, to skip locked entities during pointer and area selection while preserving programmatic selection.
+* [Improve] Updated `WindowsWindow` to support parameterless construction and deferred initialization.* [Improve] Added proportional resizing with Shift to preserve the original aspect ratio.
+* [Bug] Fixed `SelectionTool` allowing transformations of locked entities, including in mixed selections.
+
+### Controls
+* [Feature] Introduced Sasogine Controls, a new UI system.
 
 ## [0.12.0-alpha] - 2026-10-21
+
+### Basic
 * [Feature] Introduced definition-inspector system.
 * [Feature] Added color models for RGB, HSL, HSV, linear RGB, and OKLab.
 * [Feature] Added color conversion and manipulation extensions for MonoGame colors.
 * [Feature] Added `GetKey` and `TryGetKey` support for resolving registry keys from definitions.
-* [Feature] **Documents**: Added missing `Path` extensions for `FormatWriterBase` and `FormatReaderBase`.
 * [Feature] Added asset store sections for organizing related assets.
 * [Feature] Extended segment options for quad mesh generation.
 * [Feature] Added `Brush` and `Pen` abstractions for fill and stroke rendering.
@@ -226,15 +257,11 @@ All notable changes to this project will be documented in this file.
 * [Change] Renamed `Path.IsPointInPolygon` to `Path.Contains` for a more consistent containment API.
 * [Change] Reworked `ShapeBatch` for brush- and pen-based rendering.
 * [Change] Renamed `AssetStore.CreateIntegratedAssets()` to `AssetStore.CreateAssets()`.
-* [Change] Added aspect-ratio-preserving resizing to the Selection Tool.
 * [Change] Added coercion support for selection transformations.
 * [Change] Replaced MonoGame `Rectangle` and `Point` with Sasogine's `PixelBounds2` and `Coordinate2` in texture cropping APIs.
 * [Change] Renamed RandomUtil to Randomizer.
-* [Change] Reworked Selection Tool callbacks to use the unified `SelectionTransformState` lifecycle.
 * [Change] Removed GameApplicationBase and AssetStore constructors from EmbeddedResourceSource to reduce coupling.
 * [Change] Refactored the randomization system with new generators, curve-based distributions, expressions, stateful patterns, and Value, Perlin, Worley, and Fractal noise in 1D, 2D, and 3D.
-* [Improve] **Toolkit**: Extended Selection Tool coercion for movement, resizing, rotation, and rotation pivots.
-* [Improve] **Toolkit**: Added started, changed, completed, and cancelled transform states.
 * [Improve] Added DepthScale to ObliqueCamera2 to control preservation of local Z depth for depth testing.
 * [Improve] Added missing `Path.Contains` overloads for point containment and hit testing, including support for transformed paths, polygon contours, holes, and nested contours.
 * [Improve] Added a preparation hook to `AssetStore`.
@@ -251,12 +278,23 @@ All notable changes to this project will be documented in this file.
 * [Improve] Snapped facilities now follow terrain movement and rotation.
 * [Improve] Extended `SwitchState` with a new `Cycling` state for time-controlled operation.
 * [Improve] Added terrain tracking for snapped facilities.
-* [Bug] **Toolkit**: Fixed Selection Tool handles being displayed for disabled transformations.
 * [Bug] Fixed incorrect alpha blending in `RenderScope` that caused bright outlines around certain textures.
 * [Bug] Fixed incorrect depth rendering and object occlusion by enabling Depth24 depth buffering.
 * [Bug] Fixed a race condition in asynchronous initialization by ensuring objects are initialized before dependent components can access them.
 
+### Toolkit
+* [Change] Added aspect-ratio-preserving resizing to the Selection Tool.
+* [Change] Reworked Selection Tool callbacks to use the unified `SelectionTransformState` lifecycle.
+* [Improve] Extended Selection Tool coercion for movement, resizing, rotation, and rotation pivots.
+* [Improve] Added started, changed, completed, and cancelled transform states.
+* [Bug] Fixed Selection Tool handles being displayed for disabled transformations.
+
+### Misc
+* [Feature] Added missing `Path` extensions for `FormatWriterBase` and `FormatReaderBase`.
+
 ## [0.11.0-alpha] - 2026-09-30 (Major Development Milestone — Large API and Architecture Overhaul)
+
+### Basic
 * [Feature] Introduced asset support for integer-indexed `IndexedFrameSet`, strongly typed `IndexedFrameSet<TEnum>`, and keyed `KeyedFrameSet` frame sets.
 * [Feature] Added context-aware `Template<T, TContext>` support for runtime object creation.
 * [Feature] Added context-aware shader creation using `ShaderAssetContext`.
@@ -276,14 +314,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added property validation, coercion, change notifications, and attribute metadata support for definition properties.
 * [Feature] Added cached reflection-based definition property discovery and access as an optional fallback.
 * [Feature] Added `Language.ToCulture()` overloads for default culture conversion, region-specific cultures, custom `NumberFormatInfo`, and combined region/number-format customization.
-* [Change] **Documents**: Aligned document and serialization integration with Sasodoc under the shared `Sachssoft.Documents` namespace hierarchy.
-* [Change] **Documents**: Moved Engine-specific document integration under `Sachssoft.Documents.Engine`.
-* [Change] **Toolkit**: Flattened tool namespaces by consolidating selection and vector tools under the common components tool namespace.
-* [Change] **Toolkit**: Extended `Object2InsertHandlerBuilder` with `WithMode()` for fixed and dynamically resolved insertion modes.
 * [Change] Decoupled Sasogine from DesktopGL using `MonoGame.Framework.Native`.
-* [Change] Split the engine into `Basic`, `Documents`, and `Toolkit` projects.
-* [Change] Separated platform and rendering backend projects.
-* [Change] Updated dependent projects to use the backend-independent Sasogine core.
 * [Change] Changed the root namespace from `Sachssoft.Sasogine` to `Sachssoft.Engine`.
 * [Change] Moved general timing and easing functionality to the common timing namespace.
 * [Change] Separated frame set runtime types from the asset system by replacing `Texture2DAsset` references with `Texture2D`.
@@ -312,8 +343,6 @@ All notable changes to this project will be documented in this file.
 * [Improve] Applied `Id` and `Class` from engine object definitions during construction instead of waiting for the first load or reload.
 * [Improve] Added `Texture2DFlipMode` support and refactored quad generation to `QuadMesh<TVertex>`.
 * [Improve] Refactored `MeshGenerator` to use generic mesh implementations for quad, polygon, cube, sphere, and skybox generation.
-* [Improve] Strengthened API library guidelines by treating most warnings as errors, improving code stability and cleanliness, and completing XML documentation.
-* [Improve] Improved consistency between Sasogine and Sasodoc APIs to simplify shared document and serialization code.
 * [Improve] Extended asset resolving, synchronization, and resource handling architecture.
 * [Improve] Improved definition binding and referencable collection infrastructure for shared runtime object resolution.
 * [Improve] Extended rendering and mesh APIs with additional utilities and component improvements.
@@ -322,22 +351,35 @@ All notable changes to this project will be documented in this file.
 * [Improve] Extended arrange and sorting functionality for `EntityCollections`.
 * [Improve] Extended `Path` with additional geometry utilities.
 * [Improve] Added range operations and safe removal methods to collections.
-* [Bug] **Toolkit**: Fixed incorrect initial selection bounds before the first vector shape edit.
 * [Bug] Fixed several bugs revealed by stricter code guidelines, including issues with incorrect overrides, virtual members, and other API inconsistencies.
 
+### Toolkit
+* [Change] Flattened tool namespaces by consolidating selection and vector tools under the common components tool namespace.
+* [Change] Extended `Object2InsertHandlerBuilder` with `WithMode()` for fixed and dynamically resolved insertion modes.
+* [Change] Split the engine into `Basic`, `Documents`, and `Toolkit` projects.
+* [Bug] Fixed incorrect initial selection bounds before the first vector shape edit.
+
+### Misc
+* [Change] Aligned document and serialization integration with Sasodoc under the shared `Sachssoft.Documents` namespace hierarchy.
+* [Change] Moved Engine-specific document integration under `Sachssoft.Documents.Engine`.
+* [Change] Separated platform and rendering backend projects.
+* [Change] Updated dependent projects to use the backend-independent Sasogine core.
+* [Improve] Strengthened API library guidelines by treating most warnings as errors, improving code stability and cleanliness, and completing XML documentation.
+* [Improve] Improved consistency between Sasogine and Sasodoc APIs to simplify shared document and serialization code.
+
 ## [0.2.1-alpha] - 2026-09-17
+
+### Basic
 * [Feature] Added `MultilingualValue` for multi-language values with fallback support.
-* [Change] **Documents**: Moved `DocumentFormatType` from Documents to the engine core.
 * [Change] Simplified asset definitions by removing the asset type parameter from `AssetDefinitionBase`.
 * [Improve] Improved attributes across asset definitions for better editor and inspector integration.
 
+### Misc
+* [Change] Moved `DocumentFormatType` from Documents to the engine core.
+
 ## [0.2.0-alpha] - 2026-09-17
-* [Feature] **Toolkit**: Added `VectorPathTool` for creating, editing, and transforming vector paths.
-* [Feature] **Toolkit**: Introduced a new bridge between the selection and vector path tools.
-* [Feature] **Documents**: Introduced serialization support and integrated the existing `Extension/Sasodoc` serialization functionality into Documents.
-* [Feature] **Documents**: Added serialization support for toolkits.
-* [Feature] **Documents**: Introduced new asset-stored markup.
-* [Feature] **Documents**: Introduced `ISerializationGameActivator` and preconfigured serialization activators as a unified facade for serialization, deserialization, and engine object creation.
+
+### Basic
 * [Feature] Introduced trackable collections with read-only views and efficient change tracking.
 * [Feature] Added definition binding.
 * [Feature] Introduced referenceable collections with fast object resolution and automatic identifier tracking.
@@ -346,12 +388,6 @@ All notable changes to this project will be documented in this file.
 * [Feature] Introduced strongly typed `GameRegistryKey<TIdentifier>` keys for combining serialization names with runtime identifiers.
 * [Feature] Introduced geometry utilities for sampling, segment projection, polygon operations, and rectangle paths.
 * [Feature] Introduced `IExecutionContext` for providing target and execution-specific data to runtime operations.
-* [Change] **Toolkit**: Reworked `Object2InsertTool` to use and manage `IDefinition` instances instead of runtime objects.
-* [Change] **Documents**: Renamed the `Markup` project and namespace to `Documents`.
-* [Change] **Documents**: Refactored `SerializationRegistry<TKey, TDefinition>` with type, key, and serialization-name lookup.
-* [Change] **Documents**: Added name- and key-based deserialization while serialization handlers are resolved automatically from definition types.
-* [Change] **Documents**: Consolidated extensions into partial `FormatReaderExtensions` and `FormatWriterExtensions` classes.
-* [Change] **Documents**: Replaced the factory registry with the new game and serialization registry architecture.
 * [Change] Refactored `IScriptEntity` to use `IExecutionContext` and added cancellation support for asynchronous execution.
 * [Change] Extended `GameRegistry` with definition-based object creation and strongly typed registry support.
 * [Change] Reworked `AssetStore` and added `CreateIntegratedAssets()` for providing integrated assets.
@@ -365,7 +401,25 @@ All notable changes to this project will be documented in this file.
 * [Change] Reworked localization to use language-based dictionaries and updated bindings to react to language changes.
 * [Improve] Extended mesh generation with `MeshVertexData` and more flexible `IVertexType` creation.
 
+### Toolkit
+* [Feature] Added `VectorPathTool` for creating, editing, and transforming vector paths.
+* [Feature] Introduced a new bridge between the selection and vector path tools.
+* [Change] Reworked `Object2InsertTool` to use and manage `IDefinition` instances instead of runtime objects.
+
+### Misc
+* [Feature] Introduced serialization support and integrated the existing `Extension/Sasodoc` serialization functionality into Documents.
+* [Feature] Added serialization support for toolkits.
+* [Feature] Introduced new asset-stored markup.
+* [Feature] Introduced `ISerializationGameActivator` and preconfigured serialization activators as a unified facade for serialization, deserialization, and engine object creation.
+* [Change] Renamed the `Markup` project and namespace to `Documents`.
+* [Change] Refactored `SerializationRegistry<TKey, TDefinition>` with type, key, and serialization-name lookup.
+* [Change] Added name- and key-based deserialization while serialization handlers are resolved automatically from definition types.
+* [Change] Consolidated extensions into partial `FormatReaderExtensions` and `FormatWriterExtensions` classes.
+* [Change] Replaced the factory registry with the new game and serialization registry architecture.
+
 ## [0.1.7-alpha] - 2026-09-11
+
+### Basic
 * [Feature] Added `INotifyTransformChanged` for event-based transform lifecycle notifications.
 * [Feature] Added `IReadOnlyAssetStore` for read-only asset lookup access.
 * [Feature] Added direct asset management to `AssetStore` using asset identifiers.
@@ -373,27 +427,39 @@ All notable changes to this project will be documented in this file.
 * [Improve] `AssetStore` now tracks `IEngineObjectIdentityChanged.IdChanged` and automatically updates asset lookup keys when an asset identifier changes.
 
 ## [0.1.6-alpha] - 2026-09-10
+
+### Basic
 * [Feature] Added configurable application-level debugging.
 * [Feature] Added `INotifyTransformChanged` and transform state tracking.
 * [Change] Removed the obsolete static `IGameApplication.Current` access and updated dependent APIs.
 * [Improve] Improved application dependency handling and reduced global state.
 
 ## [0.1.5.1-alpha] - 2026-09-10 (Transform Improvements)
+
+### Basic
 * [Feature] Added common `ITransform2` and `ITransform3` transform sources and capability interfaces.
 * [Change] Updated existing transform-related interfaces to use the new common transform capabilities.
 
 ## [0.1.5-alpha] - 2026-09-09
+
+### Basic
 * [Feature] Added read-only 2D transform interfaces for move, resize, rotation, pivot, scale, and skew capabilities.
 * [Feature] Added the missing generic `IReference<T>` interface for strongly typed engine object references.
 * [Feature] Introduced the new `Graphics.Colors` namespace with `NormalizedColor` and color conversion utilities.
-* [Change] Remove the `protected` modifier from the `Interactions` property in `ToolBase`.
 * [Improve] Updated `Reference<T>` and `ObservableReference<T>` to implement `IReference<T>`.
 
+### Toolkit
+* [Change] Remove the `protected` modifier from the `Interactions` property in `ToolBase`.
+
 ## [0.1.4.1-alpha] - 2026-09-08 (Hotfix)
+
+### Basic
 * [Feature] Added missing mutable and read-only asset collections with resolver, MVVM, and reactive support.
 * [Improve] Extended `Reference.Resolve` and `ObservableReference.Resolve` with direct `IEngineObjectResolver` support while retaining resolver provider support.
 
 ## [0.1.4-alpha] - 2026-09-08
+
+### Basic
 * [Feature] Introduced `ObservableReference` for hot reload, live asset changes, and MVVM or similar reactive patterns.
 * [Improve] Extended entity collections with resolver and MVVM support, similar to asset collections.
 * [Improve] Added `IEngineReferenceable` support to `IEntity` for resolution by identifier and class.
@@ -403,6 +469,8 @@ All notable changes to this project will be documented in this file.
 * [Improve] Improved `FontAsset` loading and runtime font resource handling.
 
 ## [0.1.3-alpha] - 2026-09-07
+
+### Basic
 * [Feature] Introduced initializable entities with initialization and deinitialization lifecycle support.
 * [Change] Refactored entity collections to support typed initialization contexts and automatic entity lifecycle management.
 * [Change] Removed the unused `IEntityCollectionProvider` interface.
@@ -411,27 +479,31 @@ All notable changes to this project will be documented in this file.
 * [Improve] Added `PackageChanging` event to `PackageContextService`.
 
 ## [0.1.2-alpha] - 2026-09-06
+
+### Basic
 * [Feature] Introduced `Vector2Extensions` and `Vector3Extensions` for convenient conversions to Sasogine point and size types.
 * [Change] Continued the API improvements introduced in `0.1.1-alpha`.
 * [Change] Updated geometry APIs to use appropriate point and vector types.
 * [Improve] Improved `Point2` and `Point3` interoperability with `Vector2` and `Vector3`.
 * [Improve] Added `Point2` support to geometry sampling and path utilities.
+
+### Toolkit
 * [Improve] Updated and optimized the Toolkit for compatibility with the latest Sasogine API changes.
 
 ## [0.1.1-alpha] - 2026-09-05
+
+### Basic
 * [Feature] Enhanced `EntityCollection` with generic type support.
 * [Change] Corrected API types, for example by replacing `Vector2` with `Point2` for position values.
 
 ## [0.1.0-alpha] - 2026-09-04
-* [Feature] **Toolkit**: Added `SelectionTool` for selecting and transforming objects.
-* [Feature] **Toolkit**: Added `ObjectInsertTool` for creating and placing objects.
+
+### Basic
 * [Feature] Added `ThreadSafeLazy<T>` for thread-safe lazy initialization.
 * [Feature] Introduced `ComponentBase` with support for reusable component services.
 * [Feature] Added `IComponentService` for reusable services managed by components.
-* [Feature] Established a dedicated build project for source generators and compile-time analyzers.
 * [Feature] Introduced `Point2`, `Point3`, `PixelPoint2`, and `PixelPoint3` as framework-independent point types, reducing dependency on MonoGame's `Point`.
 * [Feature] Added `ICursorState` with camera-aware cursor handling for services and tools.
-* [Feature] Introduced `ToolContext` and `ToolInteractions` for shared tool state and standardized interaction mappings.
 * [Feature] Added composable transform definition interfaces, including `ITransformMovable2Definition` and `ITransformRotatable2Definition`.
 * [Change] Updated `IInteraction.Update` with `SceneUpdateContext` for component service integration.
 * [Change] Reworked the input interaction system with `SceneUpdateContext` updates and a new interaction listener.
@@ -443,7 +515,6 @@ All notable changes to this project will be documented in this file.
 * [Improve] Improved geometry utilities and shape path generation.
 * [Improve] Improved input handling with boxing-free enum conversion and reduced LINQ usage in performance-critical paths.
 * [Improve] Refactored input state wrappers, mouse/touch handling, shortcuts, and vibration support.
-* [Improve] Refactored `ToolComponentBase` to use shared component services and unified tool interaction and cursor handling.
 * [Improve] Enhanced `ValueBuffer<T>` with operators and value conversions.
 * [Improve] Optimized `DirectLazy<T>` for lightweight lazy initialization.
 * [Improve] Hardened `DisposeManager` with safer resource registration and reverse-order disposal.
@@ -456,7 +527,6 @@ All notable changes to this project will be documented in this file.
 * [Improve] Extended `VectorExtension` with additional vector operations and corrected projection calculations.
 * [Improve] Expanded `VectorMath` with optimized line and segment geometry utilities.
 * [Improve] Unified component services under `IComponentService` and introduced `IUpdatableComponentService` for services participating in the update cycle.
-* [Improve] Updated selection definition interfaces to inherit from their corresponding transform definition interfaces, such as `ISelectionMovable2Definition : ITransformMovable2Definition`.
 * [Improve] Various minor improvements and optimizations across the codebase.
 * [Improve] Added `ISize2Definition` and `ISize3Definition` to provide shared size properties and avoid ambiguous interface member inheritance.
 * [Improve] Improved diagnostics and performance monitoring.
@@ -468,16 +538,30 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed asset loading state handling.
 * [Bug] Prevented unsafe normalization of near-zero vectors.
 
+### Toolkit
+* [Feature] Added `SelectionTool` for selecting and transforming objects.
+* [Feature] Added `ObjectInsertTool` for creating and placing objects.
+* [Feature] Introduced `ToolContext` and `ToolInteractions` for shared tool state and standardized interaction mappings.
+* [Improve] Refactored `ToolComponentBase` to use shared component services and unified tool interaction and cursor handling.
+* [Improve] Updated selection definition interfaces to inherit from their corresponding transform definition interfaces, such as `ISelectionMovable2Definition : ITransformMovable2Definition`.
+
+### Misc
+* [Feature] Established a dedicated build project for source generators and compile-time analyzers.
+
 ## [0.0.5.1-alpha] - 2026-08-31
-* [Feature] Added support for the skew transform interface in selection tools.
+
+### Basic
 * [Improve] Implemented the non-generic `IList` interface for all mutable collections.
 * [Improve] Changed `EngineObjectCollection<T>` from `ICollection<T>` to `IList<T>`.
 * [Improve] Marked the legacy asset loading methods in `AssetStore` as obsolete.
 * [Bug] Fixed several minor bugs.
 
+### Toolkit
+* [Feature] Added support for the skew transform interface in selection tools.
+
 ## [0.0.5-alpha] - 2026-08-30
-* [Feature] **Documents**: Introduced markup support for Sasogine.
-* [Feature] **Documents**: Added support for loading `IndexedFrameSet` and `KeyedFrameSet`.
+
+### Basic
 * [Feature] Added missing enum-based `IndexedFrameSet`.
 * [Feature] Added `Command` and generic `Command<T>` implementations with execution conditions and `CanExecuteChanged` notifications.
 * [Change] Removed incorrect rendering properties.
@@ -486,23 +570,31 @@ All notable changes to this project will be documented in this file.
 * [Change] Refactored dimension-dependent types into explicit 2D and 3D variants.
 * [Improve] Added constructors to `BasicShader`, including an overload that accepts a `GraphicsDevice`.
 * [Improve] Extended `Size` and `PixelSize` with additional arithmetic operators and immutable methods.
-* [Improve] Extended `ISelectionTarget` with new `ISelectionTarget2D` and `ISelectionTarget3D` interfaces.
-* [Improve] Refactored selection capability interfaces (`ISelectionMovable`, `ISelectionResizable`, `ISelectionRotatable`) into separate 2D and 3D variants.
 * [Bug] Fixed `DiffuseMaterial.Apply()` not applying the shader.
 * [Bug] Fixed multiple actions registered for the same input combination being overwritten.
 
+### Toolkit
+* [Improve] Extended `ISelectionTarget` with new `ISelectionTarget2D` and `ISelectionTarget3D` interfaces.
+* [Improve] Refactored selection capability interfaces (`ISelectionMovable`, `ISelectionResizable`, `ISelectionRotatable`) into separate 2D and 3D variants.
+
+### Misc
+* [Feature] Introduced markup support for Sasogine.
+* [Feature] Added support for loading `IndexedFrameSet` and `KeyedFrameSet`.
+
 ## [0.0.4.1-alpha] - 2026-08-28
+
+### Basic
 * [Feature] Introduced gameplay capability interfaces.
 * [Feature] Added gameplay capabilities for movement, rotation, and enable state.
+
+### Toolkit
 * [Feature] Introduced Selection Tool content interfaces and added selection, locking, movement, rotation, scaling, and resizing support.
 
 ## [0.0.4-alpha] - 2026-08-25
-* [Feature] Introduced a new Tool System based on `ToolComponentBase` for managing interactive editor tools and their lifecycle.
+
+### Basic
 * [Feature] Introduced the geometry batch `ShapeBatch` for efficient rendering of shapes with fewer draw calls.
 * [Feature] Added geometry samplers for Catmull-Rom, B-Spline, and Hermite curves.
-* [Feature] Implemented polygon triangulation through a backend interface using `LibTessDotNet`.
-* [Feature] Implemented polygon clipping, offsetting and simplification through backend interfaces using `Clipper2`.
-* [Feature] Implemented polygon transformation through a backend interface.
 * [Feature] Added a polygon mesh generator to `MeshGenerator`.
 * [Change] Made `Path` immutable and optimized it for geometry caching.
 * [Improve] Implemented change consumption support for `ValueBuffer<T>`
@@ -511,10 +603,22 @@ All notable changes to this project will be documented in this file.
 * [Improve] Improved path processing and geometry caching.
 * [Improve] Improved path tools for multi-polygon paths.
 
+### Toolkit
+* [Feature] Introduced a new Tool System based on `ToolComponentBase` for managing interactive editor tools and their lifecycle.
+
+### Misc
+* [Feature] Implemented polygon triangulation through a backend interface using `LibTessDotNet`.
+* [Feature] Implemented polygon clipping, offsetting and simplification through backend interfaces using `Clipper2`.
+* [Feature] Implemented polygon transformation through a backend interface.
+
 ## [0.0.3.1-alpha] - 2026-08-21
+
+### Toolkit
 * [Feature] Added `InteractionFlags` for exposing interaction states to tool components.
 
 ## [0.0.3-alpha] - 2026-07-28
+
+### Basic
 * [Feature] Added scene runtime settings for game modes and options, such as enabling debug features.
 * [Feature] Added `Vector3` conversion support to `Coordinate2`.
 * [Feature] Added `IPlatformFileStore` service for platform-specific resource source handling.
@@ -535,6 +639,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed missing `IShaderTransform` implementation in `ShaderBase`, required for automatic default camera assignment in primitives.
 
 ## [0.0.2-alpha] - 2026-07-18
+
+### Basic
 * [Feature] Added `Viewport` and `RenderSize` properties to `ViewportCursorService`.
 * [Feature] Added `Service` to `GameConfiguration`.
 * [Feature] Added `ToBox` methods to `Bounds` and `PixelBounds`.
@@ -554,7 +660,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed rendering inconsistencies caused by mixed camera and object transformations.
 
 ## [0.0.1-alpha] - 2026-07-14
+
+### Basic
 * [Feature] Initial alpha release
 * [Feature] Initial Sasogine engine framework release
-
-
