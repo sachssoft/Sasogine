@@ -36,6 +36,10 @@ var wrapProperties = registry.GetProperties(typeof(Sachssoft.Engine.Controls.Lay
 Require(wrapProperties.ContainsKey(nameof(OrientedRangeControl.Orientation)) && !wrapProperties.ContainsKey("Axis"),
     "WrapPanel must register only the unified orientation key.");
 
+var textAlignment = registry.GetProperties(typeof(TextBox)).Single(p => p.Name == nameof(TextBox.TextVerticalAlignment));
+Require(!textAlignment.IsNullable && !textAlignment.HasDefaultValue && textAlignment.Converter == "LayoutAlignment",
+    "The contextual text alignment must be registered without a fixed or nullable default.");
+
 const string nativeManifest = """
 <UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
   <Palette><Color name="Accent" value="#81AAE0" /></Palette>

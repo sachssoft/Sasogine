@@ -59,6 +59,18 @@
 		<Compile Update="Image.Properties.cs">
 			<DependentUpon>Image.cs</DependentUpon>
 		</Compile>
+		<Compile Update="TextBox.Properties.cs">
+			<DependentUpon>TextBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="PasswordBox.Properties.cs">
+			<DependentUpon>PasswordBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ValueTextBox.Properties.cs">
+			<DependentUpon>ValueTextBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="NumericSpinner.Properties.cs">
+			<DependentUpon>NumericSpinner.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>

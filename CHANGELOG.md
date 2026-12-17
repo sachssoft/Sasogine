@@ -53,6 +53,8 @@ All notable changes to this project will be documented in this file.
 * [Improve] **Controls**: Separated scroll viewer, scrollbar and slider properties into nested project files and added editor metadata for their style properties.
 * [Improve] **Controls**: Separated range and wrap panel properties into nested project files and added editor metadata.
 * [Improve] **Controls**: Organized progress, value, icon value, text and image controls into nested property files and completed editor metadata for their style properties.
+* [Improve] **Controls**: Organized text, password and numeric input controls into nested property files and completed editor metadata for their style properties.
+* [Bug] **Controls**: Registered context-dependent text alignment metadata without treating its nullable storage sentinel as a public default.
 * [Bug] **Controls**: Resolved compile-time style metadata for range values whose getters also read style-backed bounds.
 * [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.
 * [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.

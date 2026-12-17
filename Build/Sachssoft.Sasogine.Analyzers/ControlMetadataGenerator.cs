@@ -217,7 +217,10 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
                 var symbol = model.GetSymbolInfo(name, token).Symbol;
                 if (symbol is IFieldSymbol field &&
                     field.Type is INamedTypeSymbol named && SymbolEqualityComparer.Default.Equals(named.OriginalDefinition, styleProperty) &&
-                    SymbolEqualityComparer.Default.Equals(named.TypeArguments[0], root.Type))
+                    (SymbolEqualityComparer.Default.Equals(named.TypeArguments[0], root.Type) ||
+                        named.TypeArguments[0] is INamedTypeSymbol optional &&
+                        optional.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T &&
+                        SymbolEqualityComparer.Default.Equals(optional.TypeArguments[0], root.Type)))
                     fields.Add(field);
                 else if (symbol is IPropertySymbol forwarding &&
                     SymbolEqualityComparer.Default.Equals(forwarding.ContainingType, root.ContainingType))
@@ -274,6 +277,10 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
                 if (model.GetOperation(variable.Initializer.Value, context.CancellationToken) is IObjectCreationOperation creation && creation.Arguments.Length == 1)
                     defaultValue = SafeValue(creation.Arguments[0].Value);
             }
+
+            // A nullable storage sentinel does not declare the resolved default of a non-nullable public property.
+            if (!nullable && defaultValue == "null")
+                defaultValue = null;
         }
 
         var enumType = nullable && property.Type is INamedTypeSymbol nt && nt.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T

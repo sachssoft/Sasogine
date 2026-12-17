@@ -12,7 +12,9 @@ recommended even though recognition does not require the attribute. Only supply
 additional information that cannot be inferred. Labels, descriptions and
 categories use English. The XML summary is the default description. Numeric
 hints are not runtime validation. Unrepresentable class fallback expressions are
-reported as unavailable, not guessed.
+reported as unavailable, not guessed. A nullable backing field may supply a
+non-nullable, context-dependent public property; its null sentinel is not exposed
+as a fixed metadata default.
 
 ```csharp
 /// <summary>Gets or sets the logical text spacing.</summary>
