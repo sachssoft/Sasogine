@@ -108,6 +108,9 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed image crop validation and removed source resolution state changes during drawing.
 * [Bug] Kept chart rendering consistent with cached series geometry and ignored inactive fixed bounds during automatic scaling.
 * [Bug] Synchronized color picker fields after external color changes and validated model and hexadecimal input.
+* [Bug] Validated asset view geometry, pointer ownership and drag payloads after source changes.
+* [Bug] Validated asset preview crops and refreshed disposed borrowed textures without loading during drawing.
+* [Bug] Kept reference picker dialogs synchronized with current assets and filters and prevented stale dialog results.
 
 
 ### Platforms

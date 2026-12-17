@@ -21,9 +21,18 @@ public sealed class ReferencePicker<T> : ReferencePicker where T : class, IEngin
         get => _value;
         set
         {
-            if (SetNotify(ref _value, value, ValueArgs)) ReferenceId = value?.Id;
+            bool changed = !ReferenceEquals(_value, value);
+            _value = value;
+            ReferenceId = NormalizeId(value?.Id);
+            if (changed)
+                NotifyPropertyChanged(ValueArgs);
         }
     }
+
+    /// <summary>Normalizes an empty reference to the base picker's null identifier.</summary>
+    /// <param name="id">The identifier stored in the typed reference.</param>
+    /// <returns>The identifier or null for an empty reference.</returns>
+    private static string? NormalizeId(string? id) => string.IsNullOrEmpty(id) ? null : id;
 
     /// <inheritdoc/>
     protected override bool Accepts(AssetItem asset) => asset.Target is T;
@@ -31,7 +40,7 @@ public sealed class ReferencePicker<T> : ReferencePicker where T : class, IEngin
     /// <inheritdoc/>
     protected override void OnReferenceChanged()
     {
-        if (_value?.Id != ReferenceId)
+        if (NormalizeId(_value?.Id) != ReferenceId)
             SetNotify(ref _value, ReferenceId is null ? null : new Reference<T>(ReferenceId), ValueArgs);
         base.OnReferenceChanged();
     }
@@ -41,6 +50,7 @@ public sealed class ReferencePicker<T> : ReferencePicker where T : class, IEngin
     {
         base.OnUpdate(elapsed);
         // Reference<T>.Id itself is mutable and does not expose notifications.
-        if (_value?.Id != ReferenceId) ReferenceId = _value?.Id;
+        string? id = NormalizeId(_value?.Id);
+        if (id != ReferenceId) ReferenceId = id;
     }
 }

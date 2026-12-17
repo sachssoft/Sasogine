@@ -9,47 +9,61 @@ public sealed class AssetDragSession
 {
     private AssetView? _owner;
     private ControlPointer _pointer;
+    private int _index;
     private Vector2 _position;
     /// <summary>
     /// Gets the active asset payload, or null when no gesture is active.
     /// </summary>
     public AssetItem? Payload { get; private set; }
 
-    internal void Begin(AssetView owner, AssetItem asset, ControlPointer pointer, Vector2 position)
+    internal void Begin(AssetView owner, int index, AssetItem asset, ControlPointer pointer, Vector2 position)
     {
         Cancel();
+        if (owner.Workspace is not Workspace workspace || !owner.IsCurrentAsset(index, asset) ||
+            workspace.GetCapturedControl(pointer) is not Control capture ||
+            (!ReferenceEquals(capture, owner) && owner.ItemsPresenter?.IndexFromContainer(capture) != index))
+            return;
+        workspace.ReleasePointer(capture, pointer);
+        owner.CancelInteraction();
+        if (!owner.IsCurrentAsset(index, asset) || !owner.IsAvailable(true) || !workspace.IsInActiveScope(owner))
+            return;
         _owner = owner;
+        _index = index;
         Payload = asset;
         _pointer = pointer;
         _position = position;
-        owner.CancelInteraction();
     }
 
     /// <summary>
-    /// Cancels the gesture and releases its capture.
+    /// Cancels the gesture without dispatching a drop.
     /// </summary>
     public void Cancel()
     {
-        if (_owner?.Workspace is Workspace workspace)
-            workspace.ReleasePointer(_owner, _pointer);
         _owner = null;
         Payload = null;
     }
 
     internal void Update(Workspace workspace)
     {
-        if (Payload is not null && _owner?.Workspace != workspace)
+        if (Payload is AssetItem asset && !IsCurrent(workspace, asset))
             Cancel();
     }
+
+    /// <summary>Checks the owner, active input scope and original source entry.</summary>
+    /// <param name="workspace">The workspace hosting the gesture.</param>
+    /// <param name="asset">The original asset payload.</param>
+    /// <returns>Whether the gesture is still valid.</returns>
+    private bool IsCurrent(Workspace workspace, AssetItem asset) => _owner is AssetView owner &&
+        owner.Workspace == workspace && owner.IsAvailable(true) && workspace.IsInActiveScope(owner) && owner.IsCurrentAsset(_index, asset);
 
     internal bool Handle(Workspace workspace, ControlInputEvent input)
     {
         if (Payload is not AssetItem asset)
             return false;
-        if (_owner?.Workspace != workspace)
+        if (!IsCurrent(workspace, asset))
         {
             Cancel();
-            return false;
+            return true;
         }
 
         if (input.Type == ControlInputEventType.PointerDown && input.Button == MouseButton.Right)

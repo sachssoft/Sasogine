@@ -49,15 +49,26 @@ public sealed class AssetItem
     /// </summary>
     public Exception? PreviewError { get; private set; }
     /// <summary>
-    /// Loads the preview at most once until explicitly invalidated. Textures remain caller-owned.
+    /// Loads the preview once until invalidated or its borrowed texture is disposed. Textures remain caller-owned.
     /// </summary>
     public void RequestPreview()
     {
+        if (_cached?.Texture.IsDisposed == true)
+            InvalidatePreview();
         if (_requested)
             return;
         _requested = true;
-        try { _cached = _preview?.Invoke(); }
-        catch (Exception error) { PreviewError = error; }
+        try
+        {
+            AssetPreview? preview = _preview?.Invoke();
+            if (preview is not null)
+                ObjectDisposedException.ThrowIf(preview.Texture.IsDisposed, preview.Texture);
+            _cached = preview;
+        }
+        catch (Exception error)
+        {
+            PreviewError = error;
+        }
     }
     /// <summary>
     /// Invalidates a stale or failed borrowed preview; the next visible update retries.

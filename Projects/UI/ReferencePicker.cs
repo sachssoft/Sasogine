@@ -208,6 +208,13 @@ public partial class ReferencePicker : ContentControl
         Identifier.Text = ReferenceId is null ? "None" : asset?.Name ?? "Missing: " + ReferenceId;
         Identifier.ToolTip = ReferenceId ?? "No reference";
         ClearButton.IsEnabled = AllowClear && ReferenceId is not null;
+        if (ActiveDialog is AssetPickerDialog dialog)
+        {
+            if (!ReferenceEquals(dialog.Assets.Source, Source))
+                dialog.Assets.Source = Source;
+            else
+                dialog.Assets.Refresh();
+        }
     }
 
     /// <summary>
@@ -236,7 +243,7 @@ public partial class ReferencePicker : ContentControl
     public void Browse()
     {
         Workspace? owner = Workspace;
-        if (owner is null || ActiveDialog is not null)
+        if (owner is null || ActiveDialog is not null || !IsAvailable() || !owner.IsInActiveScope(this))
             return;
         var dialog = new AssetPickerDialog();
         dialog.Assets.Filter = Matches;
@@ -251,11 +258,28 @@ public partial class ReferencePicker : ContentControl
         ActiveDialog = dialog;
         dialog.Closed += (_, _) =>
         {
+            if (!ReferenceEquals(ActiveDialog, dialog))
+                return;
             ActiveDialog = null;
-            if (dialog.Result == DialogResult.OK && Workspace == owner && dialog.SelectedAsset is AssetItem asset)
-                SelectAsset(asset);
+            if (dialog.Result != DialogResult.OK || Workspace != owner || !IsAvailable() || dialog.SelectedAsset is not AssetItem selected)
+                return;
+            foreach (AssetItem asset in Source)
+                if (asset.Id == selected.Id && Matches(asset))
+                {
+                    SelectAsset(asset);
+                    break;
+                }
         };
-        _ = owner.ShowDialog(dialog);
+        try
+        {
+            _ = owner.ShowDialog(dialog);
+        }
+        catch
+        {
+            if (ReferenceEquals(ActiveDialog, dialog))
+                ActiveDialog = null;
+            throw;
+        }
     }
 
     /// <summary>
@@ -266,7 +290,9 @@ public partial class ReferencePicker : ContentControl
     /// <inheritdoc/>
     protected override void OnDetached()
     {
-        ActiveDialog?.Close();
+        AssetPickerDialog? dialog = ActiveDialog;
+        ActiveDialog = null;
+        dialog?.Close();
         base.OnDetached();
     }
 }

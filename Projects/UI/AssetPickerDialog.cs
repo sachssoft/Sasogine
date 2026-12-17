@@ -102,6 +102,7 @@ public sealed partial class AssetPickerDialog : Dialog
     {
         base.OnOpening();
         SelectedAsset = null;
+        AcceptButton.IsEnabled = Assets.SelectedAsset is not null;
     }
 
     /// <inheritdoc/>

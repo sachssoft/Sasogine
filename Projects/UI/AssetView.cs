@@ -46,6 +46,12 @@ public sealed partial class AssetView : ListBox
     /// <summary>Stores the styled gap between adjacent asset tiles.</summary>
     private StyleProperty<float> _spacing = new(8f);
 
+    /// <summary>Identifies the pointer associated with the pressed asset.</summary>
+    private ControlPointer _dragPointer;
+
+    /// <summary>Identifies the source position associated with the pressed asset.</summary>
+    private int _dragIndex = -1;
+
     /// <summary>Stores the original pointer position used to recognize asset dragging.</summary>
     private Vector2 _dragStart;
 
@@ -62,6 +68,7 @@ public sealed partial class AssetView : ListBox
 
     /// <summary>
     /// Gets or sets the metadata snapshot. Call Refresh after changing an existing source collection.
+    /// This filtered metadata mode cannot be combined with the inherited ItemsSource.
     /// </summary>
     public IReadOnlyList<AssetItem> Source
     {
@@ -69,6 +76,9 @@ public sealed partial class AssetView : ListBox
         set
         {
             ArgumentNullException.ThrowIfNull(value);
+            if (ReferenceEquals(value, _source))
+                return;
+            VerifyMetadataSource();
             if (SetNotify(ref _source, value, SourceArgs))
                 Refresh();
         }
@@ -83,6 +93,9 @@ public sealed partial class AssetView : ListBox
         set
         {
             ArgumentNullException.ThrowIfNull(value);
+            if (value == _filterText)
+                return;
+            VerifyMetadataSource();
             if (SetNotify(ref _filterText, value, FilterTextArgs))
                 Refresh();
         }
@@ -96,6 +109,9 @@ public sealed partial class AssetView : ListBox
         get => _filter;
         set
         {
+            if (Equals(_filter, value))
+                return;
+            VerifyMetadataSource();
             if (SetNotify(ref _filter, value, FilterArgs))
                 Refresh();
         }
@@ -121,6 +137,7 @@ public sealed partial class AssetView : ListBox
         get => _tileSize.Value;
         set
         {
+            ValidateTileSize(value);
             if (_tileSize.SetLocal(value))
                 NotifyPropertyChanged(TileSizeArgs);
         }
@@ -129,12 +146,13 @@ public sealed partial class AssetView : ListBox
     /// <summary>
     /// Gets or sets the Spacing; a local assignment overrides the central style.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Unit = "px")]
     public float Spacing
     {
         get => _spacing.Value;
         set
         {
+            ValidateSpacing(value);
             if (_spacing.SetLocal(value))
                 NotifyPropertyChanged(SpacingArgs);
         }
@@ -149,6 +167,7 @@ public sealed partial class AssetView : ListBox
         get => _viewMode.Value;
         set
         {
+            ValidateViewMode(value);
             if (_viewMode.SetLocal(value))
                 NotifyPropertyChanged(ViewModeArgs);
         }
@@ -159,6 +178,7 @@ public sealed partial class AssetView : ListBox
     /// </summary>
     public void Refresh()
     {
+        VerifyMetadataSource();
         string? selected = SelectedAsset?.Id;
         SelectedIndex = -1;
         Items.Clear();
@@ -172,37 +192,57 @@ public sealed partial class AssetView : ListBox
         }
 
         for (int i = 0; i < Items.Count; i++)
-            if (((AssetItem)Items[i].Value!).Id == selected)
+            if (Items[i].Value is AssetItem asset && asset.Id == selected)
             {
                 SelectedIndex = i;
                 break;
             }
     }
 
+    /// <summary>Rejects metadata mutations while the inherited list uses a separate data source.</summary>
+    private void VerifyMetadataSource()
+    {
+        VerifyTreeMutation();
+        if (ItemsSource is not null)
+            throw new InvalidOperationException("Asset metadata filtering requires Source rather than ItemsSource.");
+    }
+
+    /// <summary>Checks that a drag still represents the same enabled entry in this view.</summary>
+    /// <param name="index">The source index at the beginning of the gesture.</param>
+    /// <param name="asset">The original asset payload.</param>
+    /// <returns>Whether the entry remains available for dragging.</returns>
+    internal bool IsCurrentAsset(int index, AssetItem asset) => (uint)index < (uint)Items.Count &&
+        Items[index].IsEnabled && ReferenceEquals(Items[index].Value, asset);
+
     /// <inheritdoc/>
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
         var input = args.Input;
-        base.OnInput(context, args);
         if (input.Type == ControlInputEventType.PointerDown && input.Button == Sachssoft.Engine.Input.MouseButton.Left)
         {
             _dragStart = input.Position;
-            int index = GetItemIndexAt(input.Position);
-            _dragCandidate = index >= 0 ? Items[index].Value as AssetItem : null;
+            _dragPointer = input.Pointer;
+            _dragIndex = GetItemIndexAt(input.Position);
+            _dragCandidate = _dragIndex >= 0 && Items[_dragIndex].IsEnabled ? Items[_dragIndex].Value as AssetItem : null;
         }
-        else if (input.Type == ControlInputEventType.PointerMove && _dragCandidate is AssetItem asset && !IsSwiping &&
+
+        base.OnInput(context, args);
+        if (input.Type == ControlInputEventType.PointerMove && input.Pointer == _dragPointer &&
+            _dragCandidate is AssetItem asset && IsCurrentAsset(_dragIndex, asset) && !IsSwiping &&
             Workspace is { } workspace && workspace.GetCapturedControl(input.Pointer) is { } capture &&
-            (ReferenceEquals(capture, this) || ItemsPresenter?.IndexFromContainer(capture) >= 0) &&
+            (ReferenceEquals(capture, this) || ItemsPresenter?.IndexFromContainer(capture) == _dragIndex) &&
             Vector2.DistanceSquared(_dragStart, input.Position) >= 36 &&
             (input.PointerKind != ControlPointerKind.Touch || MathF.Abs(input.Position.X - _dragStart.X) > MathF.Abs(input.Position.Y - _dragStart.Y)))
         {
+            int index = _dragIndex;
             if (input.PointerKind == ControlPointerKind.Touch)
-                SelectedIndex = GetItemIndexAt(_dragStart);
-            workspace.AssetDragging.Begin(this, asset, input.Pointer, input.Position);
+                SelectedIndex = index;
+            if (IsCurrentAsset(index, asset) && IsAvailable(true))
+                workspace.AssetDragging.Begin(this, index, asset, input.Pointer, input.Position);
             _dragCandidate = null;
             args.Handled = true;
         }
-        else if (input.Type == ControlInputEventType.PointerUp)
+        else if (input.Pointer == _dragPointer && (input.Type is ControlInputEventType.PointerUp or ControlInputEventType.PointerCancel))
             _dragCandidate = null;
     }
 
@@ -213,14 +253,33 @@ public sealed partial class AssetView : ListBox
         base.OnInteractionCancelled();
     }
 
-    /// <inheritdoc/>
-    protected override int GetColumnCount(float width)
+    /// <summary>Validates tile dimensions before they enter the layout pipeline.</summary>
+    /// <param name="value">The preferred logical tile size.</param>
+    private static void ValidateTileSize(Size2 value)
     {
-        ValidateSize(TileSize, false);
-        if (TileSize.Width <= 0 || TileSize.Height <= 0 || !float.IsFinite(Spacing) || Spacing < 0)
-            throw new InvalidOperationException("Invalid asset tile geometry.");
-        return ViewMode == AssetViewMode.List ? 1 : TiledPanel.CalculateColumns(width, TileSize.Width, Spacing, 0, Items.Count);
+        if (!float.IsFinite(value.Width) || !float.IsFinite(value.Height) || value.Width <= 0 || value.Height <= 0)
+            throw new ArgumentOutOfRangeException(nameof(value));
     }
+
+    /// <summary>Validates the gap between adjacent tiles.</summary>
+    /// <param name="value">The logical tile spacing.</param>
+    private static void ValidateSpacing(float value)
+    {
+        if (!float.IsFinite(value) || value < 0)
+            throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
+    /// <summary>Rejects undefined presentation modes.</summary>
+    /// <param name="value">The asset presentation mode.</param>
+    private static void ValidateViewMode(AssetViewMode value)
+    {
+        if (value is not (AssetViewMode.Tiles or AssetViewMode.List))
+            throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
+    /// <inheritdoc/>
+    protected override int GetColumnCount(float width) => ViewMode == AssetViewMode.List
+        ? 1 : TiledPanel.CalculateColumns(width, TileSize.Width, Spacing, 0, Items.Count);
 
     /// <inheritdoc/>
     protected override float GetItemWidth(float width) => ViewMode == AssetViewMode.List ? width : MathF.Min(width, TileSize.Width);
@@ -247,6 +306,8 @@ public sealed partial class AssetView : ListBox
     /// <inheritdoc/>
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs notification)
     {
+        if (notification.PropertyName is nameof(Items) or nameof(ItemsSource) or nameof(ViewMode))
+            _dragCandidate = null;
         if (ItemsPresenter is not null && ItemsPanel is null && notification.PropertyName is nameof(ViewMode) or nameof(TileSize) or nameof(Spacing))
             OnItemPresentationChanged();
         base.OnPropertyChanged(notification);
@@ -296,7 +357,7 @@ public sealed partial class AssetView : ListBox
         bool tiles = ViewMode == AssetViewMode.Tiles;
         var image = tiles ? new Bounds2(row.X + 8, row.Y + 6, MathF.Max(0, row.Width - 16), MathF.Max(0, row.Height - 50)) : new Bounds2(row.X + 5, row.Y + 4, MathF.Max(0, row.Height - 8), MathF.Max(0, row.Height - 8));
         context.FillRectangle(image, new Color(35, 42, 55));
-        if (asset.Preview is AssetPreview preview && !preview.Texture.IsDisposed)
+        if (image.Width > 0 && image.Height > 0 && asset.Preview is AssetPreview preview && !preview.Texture.IsDisposed)
         {
             float scale = MathF.Min(image.Width / preview.Source.Width, image.Height / preview.Source.Height);
             float w = preview.Source.Width * scale, h = preview.Source.Height * scale;
@@ -319,15 +380,21 @@ public sealed partial class AssetView : ListBox
             switch (entry.Key)
             {
                 case nameof(TileSize):
-                    if (_tileSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
+                    Size2 tileSize = Converters.Convert<Size2>("Size2", entry.Value);
+                    ValidateTileSize(tileSize);
+                    if (_tileSize.Apply(tileSize))
                         NotifyPropertyChanged(TileSizeArgs);
                     break;
                 case nameof(Spacing):
-                    if (_spacing.Apply(Converters.Convert<float>("Single", entry.Value)))
+                    float spacing = Converters.Convert<float>("Single", entry.Value);
+                    ValidateSpacing(spacing);
+                    if (_spacing.Apply(spacing))
                         NotifyPropertyChanged(SpacingArgs);
                     break;
                 case nameof(ViewMode):
-                    if (_viewMode.Apply(Converters.Convert<AssetViewMode>("AssetViewMode", entry.Value)))
+                    AssetViewMode viewMode = Converters.Convert<AssetViewMode>("AssetViewMode", entry.Value);
+                    ValidateViewMode(viewMode);
+                    if (_viewMode.Apply(viewMode))
                         NotifyPropertyChanged(ViewModeArgs);
                     break;
             }
