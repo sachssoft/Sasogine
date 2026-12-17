@@ -17,50 +17,69 @@ All notable changes to this project will be documented in this file.
 
 > **Notice:** Breaking changes may occur only in Alpha and Beta versions.
 
+### Project Groups
+
+| Group | Scope |
+|-|-|
+| Basic | Core engine, graphics, assets, input and services |
+| Templates | Project templates and generation |
+| Toolkit | Editing and development toolkit |
+| Controls | Native UI controls, styles and skins |
+| Platforms | Platform-specific implementations |
+| Misc | Other projects and repository-wide changes |
+
 </small>
 
 
 ## [0.16.x-alpha] - (Planned)
+
+### Basic
 * [Feature] Added `IFrameBatch` as a common submission contract for single- and multi-texture frame batches.
 * [Feature] Added `ITextureRegion` and rectangular, stretch, tiled, three- and nine-patch texture regions.
-* [Feature] **Controls**: Added named texture regions with local overrides and skin fallback.
-* [Feature] **Controls**: Added typed XML texture regions, multiple atlases, pixel bounds and manifest read/write support.
-* [Feature] **Controls**: Added solid color and texture brushes with independent opacity and named skin resources.
-* [Feature] **Controls**: Added named and inline texture regions for brushes and named brushes for skin states.
-* [Feature] **Controls**: Added compile-time style metadata and optional `StylePropertyAttribute` for editor tools.
-* [Feature] **Controls**: Added inheritable Default, Pixel, Smooth and Precise font rendering modes.
-* [Feature] **Controls**: Added a native Border control with background, outline, padding and stretch alignment.
-* [Feature] **Controls**: Added opt-in NineSliceRepeat with unscaled, clipped tiles.
-* [Feature] **Controls**: Added straight and premultiplied texture alpha modes, retaining the existing default.
-* [Feature] **Controls**: Added text alignment, configurable window title bars, close buttons and skin-based shadows.
-* [Feature] **Controls**: Exposed file and color dialog buttons and added a typed message box button factory.
-* [Feature] **Controls**: Exposed tree indentation and configured table header height as public style properties.
 * [Change] Breaking change: Renamed ShapeBatch brushes to `ShapePaint` and `Graphics.Paints`; use `Pen.Paint`.
-* [Change] **Controls**: Layout containers now require explicit styles; existing spacing defaults are retained.
-* [Change] **Controls**: Made `ButtonBase` abstract; instantiate `Button` instead.
-* [Change] **Controls**: Added `ToggleButtonBase` with nullable `IsChecked`; RadioButton now derives from SelectorButton.
-* [Change] **Controls**: Renamed `Switch` and its skin key to `ToggleSwitch`.
-* [Change] **Controls**: Replaced `Axis` with `Orientation` in range controls and WrapPanel.
-* [Change] **Controls**: Moved orientation to `OrientedRangeControl`; ValueBar remains horizontal-only.
-* [Change] **Controls**: Removed NumericSpinner aliases; use Minimum, Maximum, Value and Increment.
-* [Change] **Controls**: Made HeaderContentControl abstract; GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
-* [Change] **Controls**: Use CanClose to enable the close button and ShowCloseButton for visibility; removed IsCloseButtonEnabled.
-* [Improve] **Controls**: Organized native control properties into separate files and removed redundant style overrides.
-* [Improve] **Controls**: Completed native style metadata, including direct lookups and computed properties.
-* [Improve] **Controls**: Migrated built-in skins and their generator to typed resource references.
-* [Improve] **Controls**: Integrated named texture regions into Image.Region and existing skin parts.
-* [Bug] **Controls**: Preserved styled tab selection and NumericSpinner values without unintended local overrides.
-* [Bug] **Controls**: Preserved decimal precision during NumericSpinner style conversion.
-* [Bug] **Controls**: Fixed style metadata defaults and registration for alignment, range values and Separator.Orientation.
-* [Bug] **Controls**: Preserved registered and custom skin property keys.
-* [Bug] **Controls**: Centered single-line text, selection, placeholder and caret together.
-* [Bug] **Controls**: Preserved selected TextBox text on Cut when no clipboard service is registered.
-* [Bug] **Controls**: Fixed hyperlink underline positioning and native hand cursor behavior.
-* [Bug] **Controls**: Aligned tab captions and framed only the selected page.
-* [Bug] **Controls**: Added fallback message box icons when skin resources are unavailable.
 * [Bug] Fixed PackageContextService compilation and introduced typed PackageChangedEventArgs.
-* [Bug] Fixed missing NuGet README metadata.
+
+### Controls
+* [Feature] Added named texture regions with local overrides and skin fallback.
+* [Feature] Added typed XML texture regions, multiple atlases, pixel bounds and manifest read/write support.
+* [Feature] Added solid color and texture brushes with independent opacity and named skin resources.
+* [Feature] Added named and inline texture regions for brushes and named brushes for skin states.
+* [Feature] Added compile-time style metadata and optional `StylePropertyAttribute` for editor tools.
+* [Feature] Added inheritable Default, Pixel, Smooth and Precise font rendering modes.
+* [Feature] Added a native Border control with background, outline, padding and stretch alignment.
+* [Feature] Added opt-in NineSliceRepeat with unscaled, clipped tiles.
+* [Feature] Added straight and premultiplied texture alpha modes, retaining the existing default.
+* [Feature] Added text alignment, configurable window title bars, close buttons and skin-based shadows.
+* [Feature] Exposed file and color dialog buttons and added a typed message box button factory.
+* [Feature] Exposed tree indentation and configured table header height as public style properties.
+* [Change] Layout containers now require explicit styles; existing spacing defaults are retained.
+* [Change] Made `ButtonBase` abstract; instantiate `Button` instead.
+* [Change] Added `ToggleButtonBase` with nullable `IsChecked`; RadioButton now derives from SelectorButton.
+* [Change] Renamed `Switch` and its skin key to `ToggleSwitch`.
+* [Change] Replaced `Axis` with `Orientation` in range controls and WrapPanel.
+* [Change] Moved orientation to `OrientedRangeControl`; ValueBar remains horizontal-only.
+* [Change] Removed NumericSpinner aliases; use Minimum, Maximum, Value and Increment.
+* [Change] Made HeaderContentControl abstract; GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
+* [Change] Use CanClose to enable the close button and ShowCloseButton for visibility; removed IsCloseButtonEnabled.
+* [Improve] Organized native control properties into separate files and removed redundant style overrides.
+* [Improve] Completed native style metadata, including direct lookups and computed properties.
+* [Improve] Migrated built-in skins and their generator to typed resource references.
+* [Improve] Integrated named texture regions into Image.Region and existing skin parts.
+* [Bug] Preserved styled tab selection and NumericSpinner values without unintended local overrides.
+* [Bug] Preserved decimal precision during NumericSpinner style conversion.
+* [Bug] Fixed style metadata defaults and registration for alignment, range values and Separator.Orientation.
+* [Bug] Preserved registered and custom skin property keys.
+* [Bug] Centered single-line text, selection, placeholder and caret together.
+* [Bug] Preserved selected TextBox text on Cut when no clipboard service is registered.
+* [Bug] Fixed hyperlink underline positioning and native hand cursor behavior.
+* [Bug] Aligned tab captions and framed only the selected page.
+* [Bug] Added fallback message box icons when skin resources are unavailable.
+
+### Platforms
 * [Bug] Fixed Windows clipboard reads and active-window ownership.
+
+### Misc
+* [Bug] Fixed missing NuGet README metadata.
 
 ## [0.15.0-alpha] - 2026-12-07
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.
