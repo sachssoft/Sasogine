@@ -40,6 +40,14 @@ var textAlignment = registry.GetProperties(typeof(TextBox)).Single(p => p.Name =
 Require(!textAlignment.IsNullable && !textAlignment.HasDefaultValue && textAlignment.Converter == "LayoutAlignment",
     "The contextual text alignment must be registered without a fixed or nullable default.");
 
+var spinnerProperties = registry.GetProperties(typeof(NumericSpinner)).ToDictionary(p => p.Name);
+foreach (string name in new[] { nameof(NumericSpinner.Minimum), nameof(NumericSpinner.Maximum),
+    nameof(NumericSpinner.Value), nameof(NumericSpinner.Increment) })
+{
+    Require(spinnerProperties[name].Converter == "Decimal", "Spinner numeric metadata must use the decimal converter.");
+    Require(!spinnerProperties.ContainsKey("Numeric" + name), "The obsolete numeric prefix was registered.");
+}
+
 const string nativeManifest = """
 <UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
   <Palette><Color name="Accent" value="#81AAE0" /></Palette>

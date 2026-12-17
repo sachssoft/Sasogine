@@ -45,6 +45,7 @@ All notable changes to this project will be documented in this file.
 * [Change] **Controls**: Breaking change: introduced `ToggleButtonBase` with nullable `IsChecked`; `RadioButton` now derives from `SelectorButton`, and `Switch` and its skin key are renamed to `ToggleSwitch`.
 * [Change] **Controls**: Breaking change: replaced the duplicate `Axis` property and style key with `Orientation` throughout range controls and WrapPanel.
 * [Change] **Controls**: Breaking change: moved orientation to `OrientedRangeControl` for Slider, ScrollBar and ProgressBar; ValueBar remains horizontal-only and no longer exposes orientation.
+* [Change] **Controls**: Breaking change: removed NumericSpinner numeric-prefixed aliases and unified decimal style keys as Minimum, Maximum, Value and Increment.
 * [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
 * [Improve] **Controls**: Separated container, content and items properties into nested project files and removed redundant container style overrides.
 * [Improve] **Controls**: Separated base control and header content properties into nested project files and organized their fields.
@@ -54,6 +55,7 @@ All notable changes to this project will be documented in this file.
 * [Improve] **Controls**: Separated range and wrap panel properties into nested project files and added editor metadata.
 * [Improve] **Controls**: Organized progress, value, icon value, text and image controls into nested property files and completed editor metadata for their style properties.
 * [Improve] **Controls**: Organized text, password and numeric input controls into nested property files and completed editor metadata for their style properties.
+* [Bug] **Controls**: Kept NumericSpinner styled values from becoming unintended local overrides and preserved decimal precision during style conversion.
 * [Bug] **Controls**: Registered context-dependent text alignment metadata without treating its nullable storage sentinel as a public default.
 * [Bug] **Controls**: Resolved compile-time style metadata for range values whose getters also read style-backed bounds.
 * [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.

@@ -17,23 +17,20 @@ public partial class NumericSpinner : ContainerControl
     /// <summary>Identifies changes to DecimalPlaces.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DecimalPlacesChangedArgs = new(nameof(DecimalPlaces));
 
+    /// <summary>Identifies changes to Increment.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs IncrementChangedArgs = new(nameof(Increment));
+
     /// <summary>Identifies changes to IsReadOnly.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
 
+    /// <summary>Identifies changes to Maximum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumChangedArgs = new(nameof(Maximum));
+
+    /// <summary>Identifies changes to Minimum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumChangedArgs = new(nameof(Minimum));
+
     /// <summary>Identifies changes to <see cref="NumberFormat"/>.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs NumberFormatArgs = new(nameof(NumberFormat));
-
-    /// <summary>Identifies changes to NumericIncrement.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumericIncrementChangedArgs = new(nameof(NumericIncrement));
-
-    /// <summary>Identifies changes to NumericMaximum.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumericMaximumChangedArgs = new(nameof(NumericMaximum));
-
-    /// <summary>Identifies changes to NumericMinimum.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumericMinimumChangedArgs = new(nameof(NumericMinimum));
-
-    /// <summary>Identifies changes to NumericValue.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumericValueChangedArgs = new(nameof(NumericValue));
 
     /// <summary>Identifies changes to RepeatDelay.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs RepeatDelayChangedArgs = new(nameof(RepeatDelay));
@@ -42,6 +39,9 @@ public partial class NumericSpinner : ContainerControl
     private static readonly System.ComponentModel.PropertyChangedEventArgs RepeatIntervalChangedArgs = new(nameof(RepeatInterval));
 
     // Preserve the existing child-construction order.
+
+    /// <summary>Identifies changes to Value.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ValueChangedArgs = new(nameof(Value));
     /// <summary>Owns the text editor used for decimal input.</summary>
     private readonly TextBox _editor = new()
     {
@@ -73,16 +73,16 @@ public partial class NumericSpinner : ContainerControl
     private StyleProperty<bool> _styleIsReadOnly = new(false);
 
     /// <summary>Stores the styled or locally assigned numeric increment.</summary>
-    private StyleProperty<decimal> _styleNumericIncrement = new(1m);
+    private StyleProperty<decimal> _styleIncrement = new(1m);
 
     /// <summary>Stores the styled or locally assigned numeric maximum.</summary>
-    private StyleProperty<decimal> _styleNumericMaximum = new(100m);
+    private StyleProperty<decimal> _styleMaximum = new(100m);
 
     /// <summary>Stores the styled or locally assigned numeric minimum.</summary>
-    private StyleProperty<decimal> _styleNumericMinimum = new(0m);
+    private StyleProperty<decimal> _styleMinimum = new(0m);
 
     /// <summary>Stores the styled or locally assigned numeric value.</summary>
-    private StyleProperty<decimal> _styleNumericValue = new(0m);
+    private StyleProperty<decimal> _styleValue = new(0m);
 
     /// <summary>Stores the styled or locally assigned repeat delay.</summary>
     private StyleProperty<float> _styleRepeatDelay = new(0.4f);
@@ -163,14 +163,31 @@ public partial class NumericSpinner : ContainerControl
             throw new InvalidOperationException("Invalid decimal spinner range or precision.");
     }
 
-    /// <summary>Rounds and clamps the decimal value, synchronizes its display and notifies listeners when it changes.</summary>
+    /// <summary>Rounds and clamps a value using the current decimal range and precision.</summary>
+    /// <param name="value">The requested decimal value.</param>
+    /// <returns>The effective decimal value.</returns>
+    /// <exception cref="InvalidOperationException">The configured range, increment or precision is invalid.</exception>
+    private decimal NormalizeValue(decimal value)
+    {
+        Validate();
+        return Math.Clamp(decimal.Round(value, ConfigDecimalPlaces, MidpointRounding.AwayFromZero), Minimum, Maximum);
+    }
+
+    /// <summary>Assigns a normalized local value and synchronizes its display and notifications.</summary>
     /// <param name="value">The requested decimal value.</param>
     private void SetValue(decimal value)
     {
-        decimal next = Math.Clamp(decimal.Round(value, ConfigDecimalPlaces, MidpointRounding.AwayFromZero), Minimum, Maximum);
-        ConfigNumericValue = next;
-        bool changed = _value.WasEnsured && _value.NewValue != next;
-        _value.EnsureChange(next);
+        decimal next = NormalizeValue(value);
+        ConfigValue = next;
+        SynchronizeValue(next);
+    }
+
+    /// <summary>Synchronizes the effective value without creating a local style override.</summary>
+    /// <param name="value">The normalized effective value.</param>
+    private void SynchronizeValue(decimal value)
+    {
+        bool changed = _value.WasEnsured && _value.NewValue != value;
+        _value.EnsureChange(value);
         SyncText();
         if (changed)
             ValueChanged?.Invoke(this, EventArgs.Empty);
@@ -262,7 +279,10 @@ public partial class NumericSpinner : ContainerControl
         Validate();
         _culture.EnsureChange(ConfigCultureName);
         _places.EnsureChange(ConfigDecimalPlaces);
-        SetValue(ConfigNumericValue);
+        if (_styleValue.HasLocalValue)
+            SetValue(ConfigValue);
+        else
+            SynchronizeValue(Value);
         _editor.IsReadOnly = ConfigIsReadOnly;
         _increase.RepeatDelay = _decrease.RepeatDelay = ConfigRepeatDelay;
         _increase.RepeatInterval = _decrease.RepeatInterval = ConfigRepeatInterval;
@@ -338,21 +358,21 @@ public partial class NumericSpinner : ContainerControl
                     if (_styleRepeatInterval.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(RepeatIntervalChangedArgs);
                     break;
-                case nameof(NumericMinimum):
-                    if (_styleNumericMinimum.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
-                        NotifyPropertyChanged(NumericMinimumChangedArgs);
+                case nameof(Minimum):
+                    if (_styleMinimum.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
+                        NotifyPropertyChanged(MinimumChangedArgs);
                     break;
-                case nameof(NumericMaximum):
-                    if (_styleNumericMaximum.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
-                        NotifyPropertyChanged(NumericMaximumChangedArgs);
+                case nameof(Maximum):
+                    if (_styleMaximum.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
+                        NotifyPropertyChanged(MaximumChangedArgs);
                     break;
-                case nameof(NumericValue):
-                    if (_styleNumericValue.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
-                        NotifyPropertyChanged(NumericValueChangedArgs);
+                case nameof(Value):
+                    if (_styleValue.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
+                        NotifyPropertyChanged(ValueChangedArgs);
                     break;
-                case nameof(NumericIncrement):
-                    if (_styleNumericIncrement.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
-                        NotifyPropertyChanged(NumericIncrementChangedArgs);
+                case nameof(Increment):
+                    if (_styleIncrement.Apply(Converters.Convert<decimal>("Decimal", entry.Value)))
+                        NotifyPropertyChanged(IncrementChangedArgs);
                     break;
                 case nameof(DecimalPlaces):
                     if (_styleDecimalPlaces.Apply(Converters.Convert<int>("Int32", entry.Value)))
@@ -379,14 +399,14 @@ public partial class NumericSpinner : ContainerControl
                 return _styleRepeatDelay.HasLocalValue;
             case nameof(RepeatInterval):
                 return _styleRepeatInterval.HasLocalValue;
-            case nameof(NumericMinimum):
-                return _styleNumericMinimum.HasLocalValue;
-            case nameof(NumericMaximum):
-                return _styleNumericMaximum.HasLocalValue;
-            case nameof(NumericValue):
-                return _styleNumericValue.HasLocalValue;
-            case nameof(NumericIncrement):
-                return _styleNumericIncrement.HasLocalValue;
+            case nameof(Minimum):
+                return _styleMinimum.HasLocalValue;
+            case nameof(Maximum):
+                return _styleMaximum.HasLocalValue;
+            case nameof(Value):
+                return _styleValue.HasLocalValue;
+            case nameof(Increment):
+                return _styleIncrement.HasLocalValue;
             case nameof(DecimalPlaces):
                 return _styleDecimalPlaces.HasLocalValue;
             case nameof(CultureName):
@@ -420,21 +440,21 @@ public partial class NumericSpinner : ContainerControl
                 if (_styleRepeatInterval.ClearLocal())
                     NotifyPropertyChanged(RepeatIntervalChangedArgs);
                 return;
-            case nameof(NumericMinimum):
-                if (_styleNumericMinimum.ClearLocal())
-                    NotifyPropertyChanged(NumericMinimumChangedArgs);
+            case nameof(Minimum):
+                if (_styleMinimum.ClearLocal())
+                    NotifyPropertyChanged(MinimumChangedArgs);
                 return;
-            case nameof(NumericMaximum):
-                if (_styleNumericMaximum.ClearLocal())
-                    NotifyPropertyChanged(NumericMaximumChangedArgs);
+            case nameof(Maximum):
+                if (_styleMaximum.ClearLocal())
+                    NotifyPropertyChanged(MaximumChangedArgs);
                 return;
-            case nameof(NumericValue):
-                if (_styleNumericValue.ClearLocal())
-                    NotifyPropertyChanged(NumericValueChangedArgs);
+            case nameof(Value):
+                if (_styleValue.ClearLocal())
+                    NotifyPropertyChanged(ValueChangedArgs);
                 return;
-            case nameof(NumericIncrement):
-                if (_styleNumericIncrement.ClearLocal())
-                    NotifyPropertyChanged(NumericIncrementChangedArgs);
+            case nameof(Increment):
+                if (_styleIncrement.ClearLocal())
+                    NotifyPropertyChanged(IncrementChangedArgs);
                 return;
             case nameof(DecimalPlaces):
                 if (_styleDecimalPlaces.ClearLocal())
@@ -461,14 +481,14 @@ public partial class NumericSpinner : ContainerControl
             NotifyPropertyChanged(RepeatDelayChangedArgs);
         if (_styleRepeatInterval.BeginStyle(0.075f))
             NotifyPropertyChanged(RepeatIntervalChangedArgs);
-        if (_styleNumericMinimum.BeginStyle(0m))
-            NotifyPropertyChanged(NumericMinimumChangedArgs);
-        if (_styleNumericMaximum.BeginStyle(100m))
-            NotifyPropertyChanged(NumericMaximumChangedArgs);
-        if (_styleNumericValue.BeginStyle(0m))
-            NotifyPropertyChanged(NumericValueChangedArgs);
-        if (_styleNumericIncrement.BeginStyle(1m))
-            NotifyPropertyChanged(NumericIncrementChangedArgs);
+        if (_styleMinimum.BeginStyle(0m))
+            NotifyPropertyChanged(MinimumChangedArgs);
+        if (_styleMaximum.BeginStyle(100m))
+            NotifyPropertyChanged(MaximumChangedArgs);
+        if (_styleValue.BeginStyle(0m))
+            NotifyPropertyChanged(ValueChangedArgs);
+        if (_styleIncrement.BeginStyle(1m))
+            NotifyPropertyChanged(IncrementChangedArgs);
         if (_styleDecimalPlaces.BeginStyle(0))
             NotifyPropertyChanged(DecimalPlacesChangedArgs);
         if (_styleCultureName.BeginStyle(string.Empty))
@@ -489,14 +509,14 @@ public partial class NumericSpinner : ContainerControl
             NotifyPropertyChanged(RepeatDelayChangedArgs);
         if (_styleRepeatInterval.CommitStyle())
             NotifyPropertyChanged(RepeatIntervalChangedArgs);
-        if (_styleNumericMinimum.CommitStyle())
-            NotifyPropertyChanged(NumericMinimumChangedArgs);
-        if (_styleNumericMaximum.CommitStyle())
-            NotifyPropertyChanged(NumericMaximumChangedArgs);
-        if (_styleNumericValue.CommitStyle())
-            NotifyPropertyChanged(NumericValueChangedArgs);
-        if (_styleNumericIncrement.CommitStyle())
-            NotifyPropertyChanged(NumericIncrementChangedArgs);
+        if (_styleMinimum.CommitStyle())
+            NotifyPropertyChanged(MinimumChangedArgs);
+        if (_styleMaximum.CommitStyle())
+            NotifyPropertyChanged(MaximumChangedArgs);
+        if (_styleValue.CommitStyle())
+            NotifyPropertyChanged(ValueChangedArgs);
+        if (_styleIncrement.CommitStyle())
+            NotifyPropertyChanged(IncrementChangedArgs);
         if (_styleDecimalPlaces.CommitStyle())
             NotifyPropertyChanged(DecimalPlacesChangedArgs);
         if (_styleCultureName.CommitStyle())

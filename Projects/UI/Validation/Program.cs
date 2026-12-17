@@ -981,16 +981,32 @@ internal static class Program
                 Check(calendar.VisibleDates.Contains(new DateOnly(2024, 2, 29)));
                 var number = new NumericSpinner
                 {
-                    NumericMinimum = -10,
-                    NumericMaximum = 10,
-                    NumericIncrement = .25m,
+                    Minimum = -10,
+                    Maximum = 10,
+                    Increment = .25m,
                     DecimalPlaces = 2
                 };
                 var nr = new Workspace(number);
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "1.25";
                 Frame(nr);
+                Check(number.Value == 1.25m);
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "1.75";
+                Frame(nr);
+                Check(number.Value == 1.75m, "Live spinner styles must not become local overrides.");
                 number.Value = 2.25m;
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "3.75";
                 Frame(nr);
                 Check(number.Value == 2.25m);
+                number.ResetStyleProperty(nameof(NumericSpinner.Value));
+                Frame(nr);
+                Check(number.Value == 3.75m);
+                number.Value = 99m;
+                Check(number.Value == 10m);
+                number.ResetStyleProperty(nameof(NumericSpinner.Value));
+                number.DecimalPlaces = 28;
+                nr.Styles["NumericSpinner"][nameof(NumericSpinner.Value)] = "0.1234567890123456789012345678";
+                Frame(nr);
+                Check(number.Value == 0.1234567890123456789012345678m, "Exact decimal style precision must be retained.");
                 var password = new PasswordBox
                 {
                     Text = "Secret"

@@ -9,47 +9,44 @@ namespace Sachssoft.Engine.Controls;
 public partial class NumericSpinner
 {
     /// <summary>
-    /// Gets or sets minimum value.
+    /// Gets or sets the lower decimal bound; defaults to zero.
     /// </summary>
+    [StyleProperty(Category = "Behavior")]
     public decimal Minimum
     {
-        get => ConfigNumericMinimum;
-        set => ConfigNumericMinimum = value;
+        get => ConfigMinimum;
+        set => ConfigMinimum = value;
     }
 
     /// <summary>
-    /// Gets or sets maximum value.
+    /// Gets or sets the upper decimal bound; defaults to 100.
     /// </summary>
+    [StyleProperty(Category = "Behavior")]
     public decimal Maximum
     {
-        get => ConfigNumericMaximum;
-        set => ConfigNumericMaximum = value;
+        get => ConfigMaximum;
+        set => ConfigMaximum = value;
     }
 
     /// <summary>
-    /// Gets or sets the increment.
+    /// Gets or sets the positive decimal increment; defaults to 1.
     /// </summary>
+    [StyleProperty(Category = "Behavior")]
     public decimal Increment
     {
-        get => ConfigNumericIncrement;
-        set => ConfigNumericIncrement = value;
+        get => ConfigIncrement;
+        set => ConfigIncrement = value;
     }
 
     /// <summary>
-    /// Gets or sets the rounded, clamped decimal value.
+    /// Gets the rounded, clamped decimal value or assigns a locally overridden value.
     /// </summary>
+    /// <exception cref="InvalidOperationException">The configured range, increment or precision is invalid.</exception>
+    [StyleProperty(Category = "Behavior")]
     public decimal Value
     {
-        get
-        {
-            return ConfigNumericValue;
-        }
-
-        set
-        {
-            Validate();
-            SetValue(value);
-        }
+        get => NormalizeValue(ConfigValue);
+        set => SetValue(value);
     }
 
     /// <summary>
@@ -154,87 +151,47 @@ public partial class NumericSpinner
     }
 
     /// <summary>Gets or sets the numeric minimum stored in the style property.</summary>
-    internal decimal ConfigNumericMinimum
+    internal decimal ConfigMinimum
     {
-        get => _styleNumericMinimum.Value;
+        get => _styleMinimum.Value;
         set
         {
-            if (_styleNumericMinimum.SetLocal(value))
-                NotifyPropertyChanged(NumericMinimumChangedArgs);
+            if (_styleMinimum.SetLocal(value))
+                NotifyPropertyChanged(MinimumChangedArgs);
         }
-    }
-
-    /// <summary>
-    /// Gets or sets NumericMinimum; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Behavior")]
-    public decimal NumericMinimum
-    {
-        get => ConfigNumericMinimum;
-        set => ConfigNumericMinimum = value;
     }
 
     /// <summary>Gets or sets the numeric maximum stored in the style property.</summary>
-    internal decimal ConfigNumericMaximum
+    internal decimal ConfigMaximum
     {
-        get => _styleNumericMaximum.Value;
+        get => _styleMaximum.Value;
         set
         {
-            if (_styleNumericMaximum.SetLocal(value))
-                NotifyPropertyChanged(NumericMaximumChangedArgs);
+            if (_styleMaximum.SetLocal(value))
+                NotifyPropertyChanged(MaximumChangedArgs);
         }
-    }
-
-    /// <summary>
-    /// Gets or sets NumericMaximum; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Behavior")]
-    public decimal NumericMaximum
-    {
-        get => ConfigNumericMaximum;
-        set => ConfigNumericMaximum = value;
     }
 
     /// <summary>Gets or sets the numeric value stored in the style property.</summary>
-    internal decimal ConfigNumericValue
+    internal decimal ConfigValue
     {
-        get => _styleNumericValue.Value;
+        get => _styleValue.Value;
         set
         {
-            if (_styleNumericValue.SetLocal(value))
-                NotifyPropertyChanged(NumericValueChangedArgs);
+            if (_styleValue.SetLocal(value))
+                NotifyPropertyChanged(ValueChangedArgs);
         }
-    }
-
-    /// <summary>
-    /// Gets or sets NumericValue; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Behavior")]
-    public decimal NumericValue
-    {
-        get => ConfigNumericValue;
-        set => ConfigNumericValue = value;
     }
 
     /// <summary>Gets or sets the numeric increment stored in the style property.</summary>
-    internal decimal ConfigNumericIncrement
+    internal decimal ConfigIncrement
     {
-        get => _styleNumericIncrement.Value;
+        get => _styleIncrement.Value;
         set
         {
-            if (_styleNumericIncrement.SetLocal(value))
-                NotifyPropertyChanged(NumericIncrementChangedArgs);
+            if (_styleIncrement.SetLocal(value))
+                NotifyPropertyChanged(IncrementChangedArgs);
         }
-    }
-
-    /// <summary>
-    /// Gets or sets NumericIncrement; a local assignment overrides the style.
-    /// </summary>
-    [StyleProperty(Category = "Behavior")]
-    public decimal NumericIncrement
-    {
-        get => ConfigNumericIncrement;
-        set => ConfigNumericIncrement = value;
     }
 
     /// <summary>Gets or sets the decimal places stored in the style property.</summary>

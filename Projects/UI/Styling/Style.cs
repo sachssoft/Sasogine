@@ -737,28 +737,31 @@ public sealed class Style
         set => this["TextSpacing"] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value Minimum.
+    /// Typed shorthand for the string value Minimum in single-precision controls.
     /// </summary>
-    public  float Minimum
+    /// <remarks>Use the string indexer to author exact decimal values for NumericSpinner.</remarks>
+    public float Minimum
     {
-        get => _values.TryGetValue("Minimum", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
-        set => this["Minimum"] = ShorthandConverters.Format("Single", value);
+        get => _values.TryGetValue(nameof(Minimum), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
+        set => this[nameof(Minimum)] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value Maximum.
+    /// Typed shorthand for the string value Maximum in single-precision controls.
     /// </summary>
-    public  float Maximum
+    /// <remarks>Use the string indexer to author exact decimal values for NumericSpinner.</remarks>
+    public float Maximum
     {
-        get => _values.TryGetValue("Maximum", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 100f;
-        set => this["Maximum"] = ShorthandConverters.Format("Single", value);
+        get => _values.TryGetValue(nameof(Maximum), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 100f;
+        set => this[nameof(Maximum)] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for the string value Value.
+    /// Typed shorthand for the string value Value in single-precision controls.
     /// </summary>
-    public  float Value
+    /// <remarks>Use the string indexer to author exact decimal values for NumericSpinner.</remarks>
+    public float Value
     {
-        get => _values.TryGetValue("Value", out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
-        set => this["Value"] = ShorthandConverters.Format("Single", value);
+        get => _values.TryGetValue(nameof(Value), out string? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
+        set => this[nameof(Value)] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
     /// Typed shorthand for the string value SmallChange.
@@ -1250,36 +1253,12 @@ public sealed class Style
         set => this["AnimationSpeed"] = ShorthandConverters.Format("Single", value);
     }
     /// <summary>
-    /// Typed shorthand for NumericMinimum.
+    /// Typed shorthand for Increment.
     /// </summary>
-    public  decimal NumericMinimum
+    public decimal Increment
     {
-        get => _values.TryGetValue("NumericMinimum", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 0m;
-        set => this["NumericMinimum"] = ShorthandConverters.Format("Decimal", value);
-    }
-    /// <summary>
-    /// Typed shorthand for NumericMaximum.
-    /// </summary>
-    public  decimal NumericMaximum
-    {
-        get => _values.TryGetValue("NumericMaximum", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 100m;
-        set => this["NumericMaximum"] = ShorthandConverters.Format("Decimal", value);
-    }
-    /// <summary>
-    /// Typed shorthand for NumericValue.
-    /// </summary>
-    public  decimal NumericValue
-    {
-        get => _values.TryGetValue("NumericValue", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 0m;
-        set => this["NumericValue"] = ShorthandConverters.Format("Decimal", value);
-    }
-    /// <summary>
-    /// Typed shorthand for NumericIncrement.
-    /// </summary>
-    public  decimal NumericIncrement
-    {
-        get => _values.TryGetValue("NumericIncrement", out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 1m;
-        set => this["NumericIncrement"] = ShorthandConverters.Format("Decimal", value);
+        get => _values.TryGetValue(nameof(Increment), out string? text) ? ShorthandConverters.Convert<decimal>("Decimal", text) : 1m;
+        set => this[nameof(Increment)] = ShorthandConverters.Format("Decimal", value);
     }
     /// <summary>
     /// Gets or sets the numeric display format. The control supplies its default when omitted.

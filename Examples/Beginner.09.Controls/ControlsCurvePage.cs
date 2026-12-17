@@ -196,18 +196,18 @@ public sealed class ControlsCurvePage : Grid
         {
             Width = 140,
             Height = 36,
-            NumericMinimum = 0,
-            NumericMaximum = 1,
-            NumericIncrement = .01m,
+            Minimum = 0,
+            Maximum = 1,
+            Increment = .01m,
             DecimalPlaces = 3
         };
         var yInput = new NumericSpinner()
         {
             Width = 140,
             Height = 36,
-            NumericMinimum = -1000,
-            NumericMaximum = 1000,
-            NumericIncrement = .01m,
+            Minimum = -1000,
+            Maximum = 1000,
+            Increment = .01m,
             DecimalPlaces = 3
         };
         pointRow.Add(new Label() { Text = "X", Height = 36, VerticalAlignment = LayoutAlignment.Center });
