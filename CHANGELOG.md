@@ -54,12 +54,12 @@ All notable changes to this project will be documented in this file.
 * [Feature] Exposed tree indentation and configured table header height as public style properties.
 * [Change] Layout containers now require explicit styles. Existing spacing defaults are retained.
 * [Change] Made `ButtonBase` abstract. Instantiate `Button` instead.
-* [Change] Added `ToggleButtonBase` with nullable `IsChecked`; RadioButton now derives from SelectorButton.
+* [Change] Added `ToggleButtonBase` with nullable `IsChecked`. RadioButton now derives from SelectorButton.
 * [Change] Renamed `Switch` and its skin key to `ToggleSwitch`.
 * [Change] Replaced `Axis` with `Orientation` in range controls and WrapPanel.
-* [Change] Moved orientation to `OrientedRangeControl`; ValueBar remains horizontal-only.
+* [Change] Moved orientation to `OrientedRangeControl`. ValueBar remains horizontal-only.
 * [Change] Removed NumericSpinner aliases. Use Minimum, Maximum, Value and Increment.
-* [Change] Made HeaderContentControl abstract; GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
+* [Change] Made HeaderContentControl abstract. GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
 * [Change] Use CanClose to enable the close button and ShowCloseButton for visibility. Removed IsCloseButtonEnabled.
 * [Improve] Organized native control properties into separate files and removed redundant style overrides.
 * [Improve] Completed native style metadata, including direct lookups and computed properties.
