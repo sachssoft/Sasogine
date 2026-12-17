@@ -26,6 +26,7 @@ public partial class HeaderContentControl
     /// <summary>
     /// Gets or sets the minimum height reserved for the header, in logical pixels.
     /// </summary>
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float HeaderHeight
     {
         get => _HeaderHeight.Value;

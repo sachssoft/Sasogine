@@ -71,6 +71,15 @@
 		<Compile Update="NumericSpinner.Properties.cs">
 			<DependentUpon>NumericSpinner.cs</DependentUpon>
 		</Compile>
+		<Compile Update="TabControl.Properties.cs">
+			<DependentUpon>TabControl.cs</DependentUpon>
+		</Compile>
+		<Compile Update="TabItem.Properties.cs">
+			<DependentUpon>TabItem.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Expander.Properties.cs">
+			<DependentUpon>Expander.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>

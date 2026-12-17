@@ -1,12 +1,33 @@
 using Sachssoft.Engine.Controls.Drawing;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// A retained tab page. Unselected content is detached from frame traversal.
 /// </summary>
-public class TabItem : ContentControl
+public partial class TabItem : ContentControl
 {
-    internal TabControl? TabOwner { get; set; }
+    /// <summary>Identifies changes to the explicit tab header content.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderContentStorageArgs = new(nameof(HeaderContent));
+
+    /// <summary>Identifies changes to the tab header text.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderStorageArgs = new(nameof(Header));
+
+    // Preserve the existing header button and caption construction order.
+    /// <summary>Owns the retained header toggle button.</summary>
+    private readonly ToggleButton _headerButton = new()
+    {
+        StyleId = "TabControl.Header"
+    };
+
+    /// <summary>Owns the generated default tab header caption.</summary>
+    private readonly TabHeaderCaption _headerCaption = new();
+
+    /// <summary>Stores the explicitly assigned header control.</summary>
+    private Control? _storedHeaderContent = null;
+
+    /// <summary>Stores the text of the generated tab header.</summary>
+    private string _storedHeader = string.Empty;
 
     /// <summary>
     /// Creates a tab page.
@@ -21,87 +42,10 @@ public class TabItem : ContentControl
         };
     }
 
-    internal ToggleButton HeaderButton { get; } = new()
-    {
-        StyleId = "TabControl.Header"
-    };
-    /// <summary>Gets the generated header caption with consistent single-line text alignment.</summary>
-    internal TabHeaderCaption HeaderCaption { get; } = new();
-    /// <summary>
-    /// Gets or sets header text.
-    /// </summary>
-    public string Header { get => ConfigHeader; set => ConfigHeader = value; }
-    /// <summary>
-    /// Gets whether this page is currently selected.
-    /// </summary>
-    public bool IsSelected => TabOwner?.SelectedItem == this;
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "TabItem";
-
-    private string _storedHeader = string.Empty;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderStorageArgs = new("Header");
-    internal  string ConfigHeader
-    {
-        get => _storedHeader;
-        set => SetNotify(ref _storedHeader, value, HeaderStorageArgs);
-    }
-
-    private Control? _storedHeaderContent = null;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs HeaderContentStorageArgs = new("HeaderContent");
-    internal Control? ConfigHeaderContent
-    {
-        get => _storedHeaderContent;
-        set
-        {
-            if (ReferenceEquals(_storedHeaderContent, value))
-                return;
-            for (Control? ancestor = this; ancestor is not null; ancestor = ancestor.Parent)
-                if (ReferenceEquals(ancestor, value))
-                    throw new System.InvalidOperationException("Tab header content cannot contain its page or an ancestor.");
-            // A stable header presenter owns the custom content even before a tab is shown.
-            HeaderButton.Content = value ?? HeaderCaption;
-            _storedHeaderContent = value;
-            NotifyPropertyChanged(HeaderContentStorageArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the value for HeaderContent.
-    /// </summary>
-    public Control? HeaderContent { get => ConfigHeaderContent; set => ConfigHeaderContent = value; }
-
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
         if (!context.DrawSkinPart(this, "Content", LocalBounds))
             base.OnDraw(context);
-    }
-
-    internal override bool IsStyleLocal(string property)
-    {
-        switch (property)
-        {
-            default:
-                return base.IsStyleLocal(property);
-        }
-    }
-
-    /// <summary>
-    /// Removes a local override and restores the current style value.
-    /// </summary>
-    public override void ResetStyleProperty(string property)
-    {
-        switch (property)
-        {
-            default:
-                base.ResetStyleProperty(property);
-                return;
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override void ResetStyledValues()
-    {
-        base.ResetStyledValues();
     }
 }

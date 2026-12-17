@@ -55,6 +55,8 @@ All notable changes to this project will be documented in this file.
 * [Improve] **Controls**: Separated range and wrap panel properties into nested project files and added editor metadata.
 * [Improve] **Controls**: Organized progress, value, icon value, text and image controls into nested property files and completed editor metadata for their style properties.
 * [Improve] **Controls**: Organized text, password and numeric input controls into nested property files and completed editor metadata for their style properties.
+* [Improve] **Controls**: Organized tab and expander properties into nested project files and completed their header and selection style metadata.
+* [Bug] **Controls**: Kept styled tab selection live instead of creating an unintended local selection override during preparation.
 * [Bug] **Controls**: Kept NumericSpinner styled values from becoming unintended local overrides and preserved decimal precision during style conversion.
 * [Bug] **Controls**: Registered context-dependent text alignment metadata without treating its nullable storage sentinel as a public default.
 * [Bug] **Controls**: Resolved compile-time style metadata for range values whose getters also read style-backed bounds.
