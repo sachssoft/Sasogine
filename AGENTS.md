@@ -497,6 +497,12 @@ A task is complete only when all applicable conditions are satisfied:
 - Avoid unnecessary abstractions and dependencies.
 - Preserve Native AOT and trimming compatibility.
 
+### Documentation Punctuation
+- Do not use semicolons (`;`) as punctuation in natural-language documentation, including changelogs, README files, Markdown guides, release notes, and XML documentation comments.
+- Use separate sentences, commas, or suitable conjunctions instead.
+- Preserve semicolons required by code, command syntax, literal values, URLs, and markup entities. Never alter technical examples or identifiers to satisfy this prose rule.
+- Check all added or edited documentation before committing. Correct any prose semicolon violations before completing the task.
+
 ### Changelog
 - Every implementation change must include a matching entry in `CHANGELOG.md` in the same change set.
 - Group entries within each version under level-three Markdown headings in this exact order: Basic, Templates, Toolkit, Controls, Platforms, Misc.
