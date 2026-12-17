@@ -498,20 +498,21 @@ A task is complete only when all applicable conditions are satisfied:
 - Preserve Native AOT and trimming compatibility.
 
 ### Changelog
-- Every implementation change to Sasogine or Sasogine Controls must include a matching entry in `CHANGELOG.md` in the same change set.
-- Within each version in `CHANGELOG.md`, group entries in this exact order: `[Feature]`, `[Change]`, `[Improve]`, then `[Bug]`. Insert new entries into their matching group, never automatically at the top.
-- Write concise English entries describing the concrete feature, change, improvement, or fix. Only `**Controls**`, `**Toolkit**`, and `**Documents**` may be used as bold subsystem labels, followed by a colon. Do not introduce other bold subsystem labels; describe other areas in the entry's normal text.
-- Normally use one source line per entry; use at most two source lines when essential context is needed. Keep each entry brief enough to scan; do not pack a long paragraph into a single line to bypass this limit.
-- Include enough information to understand the result and any necessary migration or breaking change. Omit implementation history, redundant wording, and excessive technical detail.
-- Before finishing a changelog edit, check the category order and entry length in the affected version. Combine entries that describe the same change when this improves clarity.
+- Every implementation change must include a matching entry in `CHANGELOG.md` in the same change set.
+- Group entries within each version under level-three Markdown headings in this exact order: Basic, Templates, Toolkit, Controls, Platforms, Misc.
+- These six headings are the only permitted project groups. Omit empty groups. Do not introduce additional headings or bold subsystem labels within entries.
+- Map Projects/Basic to Basic, Projects/Templates to Templates, Projects/Toolkit to Toolkit, Projects/UI to Controls, and Projects/Platforms to Platforms. Assign all other projects and repository-wide changes to Misc.
+- Within each group, use contiguous categories in this exact order: [Feature], [Change], [Improve], [Bug]. Insert entries into their matching group and category, never blindly at the top.
+- Write concise English entries describing concrete results. Consolidate overlapping entries; omit intermediate implementation history.
+- Target at most 120 characters per entry; exceed this only for essential API migration or compatibility information. Never exceed two source lines.
+- Preserve meaningful migration information. Do not duplicate project-wide changes across groups.
+- Maintain the project-group legend table immediately after the changelog tag legend.
+- Preserve existing released versions unless explicitly authorized to edit them.
 
 **Mandatory changelog acceptance gate (no exceptions):**
-- Before editing, read the entire affected version and identify its existing category groups. Never prepend entries blindly, including during merges or conflict resolution.
-- Each category must form one contiguous group in the prescribed order. Recheck the entire affected version after every edit or merge.
-- Consolidate overlapping entries into concise, result-oriented descriptions; do not record each intermediate implementation step separately.
-- Target at most 120 characters per entry; exceed this only for essential API migration or compatibility information. Never exceed two source lines.
-- Preserve meaningful migration information and existing released versions unless explicitly authorized to edit them.
-- Before committing, inspect the changelog diff and verify category order, permitted subsystem labels, brevity, duplicates, and coverage of the actual changes. A failed check blocks the commit until corrected. Report any unresolved issue; never claim compliance without checking.
+- Read the entire affected version before editing.
+- After every edit or merge, inspect the diff and verify allowed headings, project order, category order, project assignment, brevity, duplicates, and coverage of actual changes.
+- A failed check blocks the commit until corrected. Report unresolved issues; never claim compliance without checking.
 
 ### Build and Testing
 - Never run builds, tests, or publish commands unless explicitly requested.
