@@ -21,62 +21,46 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
-* [Improve] **Controls**: Completed the property-file organization and annotated all directly supported native control style keys.
-* [Improve] **Controls**: Extended compile-time metadata discovery to direct style lookups and computed getters with uniquely linked setters.
-* [Feature] **Controls**: Exposed the configured DataTable.HeaderHeight independently of the visible header layout.
-* [Change] **Controls**: Window.CanClose now disables the visible close button independently of ShowCloseButton; removed the redundant IsCloseButtonEnabled property and style key.
-* [Bug] **Controls**: MessageBox draws a semantic fallback icon when its skin part and named texture region are unavailable.
-* [Improve] **Controls**: Separated all window and dialog properties into nested project files and completed window and color-picker style metadata.
-* [Change] **Controls**: Made HeaderContentControl abstract and shared it between GroupBox and TabItem. TabItem.Header is replaced by HeaderContent; header sizing belongs to the layout host.
-* [Feature] **Controls**: Exposed the tree view indentation per node level as the public style-backed `Indent` property.
-* [Feature] **Controls**: Added optional `StylePropertyAttribute` metadata and compile-time style property registration for editor tools.
-* [Feature] **Controls**: Added typed skin resource references and migrated the five built-in skins and their generator.
-* [Feature] **Controls**: Enabled named brushes as skin style part states alongside texture region references.
-* [Feature] **Controls**: Added named brush registries and skin XML definitions with named and inline texture regions.
-* [Feature] **Controls**: Added solid color and texture brushes with independent opacity and rectangular drawing support.
-* [Feature] **Controls**: Support direct pixel source bounds alongside named atlas frames in all skin texture regions, including mixed MultiPatch sources.
-* [Feature] **Controls**: Connected Image.Region to named texture regions, including multi-atlas patches, and enabled writing current skin registry definitions back to XML.
-* [Feature] **Controls**: Added typed XML skin definitions for all seven texture regions, additional atlases, and headless manifest read/write support.
-* [Feature] **Controls**: Added a named texture region registry with local overrides and active skin fallback; existing skin parts draw through core texture regions.
-* [Feature] Added rectangular, stretch, tiled, single-texture and multi-texture three- and nine-patch regions with clipped repetition and independent rendering.
-* [Feature] Added the independent `ITextureRegion` drawing contract using `IFrameBatch`, without imposing a texture count or minimum size.
-* [Feature] Added `IFrameBatch` as a common frame submission contract for `FrameBatch` and `MultiFrameBatch`, preserving their existing APIs and enforcing the bound texture in single-texture batches.
-* [Feature] **Controls**: Added inheritable Default, Pixel, Smooth and Precise font rendering modes, per-application, workspace, control and style; Precise uses separately cached dynamic 2x glyph rasterization and matching measurement, independently of skin-texture filtering.
-* [Feature] **Controls**: Added a native Border content host with independent skin frame, background, solid outline, padding, stretch alignment and typed factory registration.
-* [Feature] Add opt-in NineSliceRepeat skin region mode with unscaled, clipped repeat tiles; existing modes unchanged.
-* [Feature] **Controls**: Added explicit straight and premultiplied texture alpha modes to images and texture drawing, retaining the premultiplied default.
-* [Feature] **Controls**: Added text alignment options, configurable window title bars, close buttons and skin-based shadows.
-* [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.
-* [Change] Breaking change: Renamed the ShapeBatch brush API to `ShapePaint` and the `Graphics.Paints` types; use `Pen.Paint` and update brush-named arguments.
-* [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
-* [Change] **Controls**: Breaking change: introduced `ToggleButtonBase` with nullable `IsChecked`; `RadioButton` now derives from `SelectorButton`, and `Switch` and its skin key are renamed to `ToggleSwitch`.
-* [Change] **Controls**: Breaking change: replaced the duplicate `Axis` property and style key with `Orientation` throughout range controls and WrapPanel.
-* [Change] **Controls**: Breaking change: moved orientation to `OrientedRangeControl` for Slider, ScrollBar and ProgressBar; ValueBar remains horizontal-only and no longer exposes orientation.
-* [Change] **Controls**: Breaking change: removed NumericSpinner numeric-prefixed aliases and unified decimal style keys as Minimum, Maximum, Value and Increment.
-* [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
-* [Improve] **Controls**: Separated container, content and items properties into nested project files and removed redundant container style overrides.
-* [Improve] **Controls**: Separated base control and header content properties into nested project files and organized their fields.
-* [Improve] **Controls**: Organized toggle, check, radio, repeat and selector button properties and removed redundant selector style overrides.
-* [Improve] **Controls**: Separated list, combo and tree control properties into nested project files and added editor metadata for their public style properties.
-* [Improve] **Controls**: Separated scroll viewer, scrollbar and slider properties into nested project files and added editor metadata for their style properties.
-* [Improve] **Controls**: Separated range and wrap panel properties into nested project files and added editor metadata.
-* [Improve] **Controls**: Organized progress, value, icon value, text and image controls into nested property files and completed editor metadata for their style properties.
-* [Improve] **Controls**: Organized text, password and numeric input controls into nested property files and completed editor metadata for their style properties.
-* [Improve] **Controls**: Organized tab and expander properties into nested project files and completed their header and selection style metadata.
-* [Bug] **Controls**: Kept styled tab selection live instead of creating an unintended local selection override during preparation.
-* [Bug] **Controls**: Kept NumericSpinner styled values from becoming unintended local overrides and preserved decimal precision during style conversion.
-* [Bug] **Controls**: Registered context-dependent text alignment metadata without treating its nullable storage sentinel as a public default.
-* [Bug] **Controls**: Resolved compile-time style metadata for range values whose getters also read style-backed bounds.
-* [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.
-* [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.
-* [Bug] **Controls**: Preserved registered and custom skin property keys instead of filtering them through a fixed allowlist.
-* [Bug] **Controls**: Centered single-line text, selection, placeholder and caret together by default.
-* [Bug] Fixed missing NuGet README metadata by using the shared package configuration.
-* [Bug] **Controls**: Preserve selected TextBox text on Cut when no clipboard service is registered.
-* [Bug] Read current Windows clipboard text instead of cached data and use the active window as the write owner.
-* [Bug] **Controls**: Position hyperlink underlines close to the text baseline, allowing descenders to intersect them without shifting the line.
-* [Bug] **Controls**: Show the native hand cursor over enabled hyperlinks during managed workspace updates.
-* [Bug] **Controls**: Align generated tab captions and frame only the selected page using a dedicated content skin part.
+* [Feature] Added `IFrameBatch` as a common submission contract for single- and multi-texture frame batches.
+* [Feature] Added `ITextureRegion` and rectangular, stretch, tiled, three- and nine-patch texture regions.
+* [Feature] **Controls**: Added named texture regions with local overrides and skin fallback.
+* [Feature] **Controls**: Added typed XML texture regions, multiple atlases, pixel bounds and manifest read/write support.
+* [Feature] **Controls**: Added solid color and texture brushes with independent opacity and named skin resources.
+* [Feature] **Controls**: Added named and inline texture regions for brushes and named brushes for skin states.
+* [Feature] **Controls**: Added compile-time style metadata and optional `StylePropertyAttribute` for editor tools.
+* [Feature] **Controls**: Added inheritable Default, Pixel, Smooth and Precise font rendering modes.
+* [Feature] **Controls**: Added a native Border control with background, outline, padding and stretch alignment.
+* [Feature] **Controls**: Added opt-in NineSliceRepeat with unscaled, clipped tiles.
+* [Feature] **Controls**: Added straight and premultiplied texture alpha modes, retaining the existing default.
+* [Feature] **Controls**: Added text alignment, configurable window title bars, close buttons and skin-based shadows.
+* [Feature] **Controls**: Exposed file and color dialog buttons and added a typed message box button factory.
+* [Feature] **Controls**: Exposed tree indentation and configured table header height as public style properties.
+* [Change] Breaking change: Renamed ShapeBatch brushes to `ShapePaint` and `Graphics.Paints`; use `Pen.Paint`.
+* [Change] **Controls**: Layout containers now require explicit styles; existing spacing defaults are retained.
+* [Change] **Controls**: Made `ButtonBase` abstract; instantiate `Button` instead.
+* [Change] **Controls**: Added `ToggleButtonBase` with nullable `IsChecked`; RadioButton now derives from SelectorButton.
+* [Change] **Controls**: Renamed `Switch` and its skin key to `ToggleSwitch`.
+* [Change] **Controls**: Replaced `Axis` with `Orientation` in range controls and WrapPanel.
+* [Change] **Controls**: Moved orientation to `OrientedRangeControl`; ValueBar remains horizontal-only.
+* [Change] **Controls**: Removed NumericSpinner aliases; use Minimum, Maximum, Value and Increment.
+* [Change] **Controls**: Made HeaderContentControl abstract; GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
+* [Change] **Controls**: Use CanClose to enable the close button and ShowCloseButton for visibility; removed IsCloseButtonEnabled.
+* [Improve] **Controls**: Organized native control properties into separate files and removed redundant style overrides.
+* [Improve] **Controls**: Completed native style metadata, including direct lookups and computed properties.
+* [Improve] **Controls**: Migrated built-in skins and their generator to typed resource references.
+* [Improve] **Controls**: Integrated named texture regions into Image.Region and existing skin parts.
+* [Bug] **Controls**: Preserved styled tab selection and NumericSpinner values without unintended local overrides.
+* [Bug] **Controls**: Preserved decimal precision during NumericSpinner style conversion.
+* [Bug] **Controls**: Fixed style metadata defaults and registration for alignment, range values and Separator.Orientation.
+* [Bug] **Controls**: Preserved registered and custom skin property keys.
+* [Bug] **Controls**: Centered single-line text, selection, placeholder and caret together.
+* [Bug] **Controls**: Preserved selected TextBox text on Cut when no clipboard service is registered.
+* [Bug] **Controls**: Fixed hyperlink underline positioning and native hand cursor behavior.
+* [Bug] **Controls**: Aligned tab captions and framed only the selected page.
+* [Bug] **Controls**: Added fallback message box icons when skin resources are unavailable.
+* [Bug] Fixed PackageContextService compilation and introduced typed PackageChangedEventArgs.
+* [Bug] Fixed missing NuGet README metadata.
+* [Bug] Fixed Windows clipboard reads and active-window ownership.
 
 ## [0.15.0-alpha] - 2026-12-07
 * [Feature] Added optional immediate and depth-ordered rendering to `QuadBatchBase`, `FrameBatch`, and `OrthogonalTileBatch`, preserving deferred submission order by default.
