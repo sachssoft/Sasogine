@@ -19,6 +19,12 @@ public sealed partial class OpenFileDialog : FileDialog
     }
 
     /// <inheritdoc/>
+    protected override string DefaultStyleName => "OpenFileDialog";
+
+    /// <inheritdoc/>
+    protected override bool SelectsDirectory => false;
+
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

@@ -6,4 +6,8 @@ public partial class Header : GroupBox
     public Header() : base(new StaticHeaderPresenter())
     {
     }
+
+    /// <inheritdoc/>
+    protected override string DefaultStyleName => "Header";
+
 }

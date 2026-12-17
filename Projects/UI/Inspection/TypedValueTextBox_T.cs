@@ -6,7 +6,7 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// Edits a typed value using explicit formatting and parsing; commits on Enter or focus loss.
 /// </summary>
 /// <typeparam name = "T">The value type.</typeparam>
-public sealed partial class TypedValueTextBox<T> : TextBox
+public sealed class TypedValueTextBox<T> : TextBox
 {
     /// <summary>Identifies changes to Value.</summary>
     private static readonly PropertyChangedEventArgs ValueArgs = new(nameof(Value));
@@ -52,6 +52,23 @@ public sealed partial class TypedValueTextBox<T> : TextBox
             }
         };
         Submitted += (_, _) => CommitEdit();
+    }
+
+    /// <summary>
+    /// Gets or sets the last committed value, preserving text currently being edited.
+    /// </summary>
+    public T Value
+    {
+        get => _value;
+        set
+        {
+            if (SetNotify(ref _value, value, ValueArgs))
+            {
+                if (!IsFocused)
+                    Sync();
+                ValueChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
     }
 
     /// <summary>

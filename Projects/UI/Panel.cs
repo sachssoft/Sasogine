@@ -14,6 +14,12 @@ public partial class Panel : ContainerControl
     }
 
     /// <inheritdoc/>
+    protected override string? DefaultStyleName => null;
+
+    /// <inheritdoc/>
+    protected override bool DrawsDecoration => false;
+
+    /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
     {
         float width = 0, height = 0;

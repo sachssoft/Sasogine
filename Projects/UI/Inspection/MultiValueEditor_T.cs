@@ -6,7 +6,7 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// Edits a composite value as one horizontal row of equally sized, named numeric fields.
 /// </summary>
 /// <typeparam name = "T">The composite value type, such as a vector, size or point.</typeparam>
-public sealed partial class MultiValueEditor<T> : Grid where T : struct
+public sealed class MultiValueEditor<T> : Grid where T : struct
 {
     /// <summary>Identifies changes to Value.</summary>
     private static readonly PropertyChangedEventArgs ValueArgs = new(nameof(Value));
@@ -90,6 +90,29 @@ public sealed partial class MultiValueEditor<T> : Grid where T : struct
         _value = value;
         DisplayValue();
     }
+
+    /// <summary>
+    /// Gets the individual fields in component order.
+    /// </summary>
+    public IReadOnlyList<ValueTextBox> Editors => _editorView;
+
+    /// <summary>
+    /// Gets or sets the composite value without replacing existing component controls.
+    /// </summary>
+    public T Value
+    {
+        get => _value;
+        set
+        {
+            if (SetNotify(ref _value, value, ValueArgs))
+            {
+                DisplayValue();
+                ValueChanged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+    }
+
+    internal Func<T>? ReadCurrent { get; set; }
 
     private void DisplayValue()
     {

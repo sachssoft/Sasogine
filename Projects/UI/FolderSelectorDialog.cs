@@ -19,6 +19,12 @@ public sealed partial class FolderSelectorDialog : FileDialog
     }
 
     /// <inheritdoc/>
+    protected override string DefaultStyleName => "FolderSelectorDialog";
+
+    /// <inheritdoc/>
+    protected override bool SelectsDirectory => true;
+
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

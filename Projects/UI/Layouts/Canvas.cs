@@ -60,6 +60,42 @@ public partial class Canvas : ContainerControl, IControlAdornment
         IsFocusable = true;
     }
 
+    /// <summary>Gets or sets the selected direct child. Null clears the selection.</summary>
+    public CanvasItem? SelectedItem
+    {
+        get => _selectedItem;
+        set
+        {
+            VerifyTreeMutation();
+            if (ReferenceEquals(value, _selectedItem))
+                return;
+            if (value is not null && !ReferenceEquals(value.Parent, this))
+                throw new InvalidOperationException("Only a direct child of this canvas can be selected.");
+            FinishGesture(true);
+            SetNotify(ref _selectedItem, value, SelectedItemArgs);
+        }
+    }
+
+    /// <summary>Gets or sets whether selecting and transforming items through input is enabled.</summary>
+    public bool IsEditingEnabled
+    {
+        get => _isEditingEnabled;
+        set
+        {
+            VerifyTreeMutation();
+            if (!SetNotify(ref _isEditingEnabled, value, IsEditingEnabledArgs))
+                return;
+            if (!value)
+                FinishGesture(true);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override string? DefaultStyleName => null;
+
+    /// <inheritdoc/>
+    protected override bool DrawsDecoration => false;
+
     /// <summary>Draws selection geometry after item content in canvas-local coordinates.</summary>
     /// <param name="context">The current canvas drawing context.</param>
     public void DrawAdornment(ControlDrawContext context)

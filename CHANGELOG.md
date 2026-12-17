@@ -70,7 +70,8 @@ All notable changes to this project will be documented in this file.
 * [Change] Removed NumericSpinner aliases. Use Minimum, Maximum, Value and Increment.
 * [Change] Made HeaderContentControl abstract. GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
 * [Change] Use CanClose to enable the close button and ShowCloseButton for visibility. Removed IsCloseButtonEnabled.
-* [Improve] Organized native control properties into separate files and removed redundant style overrides.
+* [Change] Register generated control metadata through the dotted assembly namespace followed by `.Generated`.
+* [Improve] Unified handwritten control code, removed redundant style overrides and generated per-control metadata.
 * [Improve] Completed native style metadata, including direct lookups and computed properties.
 * [Improve] Migrated built-in skins and their generator to typed resource references.
 * [Improve] Integrated named texture regions into Image.Region and existing skin parts.

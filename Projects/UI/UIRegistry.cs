@@ -83,7 +83,7 @@ public sealed class UIRegistry
             if (_metadata is null)
             {
                 var metadata = new ControlMetadataRegistry();
-                global::Sachssoft.Generated.Sachssoft_Sasogine_Controls.ControlMetadataRegistration.Register(metadata);
+                SasogineMetadataRegistration.Register(metadata);
                 _metadata = metadata;
             }
 

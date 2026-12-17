@@ -4,4 +4,10 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public partial class Label : TextBlock
 {
+
+    /// <summary>
+    /// Gets default style name.
+    /// </summary>
+    protected override string DefaultStyleName => "Label";
+
 }

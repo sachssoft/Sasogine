@@ -20,4 +20,10 @@ public sealed partial class InspectorGroup : Expander
         };
         Content = Fields;
     }
+
+    /// <summary>
+    /// Gets the fields belonging to this category or nested definition.
+    /// </summary>
+    public InspectorView Fields { get; }
+
 }

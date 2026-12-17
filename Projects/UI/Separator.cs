@@ -21,6 +21,24 @@ public sealed partial class Separator : Control
         IsFocusable = false;
     }
 
+    /// <summary>Gets or sets the direction of the separator line.</summary>
+    [StyleProperty(Category = "Layout")]
+    public Orientation Orientation
+    {
+        get => _styleOrientation.Value;
+        set
+        {
+            if (_styleOrientation.SetLocal(value))
+                NotifyPropertyChanged(OrientationArgs);
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override string DefaultStyleName => nameof(Separator);
+
+    /// <inheritdoc/>
+    protected override bool DrawsDecoration => false;
+
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => Orientation == Orientation.Horizontal ? new Size2(24, 3) : new Size2(3, 24);
 

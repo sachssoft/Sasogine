@@ -37,6 +37,9 @@ public partial class EdgePanel : StackPanel
         InvalidateMeasure();
     }
 
+    /// <inheritdoc/>
+    protected override string? DefaultStyleName => null;
+
     /// <summary>Gets the assigned edge, or Start when the control has no explicit assignment.</summary>
     /// <param name = "control">The control whose assignment is queried.</param>
     /// <returns>The orientation-relative edge group.</returns>

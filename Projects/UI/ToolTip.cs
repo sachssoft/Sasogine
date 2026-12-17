@@ -12,6 +12,9 @@ public partial class ToolTip : ContentControl
     }
 
     /// <inheritdoc/>
+    protected override string DefaultStyleName => "ToolTip";
+
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

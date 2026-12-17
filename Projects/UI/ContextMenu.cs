@@ -24,6 +24,9 @@ public sealed partial class ContextMenu : MenuBar
     public void Show(Workspace root, Vector2 position, Control? owner = null) => root.ShowPopup(this, new Bounds2(position.X, position.Y, 0, 0), owner);
 
     /// <inheritdoc/>
+    protected override string DefaultStyleName => "ContextMenu";
+
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

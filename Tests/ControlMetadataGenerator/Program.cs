@@ -133,16 +133,31 @@ var driver = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourc
     out var output, out var diagnostics);
 Require(!diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error), string.Join(Environment.NewLine, diagnostics));
 Require(!output.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error), string.Join(Environment.NewLine, output.GetDiagnostics()));
-string generated = driver.GetRunResult().GeneratedTrees.Single().ToString();
-Require(generated.Contains("Custom.Metadata".Replace('.', '_')) && generated.Contains("Min = 0d") &&
-    generated.Contains("HasDefaultValue = true") && generated.Contains("Custom Size"), "Custom generated metadata is incomplete.");
+var generatedSources = driver.GetRunResult().Results.Single().GeneratedSources;
+string registration = generatedSources.Single(s => s.HintName == "ControlMetadataRegistration.g.cs").SourceText.ToString();
+string generated = generatedSources.Single(s => s.HintName == "CustomControl.properties.g.cs").SourceText.ToString();
+Require(registration.Contains("namespace Custom.Metadata.Generated;") &&
+    generated.Contains("Min = 0d") && generated.Contains("HasDefaultValue = true") &&
+    generated.Contains("Custom Size"), "Custom generated metadata is incomplete.");
+
+var partialCompilation = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(CSharpSyntaxTree.ParseText(
+    source.Replace("public class CustomControl", "public partial class CustomControl")));
+var partialDriver = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourceGenerator())
+    .RunGeneratorsAndUpdateCompilation(partialCompilation, out var partialOutput, out var partialDiagnostics);
+Require(!partialDiagnostics.Any(d => d.Severity == DiagnosticSeverity.Error) &&
+    !partialOutput.GetDiagnostics().Any(d => d.Severity == DiagnosticSeverity.Error), "Partial control registration did not compile.");
+var partialSources = partialDriver.GetRunResult().Results.Single().GeneratedSources;
+Require(partialSources.Single(s => s.HintName == "CustomControl.properties.g.cs").SourceText.ToString().Contains("partial class CustomControl") &&
+    partialSources.Single(s => s.HintName == "ControlMetadataRegistration.g.cs").SourceText.ToString().Contains("CustomControl.RegisterProperties(registry)"),
+    "Partial control registration was not generated separately.");
 var invalid = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(CSharpSyntaxTree.ParseText(source.Replace("Max = 100", "Max = -1")));
 var invalidRun = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourceGenerator()).RunGenerators(invalid).GetRunResult();
 Require(invalidRun.Diagnostics.Any(d => d.Id == "SASCTRL002"), "Invalid bounds did not report a diagnostic.");
 var withoutAttribute = compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(CSharpSyntaxTree.ParseText(
     source.Replace("[StyleProperty(Min = 0, Max = 100, Step = 0.5, Category = \"Layout\", DefaultValue = 0f)]", "")));
 var optionalRun = CSharpGeneratorDriver.Create(new ControlMetadataGenerator().AsSourceGenerator()).RunGenerators(withoutAttribute).GetRunResult();
-Require(optionalRun.GeneratedTrees.Single().ToString().Contains("CustomSize"), "Optional attribute was incorrectly required.");
+Require(optionalRun.Results.Single().GeneratedSources.Single(s => s.HintName == "CustomControl.properties.g.cs").SourceText.ToString().Contains("CustomSize"),
+    "Optional attribute was incorrectly required.");
 Console.WriteLine($"Control metadata checks passed: {registry.Entries.Count()} controls, {registry.Entries.Sum(c => c.Properties.Count)} declared properties.");
 
 static void Require(bool condition, string message)

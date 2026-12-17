@@ -4,4 +4,11 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public partial class ToolStrip : WrapPanel
 {
+
+    /// <inheritdoc/>
+    protected override string DefaultStyleName => "ToolStrip";
+
+    /// <inheritdoc/>
+    protected override bool DrawsDecoration => true;
+
 }

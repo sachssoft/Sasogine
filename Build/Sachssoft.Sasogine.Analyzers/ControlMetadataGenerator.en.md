@@ -40,8 +40,13 @@ For a custom control project, reference the existing analyzer as an analyzer:
 ```
 
 The generated entry point is
-`Sachssoft.Generated.<assembly_name>.ControlMetadataRegistration.Register(registry.Metadata)`,
-where punctuation in the assembly name becomes underscores. Call it when loading
+`<AssemblyName>.Generated.ControlMetadataRegistration.Register(registry.Metadata)`.
+Valid dotted assembly names are preserved without underscores. Incompatible
+assembly names receive a deterministic encoded namespace, or projects may expose
+a valid `ControlMetadataNamespace` MSBuild property via `CompilerVisibleProperty`. The generator emits one
+`ControlMetadataRegistration.g.cs` and separate `*.properties.g.cs` files.
+Partial controls receive their own registration method. Nonpartial third-party
+controls use a generated registration helper instead. Call the entry point when loading
 the custom metadata in the editor, not during normal game initialization. This
 avoids module initializers and does not allocate metadata per control. Games that
 never request metadata need not retain the registration path in a trimmed publish.

@@ -11,6 +11,12 @@ public partial class StatusBar : StackPanel
     {
     }
 
+    /// <inheritdoc/>
+    protected override string DefaultStyleName => nameof(StatusBar);
+
+    /// <inheritdoc/>
+    protected override bool DrawsDecoration => true;
+
     /// <summary>Adds a status strip, reserving its ownership immediately.</summary>
     /// <param name="child">The status strip to add.</param>
     /// <exception cref="ArgumentNullException">The child is null.</exception>

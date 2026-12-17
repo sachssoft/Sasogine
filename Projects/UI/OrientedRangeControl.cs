@@ -13,6 +13,18 @@ public abstract partial class OrientedRangeControl : RangeControl
     /// <summary>Stores the styled or locally assigned orientation.</summary>
     private StyleProperty<Orientation> _styleOrientation = new(Orientation.Horizontal);
 
+    /// <summary>Gets or sets the horizontal or vertical layout direction; defaults to horizontal.</summary>
+    [StyleProperty(Category = "Layout")]
+    public Orientation Orientation
+    {
+        get => _styleOrientation.Value;
+        set
+        {
+            if (_styleOrientation.SetLocal(value))
+                NotifyPropertyChanged(OrientationChangedArgs);
+        }
+    }
+
     /// <summary>Validates the range and the selected horizontal or vertical orientation.</summary>
     /// <exception cref="InvalidOperationException">The configured range or orientation is invalid.</exception>
     protected override void ValidateRange()

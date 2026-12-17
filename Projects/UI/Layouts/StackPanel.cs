@@ -40,6 +40,44 @@ public partial class StackPanel : ContainerControl
     }
 
     /// <inheritdoc/>
+    protected override string? DefaultStyleName => null;
+
+    /// <inheritdoc/>
+    protected override bool DrawsDecoration => false;
+
+    /// <summary>
+    /// Gets the effective Orientation value or sets a local override.
+    /// </summary>
+    [StyleProperty(Category = "Layout")]
+    public Orientation Orientation { get => ConfigOrientation; set => ConfigOrientation = value; }
+
+    /// <summary>
+    /// Gets the effective Spacing value or sets a local override.
+    /// </summary>
+    [StyleProperty(Category = "Layout")]
+    public float Spacing { get => ConfigSpacing; set => ConfigSpacing = value; }
+
+    internal Orientation ConfigOrientation
+    {
+        get => _styleOrientation.Value;
+        set
+        {
+            if (_styleOrientation.SetLocal(value))
+                NotifyPropertyChanged(OrientationChangedArgs);
+        }
+    }
+
+    internal float ConfigSpacing
+    {
+        get => _styleSpacing.Value;
+        set
+        {
+            if (_styleSpacing.SetLocal(value))
+                NotifyPropertyChanged(SpacingChangedArgs);
+        }
+    }
+
+    /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
     {
         if (!float.IsFinite(Spacing) || Spacing < 0 || Orientation is not (Orientation.Vertical or Orientation.Horizontal))

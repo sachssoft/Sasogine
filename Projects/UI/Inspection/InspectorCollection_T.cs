@@ -9,7 +9,7 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// Edits a tracked collection through its own Add, RemoveAt and Move operations, with selected-item properties below the list.
 /// </summary>
 /// <typeparam name = "T">The reference type stored in the tracked collection.</typeparam>
-public sealed partial class InspectorCollection<T> : ContentControl where T : class
+public sealed class InspectorCollection<T> : ContentControl where T : class
 {
     /// <summary>Stores describe.</summary>
     private readonly Action<InspectorView, T> _describe;
@@ -82,6 +82,21 @@ public sealed partial class InspectorCollection<T> : ContentControl where T : cl
             }
         };
     }
+
+    /// <summary>
+    /// Gets the selectable item list.
+    /// </summary>
+    public ListBox List => _list;
+
+    /// <summary>
+    /// Gets the selected item or null.
+    /// </summary>
+    public T? SelectedItem => _selected;
+
+    /// <summary>
+    /// Gets the selected item's current collection index.
+    /// </summary>
+    public int SelectedIndex => _selected is null ? -1 : _source.IndexOf(_selected);
 
     /// <summary>
     /// Adds an item through the tracked collection and selects it.
