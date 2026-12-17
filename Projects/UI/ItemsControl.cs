@@ -103,6 +103,13 @@ public partial class ItemsControl : ContainerControl
         ? GetVirtualPresentation(index)
         : (uint)index < (uint)_presentations.Count ? _presentations[index] : null;
 
+    /// <summary>Gets a source item by its synchronized index without depending on its presentation.</summary>
+    /// <param name="index">The zero-based source index.</param>
+    /// <returns>The stored source item.</returns>
+    internal object? ItemFromIndex(int index) => ItemsPanelRoot is VirtualizingPanel
+        ? (_virtualSource ?? throw new InvalidOperationException("The virtual source is not synchronized."))[index]
+        : _sources[index];
+
     /// <summary>Finds the source index for a realized control or one of its descendants.</summary>
     /// <param name="control">The control belonging to an item presentation.</param>
     /// <returns>The index, or minus one when the control is outside an item.</returns>

@@ -220,6 +220,22 @@
         <State name="Checked.Disabled" region="{TextureRegion button_checked_disabled}" />
       </Part>
     </Style>
+    <Style key="ItemsControl" basedOn="Panel" />
+    <Style key="SegmentedControl" basedOn="ItemsControl" />
+    <Style key="SegmentedControl.Segment" basedOn="ContentControl">
+      <Value property="Padding" value="12,7,12,7" />
+      <Value property="MinHeight" value="32" />
+      <Part name="Background">
+        <State name="Unchecked.Normal" region="{TextureRegion button_normal}" />
+        <State name="Unchecked.Hover" region="{TextureRegion button_hover}" />
+        <State name="Unchecked.Pressed" region="{TextureRegion button_pressed}" />
+        <State name="Unchecked.Disabled" region="{TextureRegion button_disabled}" />
+        <State name="Checked.Normal" region="{TextureRegion button_checked}" />
+        <State name="Checked.Hover" region="{TextureRegion button_checked_hover}" />
+        <State name="Checked.Pressed" region="{TextureRegion button_checked_pressed}" />
+        <State name="Checked.Disabled" region="{TextureRegion button_checked_disabled}" />
+      </Part>
+    </Style>
     <Style key="SelectorButton" basedOn="Button">
       <Part name="Background">
         <State name="Unchecked.Normal" region="{TextureRegion button_normal}" />

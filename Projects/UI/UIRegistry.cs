@@ -27,6 +27,7 @@ public sealed class UIRegistry
         Styles = CreateStandardStyles();
         Register("Panel", static () => new Panel());
         Register(nameof(ItemsControl), static () => new ItemsControl());
+        Register(nameof(SegmentedControl), static () => new SegmentedControl());
         Register(nameof(Canvas), static () => new Canvas());
         Register(nameof(CanvasItem), static () => new CanvasItem());
         Register("StackPanel", static () => new StackPanel());
@@ -128,6 +129,8 @@ public sealed class UIRegistry
         // Named layout styles remain available as explicit style bases; layout instances have no implicit style.
         styles.Register("Panel", new Style { BasedOn = "Control" });
         styles.Register(nameof(ItemsControl), new Style { BasedOn = "Panel", Padding = Insets2.Zero });
+        styles.Register(nameof(SegmentedControl), new Style { BasedOn = nameof(ItemsControl), IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Horizontal, Spacing = 0 });
+        styles.Register("SegmentedControl.Segment", new Style { BasedOn = "ContentControl", IsFocusable = false, Padding = new Insets2(12, 7), MinHeight = 32, Background = new Color(48, 52, 64), HoverBackground = new Color(64, 72, 92), PressedBackground = new Color(36, 84, 132), DisabledBackground = new Color(32, 34, 40) });
         styles.Register(nameof(Canvas), new Style { BasedOn = "Panel", Padding = Insets2.Zero, IsFocusable = true });
         styles.Register("StackPanel", new Style { BasedOn = "Panel" });
         styles.Register("Inspector.MultiValue", new Style { BasedOn = "Grid", Spacing = 4, Background = Color.Transparent, BorderThickness = 0 });
