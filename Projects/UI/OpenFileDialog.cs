@@ -5,10 +5,11 @@ using System.IO;
 using System.Linq;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// OpenFileDialog configuration and behavior.
 /// </summary>
-public sealed class OpenFileDialog : FileDialog
+public sealed partial class OpenFileDialog : FileDialog
 {
     /// <summary>
     /// Initializes a new open file dialog instance.
@@ -18,10 +19,6 @@ public sealed class OpenFileDialog : FileDialog
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "OpenFileDialog";
-    /// <inheritdoc/>
-    protected override bool SelectsDirectory => false;
-
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

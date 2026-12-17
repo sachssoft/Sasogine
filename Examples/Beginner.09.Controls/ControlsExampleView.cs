@@ -34,13 +34,13 @@ internal sealed class ControlsExampleView
         {
             StyleId = "Gallery.Page"
         };
-        tabs.Items.Add(new TabItem() { Header = "Controls", Content = page, Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Grid, table & commands", Content = new ControlsDataPage(Workspace), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Tree, input & dates", Content = new ControlsAdvancedPage(), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Curve editor", Content = new ControlsCurvePage(), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Tools & scripts", Content = new ControlsToolsPage(), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Bars & toolbox", Content = new ControlsBarsPage(), Padding = Insets2.Zero });
-        tabs.Items.Add(new TabItem() { Header = "Fonts", Content = new ControlsFontsPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Controls", Content = page, Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Grid, table & commands", Content = new ControlsDataPage(Workspace), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Tree, input & dates", Content = new ControlsAdvancedPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Curve editor", Content = new ControlsCurvePage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Tools & scripts", Content = new ControlsToolsPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Bars & toolbox", Content = new ControlsBarsPage(), Padding = Insets2.Zero });
+        tabs.Items.Add(new TabItem() { HeaderContent = "Fonts", Content = new ControlsFontsPage(), Padding = Insets2.Zero });
         var menu = new MenuBar();
         var file = new MenuItem
         {

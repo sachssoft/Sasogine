@@ -735,8 +735,8 @@ internal static class Program
                 {
                     Text = "B"
                 };
-                tabs.Items.Add(new TabItem { Header = "A", Content = a });
-                tabs.Items.Add(new TabItem { Header = "B", Content = b });
+                tabs.Items.Add(new TabItem { HeaderContent = "A", Content = a });
+                tabs.Items.Add(new TabItem { HeaderContent = "B", Content = b });
                 var tabRoot = new Workspace(tabs);
                 tabRoot.Styles["TabControl"][nameof(TabControl.SelectedIndex)] = "0";
                 Frame(tabRoot);
@@ -772,12 +772,12 @@ internal static class Program
                 };
                 var first = new TabItem
                 {
-                    Header = "First",
+                    HeaderContent = "First",
                     Content = actionA
                 };
                 var second = new TabItem
                 {
-                    Header = "Second",
+                    HeaderContent = "Second",
                     Content = actionB
                 };
                 var tabs = new TabControl();

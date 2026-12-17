@@ -86,6 +86,33 @@
 		<Compile Update="Control.Properties.cs">
 			<DependentUpon>Control.cs</DependentUpon>
 		</Compile>
+		<Compile Update="Window.Properties.cs">
+			<DependentUpon>Window.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Dialog.Properties.cs">
+			<DependentUpon>Dialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="MessageBox.Properties.cs">
+			<DependentUpon>MessageBox.cs</DependentUpon>
+		</Compile>
+		<Compile Update="FileDialog.Properties.cs">
+			<DependentUpon>FileDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="OpenFileDialog.Properties.cs">
+			<DependentUpon>OpenFileDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="FolderSelectorDialog.Properties.cs">
+			<DependentUpon>FolderSelectorDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ColorPickerDialog.Properties.cs">
+			<DependentUpon>ColorPickerDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="AssetPickerDialog.Properties.cs">
+			<DependentUpon>AssetPickerDialog.cs</DependentUpon>
+		</Compile>
+		<Compile Update="GroupBox.Properties.cs">
+			<DependentUpon>GroupBox.cs</DependentUpon>
+		</Compile>
 		<Compile Update="HeaderContentControl.Properties.cs">
 			<DependentUpon>HeaderContentControl.cs</DependentUpon>
 		</Compile>

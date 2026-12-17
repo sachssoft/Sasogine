@@ -36,9 +36,6 @@ public partial class TabControl : ContainerControl
     /// <summary>Caches page identities to rebuild header ownership only after item changes.</summary>
     private readonly List<TabItem> _known = new();
 
-    /// <summary>Retains the generated captions used when pages have no custom header content.</summary>
-    private readonly List<TextBlock> _captions = new();
-
     /// <summary>Retains the toggle buttons associated with the known pages.</summary>
     private readonly List<ToggleButton> _buttons = new();
 
@@ -148,7 +145,7 @@ public partial class TabControl : ContainerControl
     {
         if (HeaderTemplate is null && ContentTemplate is null && item is TabItem existing)
             return existing;
-        var tab = new TabItem { DataContext = item, Header = item?.ToString() ?? string.Empty };
+        var tab = new TabItem { DataContext = item, HeaderContent = item?.ToString() ?? string.Empty };
         if (HeaderTemplate is not null)
         {
             Control header = HeaderTemplate.Create(item);
@@ -266,12 +263,10 @@ public partial class TabControl : ContainerControl
                 _headers.ReplaceOwnedChild(button, null);
             _known.Clear();
             _buttons.Clear();
-            _captions.Clear();
             for (int i = 0; i < Items.Count; i++)
             {
                 var item = Items[i];
                 _known.Add(item);
-                _captions.Add(item.HeaderCaption);
                 var header = item.HeaderButton;
                 _buttons.Add(header);
                 _headers.ReplaceOwnedChild(null, header);
@@ -299,8 +294,6 @@ public partial class TabControl : ContainerControl
         {
             var header = _buttons[i];
             var item = Items[i];
-            _captions[i].Text = item.Header;
-            header.Content = item.HeaderContent ?? _captions[i];
             header.IsChecked = i == selected;
             header.IsEnabled = item.IsEnabled;
             header.Height = StretchHeaders && VerticalHeaders ? null : VerticalHeaders ? ConfigHeaderHeight :

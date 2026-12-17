@@ -21,8 +21,8 @@ internal static class TabPlacementChecks
             HeaderWidth = 110,
             HeaderHeight = 38
         };
-        tabs.Items.Add(new TabItem { Header = "First", Content = new Button { Content = "First page" } });
-        tabs.Items.Add(new TabItem { Header = "Second", Content = new Button { Content = "Second page" } });
+        tabs.Items.Add(new TabItem { HeaderContent = "First", Content = new Button { Content = "First page" } });
+        tabs.Items.Add(new TabItem { HeaderContent = "Second", Content = new Button { Content = "Second page" } });
         tabs.SelectedIndex = 0;
         using var workspace = new Workspace(tabs);
         var idle = new ControlInputFrame(new Size2(400, 300), TimeSpan.Zero);
@@ -121,7 +121,7 @@ internal static class TabPlacementChecks
             ScrollBarThickness = 14
         };
         for (int i = 0; i < 16; i++)
-            many.Items.Add(new TabItem { Header = "Tab " + i, Content = new TextBlock { Text = "Page " + i } });
+            many.Items.Add(new TabItem { HeaderContent = "Tab " + i, Content = new TextBlock { Text = "Page " + i } });
         many.SelectedIndex = 15;
         using var scrolling = new Workspace(many);
         var small = new ControlInputFrame(new Size2(320, 160), TimeSpan.Zero);
@@ -157,7 +157,7 @@ internal static class TabPlacementChecks
     private static void CheckContentSkin(Action<bool, string> check, ControlLayoutContext layout)
     {
         var tabs = new TabControl();
-        var page = new TabItem { Header = "Page", Content = new TextBlock { Text = "Content" } };
+        var page = new TabItem { HeaderContent = "Page", Content = new TextBlock { Text = "Content" } };
         tabs.Items.Add(page);
         tabs.SelectedIndex = 0;
         using var workspace = new Workspace(tabs);
@@ -174,7 +174,7 @@ internal static class TabPlacementChecks
             using var atlas = System.IO.File.OpenRead(System.IO.Path.Combine(folder, stem + ".atlas.xml"));
             using var skin = ControlSkin.Read(manifest, atlas);
             var themedTabs = new TabControl();
-            var themedPage = new TabItem { Header = "Page", Content = new TextBlock { Text = "Content" } };
+            var themedPage = new TabItem { HeaderContent = "Page", Content = new TextBlock { Text = "Content" } };
             themedTabs.Items.Add(themedPage);
             themedTabs.SelectedIndex = 0;
             using var themedWorkspace = new Workspace(themedTabs);
@@ -195,9 +195,9 @@ internal static class TabPlacementChecks
     private static void CheckCaptionAlignment(Action<bool, string> check)
     {
         var tabs = new TabControl { HeaderHeight = 38 };
-        tabs.Items.Add(new TabItem { Header = "Overview" });
-        tabs.Items.Add(new TabItem { Header = "Registration" });
-        tabs.Items.Add(new TabItem { Header = "Changelog" });
+        tabs.Items.Add(new TabItem { HeaderContent = "Overview" });
+        tabs.Items.Add(new TabItem { HeaderContent = "Registration" });
+        tabs.Items.Add(new TabItem { HeaderContent = "Changelog" });
         tabs.SelectedIndex = 0;
         using var workspace = new Workspace(tabs);
         var frame = new ControlInputFrame(new Size2(600, 300), TimeSpan.Zero);
@@ -208,12 +208,12 @@ internal static class TabPlacementChecks
             IFont font = BuiltInFonts.GetFont(BuiltInFont.Sans, 16).WithRenderingMode(mode);
             workspace.FontRenderingMode = mode;
             workspace.Update(frame, new ControlLayoutContext(font));
-            TabHeaderCaption first = tabs.Items[0].HeaderCaption;
+            TabHeaderCaption first = (TabHeaderCaption)tabs.Items[0].HeaderContentPresenter!;
             float origin = first.Bounds.Y + first.CaptionTextPosition.Y;
 
             foreach (TabItem item in tabs.Items)
             {
-                TabHeaderCaption caption = item.HeaderCaption;
+                TabHeaderCaption caption = (TabHeaderCaption)item.HeaderContentPresenter!;
                 check(MathF.Abs(caption.Bounds.Y + caption.CaptionTextPosition.Y - origin) < .01f,
                     "Generated tab captions share a text origin: " + mode);
             }
@@ -230,9 +230,9 @@ internal static class TabPlacementChecks
             HeaderWidth = 120,
             HeaderHeight = 40
         };
-        tabs.Items.Add(new TabItem { Header = "A", Content = new TextBlock { Text = "First" } });
-        tabs.Items.Add(new TabItem { Header = "A much longer caption", Content = new TextBlock { Text = "Second" } });
-        tabs.Items.Add(new TabItem { Header = "Third", Content = new TextBlock { Text = "Third" } });
+        tabs.Items.Add(new TabItem { HeaderContent = "A", Content = new TextBlock { Text = "First" } });
+        tabs.Items.Add(new TabItem { HeaderContent = "A much longer caption", Content = new TextBlock { Text = "Second" } });
+        tabs.Items.Add(new TabItem { HeaderContent = "Third", Content = new TextBlock { Text = "Third" } });
         tabs.SelectedIndex = 1;
         using var root = new Workspace(tabs);
         var idle = new ControlInputFrame(new Size2(600, 360), TimeSpan.Zero);
@@ -290,7 +290,7 @@ internal static class TabPlacementChecks
         check(MathF.Abs(headers.Children[0].Bounds.Width - (480 - headers.Padding.Horizontal - headers.Spacing * 2) / 3) < .01f, "Finite arrangement stretches headers after unbounded measurement");
         root.Update(new ControlInputFrame(new Size2(720, 420), TimeSpan.Zero), layout);
         check(MathF.Abs(headers.Children[0].Bounds.Width - (720 - headers.Padding.Horizontal - headers.Spacing * 2) / 3) < .01f, "Resizing recomputes the equal header extent");
-        tabs.Items.Add(new TabItem { Header = "Fourth" });
+        tabs.Items.Add(new TabItem { HeaderContent = "Fourth" });
         Frame();
         check(headers.Children.Count == 4 && MathF.Abs(headers.Children[0].Bounds.Width - (600 - headers.Padding.Horizontal - headers.Spacing * 3) / 4) < .01f, "Adding a page redistributes the existing header buttons");
         tabs.Items.RemoveAt(3);
@@ -320,7 +320,7 @@ internal static class TabPlacementChecks
         tabs.Clear();
         Frame();
         check(headers.Children.Count == 0 && tabs.SelectedIndex == -1, "An empty stretched strip has no invalid sizes");
-        tabs.Items.Add(new TabItem { Header = "Only" });
+        tabs.Items.Add(new TabItem { HeaderContent = "Only" });
         Frame();
         check(headers.Children[0].Bounds.Height == headers.Bounds.Height - headers.Padding.Vertical, "A single side header fills the available height");
         var probe = new MeasureProbe();

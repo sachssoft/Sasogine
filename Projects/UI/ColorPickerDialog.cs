@@ -5,22 +5,27 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// Color-plane, RGBA/hex and Sasogine RGB, normalized RGB, HSL, HSV, linear RGB and OKLab editing.
 /// </summary>
-public sealed class ColorPickerDialog : Dialog
+public sealed partial class ColorPickerDialog : Dialog
 {
     /// <summary>Identifies changes to the active color representation.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ColorModelChangedArgs = new(nameof(ColorModel));
+
     /// <summary>Identifies changes to the selected plane channel.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedChannelChangedArgs = new(nameof(SelectedChannel));
+
     /// <summary>Identifies changes to straight RGBA.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedColorChangedArgs = new(nameof(SelectedColor));
 
     /// <summary>Stores the cancel action.</summary>
     private readonly Button _cancel = new() { Content = new TextBlock { Text = "Cancel" }, StyleId = "ColorPickerDialog.CancelButton", ToolTip = "Cancel" };
+
     /// <summary>Stores the accept action.</summary>
     private readonly Button _ok = new() { Content = new TextBlock { Text = "OK" }, StyleId = "ColorPickerDialog.ConfirmButton", ToolTip = "OK" };
+
     /// <summary>Stores the render-target pipette action.</summary>
     private readonly Button _pickButton = new() { Content = new TextBlock { Text = "Pick pixel" }, StyleId = "ColorPickerDialog.PickButton", ToolTip = "Pick a render-target pixel; Escape cancels" };
 
@@ -123,114 +128,6 @@ public sealed class ColorPickerDialog : Dialog
         DefaultButton = _ok;
         PickButton.Clicked += (_, _) => BeginColorPick();
         Content = new ColorPickerLayout(this, _plane, _models, _selectors, _channels, _hex, _ok, _cancel, PickButton);
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(ColorPickerDialog);
-
-    /// <summary>
-    /// Gets or sets the selected color. Components use the engine's straight RGBA representation.
-    /// </summary>
-    public Color SelectedColor
-    {
-        get
-        {
-            return ConfigSelectedColor;
-        }
-
-        set
-        {
-            ConfigSelectedColor = value;
-            ApplyColor();
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the active numeric color representation.
-    /// </summary>
-    public ColorPickerModel ColorModel
-    {
-        get => ConfigColorModel;
-        set
-        {
-            ConfigColorModel = value;
-            SynchronizeModel();
-        }
-    }
-
-    /// <summary>Gets or sets the zero-based model channel controlled by the vertical strip; the other two form the plane.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The channel is outside zero through two.</exception>
-    public int SelectedChannel
-    {
-        get => _styleSelectedChannel.Value;
-        set
-        {
-            if ((uint)value > 2) throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleSelectedChannel.SetLocal(value)) NotifyPropertyChanged(SelectedChannelChangedArgs);
-            SynchronizePlane();
-        }
-    }
-
-    /// <summary>
-    /// Gets the render-target pipette button; enabled when a source is available.
-    /// </summary>
-    public Button PickButton => _pickButton;
-
-    /// <summary>Gets the confirmation button for individual content, style and size customization.</summary>
-    public Button ConfirmButton => _ok;
-
-    /// <summary>Gets the cancellation button for individual content, style and size customization.</summary>
-    public Button CancelButton => _cancel;
-    /// <summary>
-    /// Gets or sets an optional source overriding the workspace source.
-    /// </summary>
-    public IColorPickSource? PickSource
-    {
-        get;
-        set;
-    }
-
-    /// <summary>
-    /// Gets the active model selector.
-    /// </summary>
-    public ComboBox ModelSelector => _models;
-    /// <summary>
-    /// Gets the four editors for the selected model.
-    /// </summary>
-    public IReadOnlyList<TextBox> ChannelInputs => _channelView;
-    /// <summary>
-    /// Gets model-specific channel labels.
-    /// </summary>
-    public IReadOnlyList<string> ChannelLabels => _labelView;
-    /// <summary>
-    /// Gets the RGBA hexadecimal editor.
-    /// </summary>
-    public TextBox HexInput => _hex;
-    /// <summary>
-    /// Gets the interactive plane for the currently selected color model and channel.
-    /// </summary>
-    public ColorPlane ColorEditor => _plane;
-
-    /// <summary>Gets or sets straight RGBA for the public property and style pipeline.</summary>
-    internal Color ConfigSelectedColor
-    {
-        get => _styleSelectedColor.Value;
-        set
-        {
-            if (_styleSelectedColor.SetLocal(value))
-                NotifyPropertyChanged(SelectedColorChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the representation used by the public property and style pipeline.</summary>
-    internal ColorPickerModel ConfigColorModel
-    {
-        get => _styleColorModel.Value;
-        set
-        {
-            if (_styleColorModel.SetLocal(value))
-                NotifyPropertyChanged(ColorModelChangedArgs);
-        }
     }
 
     /// <summary>
@@ -349,6 +246,7 @@ public sealed class ColorPickerDialog : Dialog
         2 => value.Z,
         _ => value.W
     };
+
     /// <summary>Synchronizes captions and numeric text without replacing focused edits unnecessarily.</summary>
     /// <param name="force">Whether focused editors should also be replaced.</param>
     private void SyncFields(bool force)

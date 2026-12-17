@@ -161,7 +161,6 @@ public sealed class UIRegistry
         Register("SplitButton", static () => new SplitButton());
         Register("Carousel", static () => new Carousel());
         Register("IconValueDisplay", static () => new IconValueDisplay());
-        Register("HeaderContentControl", static () => new HeaderContentControl());
         Register("EdgePanel", static () => new EdgePanel());
         Register("GroupBox", static () => new GroupBox());
         Register("ToolBar", static () => new ToolBar());

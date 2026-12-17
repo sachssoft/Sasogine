@@ -5,10 +5,11 @@ using System.IO;
 using System.Linq;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// FolderSelectorDialog configuration and behavior.
 /// </summary>
-public sealed class FolderSelectorDialog : FileDialog
+public sealed partial class FolderSelectorDialog : FileDialog
 {
     /// <summary>
     /// Initializes a new folder selector dialog instance.
@@ -18,10 +19,6 @@ public sealed class FolderSelectorDialog : FileDialog
     }
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "FolderSelectorDialog";
-    /// <inheritdoc/>
-    protected override bool SelectsDirectory => true;
-
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

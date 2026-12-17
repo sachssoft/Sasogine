@@ -14,10 +14,15 @@ namespace Sachssoft.Engine.Controls;
 /// A dialog can be displayed using a completion callback or asynchronously
 /// through a task. The hosting workspace manages the modal overlay and focus.
 /// </remarks>
-public class Dialog : Window
+public partial class Dialog : Window
 {
-    private TaskCompletionSource<DialogResult>? _completion;
+    /// <summary>Stores the optional callback receiving the final dialog result.</summary>
     private Action<DialogResult>? _callback;
+
+    /// <summary>Stores the completion source for the outstanding dialog result.</summary>
+    private TaskCompletionSource<DialogResult>? _completion;
+
+    /// <summary>Retains the workspace hosting the open modal dialog.</summary>
     private Workspace? _owner;
 
     /// <summary>
@@ -26,28 +31,6 @@ public class Dialog : Window
     public Dialog()
     {
     }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(Dialog);
-
-    /// <summary>
-    /// Gets whether the dialog is currently open.
-    /// </summary>
-    public bool IsOpen { get; private set; }
-
-    /// <summary>
-    /// Gets the result of the most recent dialog interaction.
-    /// </summary>
-    /// <remarks>
-    /// The result is reset to <see cref="DialogResult.None"/> when the dialog
-    /// is prepared for display.
-    /// </remarks>
-    public DialogResult Result { get; private set; }
-
-    /// <summary>
-    /// Gets or sets the button activated when the user accepts the dialog.
-    /// </summary>
-    public Button? DefaultButton { get; set; }
 
     /// <summary>
     /// Displays the dialog asynchronously within the specified workspace.

@@ -7,6 +7,7 @@ using WindowSizing = Sachssoft.Engine.Controls.SizeToContent;
 using ClosePlacement = Sachssoft.Engine.Controls.CloseButtonPlacement;
 
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// Represents a movable and resizable window hosted by a workspace overlay.
 /// </summary>
@@ -14,13 +15,16 @@ namespace Sachssoft.Engine.Controls;
 /// Supports title bar interaction, pointer-based moving and resizing,
 /// optional closing, and style-configurable window properties.
 /// </remarks>
-public class Window : ContentControl
+public partial class Window : ContentControl
 {
-    /// <summary>Caches the CloseButtonStyle notification.</summary>
-    private static readonly PropertyChangedEventArgs CloseButtonStyleChangedArgs = new(nameof(CloseButtonStyle));
+    /// <summary>Identifies changes to CanClose.</summary>
+    private static readonly PropertyChangedEventArgs CanCloseChangedArgs = new(nameof(CanClose));
 
-    /// <summary>Caches the TitlebarFontSize notification.</summary>
-    private static readonly PropertyChangedEventArgs TitlebarFontSizeChangedArgs = new(nameof(TitlebarFontSize));
+    /// <summary>Identifies changes to CanMove.</summary>
+    private static readonly PropertyChangedEventArgs CanMoveChangedArgs = new(nameof(CanMove));
+
+    /// <summary>Identifies changes to CanResize.</summary>
+    private static readonly PropertyChangedEventArgs CanResizeChangedArgs = new(nameof(CanResize));
 
     /// <summary>Caches the CloseButtonHeight notification.</summary>
     private static readonly PropertyChangedEventArgs CloseButtonHeightChangedArgs = new(nameof(CloseButtonHeight));
@@ -31,8 +35,20 @@ public class Window : ContentControl
     /// <summary>Caches the CloseButtonMargin notification.</summary>
     private static readonly PropertyChangedEventArgs CloseButtonMarginChangedArgs = new(nameof(CloseButtonMargin));
 
+    /// <summary>Identifies changes to CloseButtonPlacement.</summary>
+    private static readonly PropertyChangedEventArgs CloseButtonPlacementArgs = new(nameof(CloseButtonPlacement));
+
+    /// <summary>Caches the CloseButtonStyle notification.</summary>
+    private static readonly PropertyChangedEventArgs CloseButtonStyleChangedArgs = new(nameof(CloseButtonStyle));
+
     /// <summary>Caches the CloseButtonWidth notification.</summary>
     private static readonly PropertyChangedEventArgs CloseButtonWidthChangedArgs = new(nameof(CloseButtonWidth));
+
+    /// <summary>Identifies changes to IsCloseButtonEnabled.</summary>
+    private static readonly PropertyChangedEventArgs IsCloseButtonEnabledArgs = new(nameof(IsCloseButtonEnabled));
+
+    /// <summary>Identifies changes to Position.</summary>
+    private static readonly PropertyChangedEventArgs PositionChangedArgs = new(nameof(Position));
 
     /// <summary>Caches the ShadowColor notification.</summary>
     private static readonly PropertyChangedEventArgs ShadowColorChangedArgs = new(nameof(ShadowColor));
@@ -46,11 +62,20 @@ public class Window : ContentControl
     /// <summary>Caches the ShadowSize notification.</summary>
     private static readonly PropertyChangedEventArgs ShadowSizeChangedArgs = new(nameof(ShadowSize));
 
+    /// <summary>Identifies changes to ShowCloseButton.</summary>
+    private static readonly PropertyChangedEventArgs ShowCloseButtonArgs = new(nameof(ShowCloseButton));
+
     /// <summary>Caches the ShowShadow notification.</summary>
     private static readonly PropertyChangedEventArgs ShowShadowChangedArgs = new(nameof(ShowShadow));
 
     /// <summary>Caches the ShowTitlebar notification.</summary>
     private static readonly PropertyChangedEventArgs ShowTitlebarChangedArgs = new(nameof(ShowTitlebar));
+
+    /// <summary>Identifies changes to SizeToContent.</summary>
+    private static readonly PropertyChangedEventArgs SizeToContentArgs = new(nameof(SizeToContent));
+
+    /// <summary>Identifies changes to Title.</summary>
+    private static readonly PropertyChangedEventArgs TitleChangedArgs = new(nameof(Title));
 
     /// <summary>Caches the TitleHorizontalAlignment notification.</summary>
     private static readonly PropertyChangedEventArgs TitleHorizontalAlignmentChangedArgs = new(nameof(TitleHorizontalAlignment));
@@ -64,47 +89,29 @@ public class Window : ContentControl
     /// <summary>Caches the TitlebarBackground notification.</summary>
     private static readonly PropertyChangedEventArgs TitlebarBackgroundChangedArgs = new(nameof(TitlebarBackground));
 
+    /// <summary>Caches the TitlebarFontSize notification.</summary>
+    private static readonly PropertyChangedEventArgs TitlebarFontSizeChangedArgs = new(nameof(TitlebarFontSize));
+
+    /// <summary>Identifies changes to TitlebarHeight.</summary>
+    private static readonly PropertyChangedEventArgs TitlebarHeightChangedArgs = new(nameof(TitlebarHeight));
+
     /// <summary>Caches the TitlebarTextColor notification.</summary>
     private static readonly PropertyChangedEventArgs TitlebarTextColorChangedArgs = new(nameof(TitlebarTextColor));
 
-    /// <summary>Stores the local and styled CloseButtonHeight values.</summary>
-    private StyleProperty<float?> _styleCloseButtonHeight = new(null);
+    /// <summary>Stores the title font resolved during layout for use during drawing.</summary>
+    private IFont? _titleFont;
 
-    /// <summary>Stores the local and styled CloseButtonIconSize values.</summary>
-    private StyleProperty<float> _styleCloseButtonIconSize = new(16f);
+    /// <summary>Stores the window size at the start of resizing.</summary>
+    private Size2 _startSize;
 
-    /// <summary>Stores the local and styled CloseButtonMargin values.</summary>
-    private StyleProperty<Insets2> _styleCloseButtonMargin = new(Insets2.Zero);
+    /// <summary>Caches the measured title text size.</summary>
+    private Size2 _titleSize;
 
-    /// <summary>Stores the local and styled CloseButtonWidth values.</summary>
-    private StyleProperty<float> _styleCloseButtonWidth = new(32f);
+    /// <summary>Stores the styled or locally assigned close button placement.</summary>
+    private StyleProperty<ClosePlacement> _styleCloseButtonPlacement = new(ClosePlacement.Right);
 
     /// <summary>Stores the local and styled ShadowColor values.</summary>
     private StyleProperty<Color> _styleShadowColor = new(Color.Black);
-
-    /// <summary>Stores the local and styled ShadowOffset values.</summary>
-    private StyleProperty<Vector2> _styleShadowOffset = new(Vector2.Zero);
-
-    /// <summary>Stores the local and styled ShadowOpacity values.</summary>
-    private StyleProperty<float> _styleShadowOpacity = new(1f);
-
-    /// <summary>Stores the local and styled ShadowSize values.</summary>
-    private StyleProperty<float> _styleShadowSize = new(8f);
-
-    /// <summary>Stores the local and styled ShowShadow values.</summary>
-    private StyleProperty<bool> _styleShowShadow = new(true);
-
-    /// <summary>Stores the local and styled ShowTitlebar values.</summary>
-    private StyleProperty<bool> _styleShowTitlebar = new(true);
-
-    /// <summary>Stores the local and styled TitleHorizontalAlignment values.</summary>
-    private StyleProperty<LayoutAlignment> _styleTitleHorizontalAlignment = new(LayoutAlignment.Start);
-
-    /// <summary>Stores the local and styled TitlePadding values.</summary>
-    private StyleProperty<Insets2> _styleTitlePadding = new(new Insets2(12, 0));
-
-    /// <summary>Stores the local and styled TitleVerticalAlignment values.</summary>
-    private StyleProperty<LayoutAlignment> _styleTitleVerticalAlignment = new(LayoutAlignment.Center);
 
     /// <summary>Stores the local and styled TitlebarBackground values.</summary>
     private StyleProperty<Color?> _styleTitlebarBackground = new(null);
@@ -112,107 +119,92 @@ public class Window : ContentControl
     /// <summary>Stores the local and styled TitlebarTextColor values.</summary>
     private StyleProperty<Color?> _styleTitlebarTextColor = new(null);
 
-    /// <summary>Stores the local and styled CloseButtonStyle values.</summary>
-    private StyleProperty<string> _styleCloseButtonStyle = new(string.Empty);
+    /// <summary>Stores the local and styled CloseButtonMargin values.</summary>
+    private StyleProperty<Insets2> _styleCloseButtonMargin = new(Insets2.Zero);
+
+    /// <summary>Stores the local and styled TitlePadding values.</summary>
+    private StyleProperty<Insets2> _styleTitlePadding = new(new Insets2(12, 0));
+
+    /// <summary>Stores the local and styled TitleHorizontalAlignment values.</summary>
+    private StyleProperty<LayoutAlignment> _styleTitleHorizontalAlignment = new(LayoutAlignment.Start);
+
+    /// <summary>Stores the local and styled TitleVerticalAlignment values.</summary>
+    private StyleProperty<LayoutAlignment> _styleTitleVerticalAlignment = new(LayoutAlignment.Center);
+
+    /// <summary>Stores the local and styled ShadowOffset values.</summary>
+    private StyleProperty<Vector2> _styleShadowOffset = new(Vector2.Zero);
+
+    /// <summary>Stores the styled or locally assigned position.</summary>
+    private StyleProperty<Vector2?> _stylePosition = new(null);
+
+    /// <summary>Stores the styled or locally assigned size to content.</summary>
+    private StyleProperty<WindowSizing> _styleSizeToContent = new(WindowSizing.Manual);
+
+    /// <summary>Stores the styled or locally assigned can close.</summary>
+    private StyleProperty<bool> _styleCanClose = new(true);
+
+    /// <summary>Stores the styled or locally assigned can move.</summary>
+    private StyleProperty<bool> _styleCanMove = new(true);
+
+    /// <summary>Stores the styled or locally assigned can resize.</summary>
+    private StyleProperty<bool> _styleCanResize = new(true);
+
+    /// <summary>Stores the styled or locally assigned is close button enabled.</summary>
+    private StyleProperty<bool> _styleIsCloseButtonEnabled = new(true);
+
+    /// <summary>Stores the styled or locally assigned show close button.</summary>
+    private StyleProperty<bool> _styleShowCloseButton = new(true);
+
+    /// <summary>Stores the local and styled ShowShadow values.</summary>
+    private StyleProperty<bool> _styleShowShadow = new(true);
+
+    /// <summary>Stores the local and styled ShowTitlebar values.</summary>
+    private StyleProperty<bool> _styleShowTitlebar = new(true);
+
+    /// <summary>Stores the local and styled CloseButtonIconSize values.</summary>
+    private StyleProperty<float> _styleCloseButtonIconSize = new(16f);
+
+    /// <summary>Stores the local and styled CloseButtonWidth values.</summary>
+    private StyleProperty<float> _styleCloseButtonWidth = new(32f);
+
+    /// <summary>Stores the local and styled ShadowOpacity values.</summary>
+    private StyleProperty<float> _styleShadowOpacity = new(1f);
+
+    /// <summary>Stores the local and styled ShadowSize values.</summary>
+    private StyleProperty<float> _styleShadowSize = new(8f);
+
+    /// <summary>Stores the styled or locally assigned titlebar height.</summary>
+    private StyleProperty<float> _styleTitlebarHeight = new(36f);
+
+    /// <summary>Stores the local and styled CloseButtonHeight values.</summary>
+    private StyleProperty<float?> _styleCloseButtonHeight = new(null);
 
     /// <summary>Stores the local and styled TitlebarFontSize values.</summary>
     private StyleProperty<int?> _styleTitlebarFontSize = new(null);
 
-    /// <summary>Stores the title font resolved during layout for use during drawing.</summary>
-    private IFont? _titleFont;
-    private Size2 _titleSize;
-    private bool AutoWidth => SizeToContent is WindowSizing.Width or WindowSizing.WidthAndHeight;
-    private bool AutoHeight => SizeToContent is WindowSizing.Height or WindowSizing.WidthAndHeight;
-    private bool HasCloseButton => ShowCloseButton && CanClose && VisibleTitlebarHeight > 0;
+    /// <summary>Stores the local and styled CloseButtonStyle values.</summary>
+    private StyleProperty<string> _styleCloseButtonStyle = new(string.Empty);
 
-    /// <summary>Gets the actual title-bar height, excluding a hidden title bar.</summary>
-    private float VisibleTitlebarHeight => ShowTitlebar ? TitlebarHeight : 0f;
-    /// <inheritdoc/>
-    protected override float? LayoutWidth => AutoWidth ? null : base.LayoutWidth;
-    /// <inheritdoc/>
-    protected override float? LayoutHeight => AutoHeight ? null : base.LayoutHeight;
-    /// <summary>Gets the visible close-button hit area in workspace coordinates, or an empty rectangle when hidden.</summary>
-    public Bounds2 CloseButtonBounds => GetCloseButtonBounds();
-
-    private StyleProperty<WindowSizing> _styleSizeToContent = new(WindowSizing.Manual);
-    private static readonly PropertyChangedEventArgs SizeToContentArgs = new(nameof(SizeToContent));
-    /// <summary>Gets or sets the dimensions fitted to content. Manual preserves configured dimensions; automatic axes ignore Width or Height without changing their stored values.</summary>
-    /// <exception cref = "ArgumentOutOfRangeException">The sizing mode is unsupported.</exception>
-    public WindowSizing SizeToContent
-    {
-        get => _styleSizeToContent.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value is not (WindowSizing.Manual or WindowSizing.Width or WindowSizing.Height or WindowSizing.WidthAndHeight))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleSizeToContent.SetLocal(value))
-                NotifyPropertyChanged(SizeToContentArgs);
-        }
-    }
-
-    private StyleProperty<ClosePlacement> _styleCloseButtonPlacement = new(ClosePlacement.Right);
-    private static readonly PropertyChangedEventArgs CloseButtonPlacementArgs = new(nameof(CloseButtonPlacement));
-    /// <summary>Gets or sets the title-bar edge for the close button. The default is Right.</summary>
-    /// <exception cref = "ArgumentOutOfRangeException">The placement is not Left or Right.</exception>
-    public ClosePlacement CloseButtonPlacement
-    {
-        get => _styleCloseButtonPlacement.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value is not (ClosePlacement.Left or ClosePlacement.Right))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleCloseButtonPlacement.SetLocal(value))
-                NotifyPropertyChanged(CloseButtonPlacementArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleShowCloseButton = new(true);
-    private static readonly PropertyChangedEventArgs ShowCloseButtonArgs = new(nameof(ShowCloseButton));
-    /// <summary>Gets or sets whether to display the close button. CanClose must also be true; hiding the button does not block programmatic closing.</summary>
-    public bool ShowCloseButton
-    {
-        get => _styleShowCloseButton.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleShowCloseButton.SetLocal(value))
-                NotifyPropertyChanged(ShowCloseButtonArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleIsCloseButtonEnabled = new(true);
-    private static readonly PropertyChangedEventArgs IsCloseButtonEnabledArgs = new(nameof(IsCloseButtonEnabled));
-    /// <summary>Gets or sets whether the visible close button accepts pointer input. False keeps a disabled button visible and does not block programmatic closing.</summary>
-    public bool IsCloseButtonEnabled
-    {
-        get => _styleIsCloseButtonEnabled.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleIsCloseButtonEnabled.SetLocal(value))
-                NotifyPropertyChanged(IsCloseButtonEnabledArgs);
-        }
-    }
-
-    private bool _moving;
-    private bool _resizing;
-    private Vector2 _start;
-    private Vector2 _original;
-    private Size2 _startSize;
+    /// <summary>Stores the styled or locally assigned title.</summary>
     private StyleProperty<string> _styleTitle = new(string.Empty);
-    private StyleProperty<Vector2?> _stylePosition = new(null);
-    private StyleProperty<bool> _styleCanResize = new(true);
-    private StyleProperty<bool> _styleCanMove = new(true);
-    private StyleProperty<bool> _styleCanClose = new(true);
-    private StyleProperty<float> _styleTitlebarHeight = new(36f);
-    private static readonly PropertyChangedEventArgs TitleChangedArgs = new(nameof(Title));
-    private static readonly PropertyChangedEventArgs PositionChangedArgs = new(nameof(Position));
-    private static readonly PropertyChangedEventArgs CanResizeChangedArgs = new(nameof(CanResize));
-    private static readonly PropertyChangedEventArgs CanMoveChangedArgs = new(nameof(CanMove));
-    private static readonly PropertyChangedEventArgs CanCloseChangedArgs = new(nameof(CanClose));
-    private static readonly PropertyChangedEventArgs TitlebarHeightChangedArgs = new(nameof(TitlebarHeight));
+
+    /// <summary>Stores the original window position at the start of the interaction.</summary>
+    private Vector2 _original;
+
+    /// <summary>Stores the pointer position at the start of the interaction.</summary>
+    private Vector2 _start;
+
+    /// <summary>Indicates an active title-bar drag.</summary>
+    private bool _moving;
+
+    /// <summary>Indicates an active resize interaction.</summary>
+    private bool _resizing;
+
+    /// <summary>
+    /// Occurs after the window has been closed by its hosting workspace.
+    /// </summary>
+    public event EventHandler? Closed;
+
     /// <summary>
     /// Initializes a new instance of the <see cref = "Window"/> class.
     /// </summary>
@@ -220,337 +212,6 @@ public class Window : ContentControl
     {
     }
 
-    /// <summary>
-    /// Gets or sets the window appearance setting. Shows the title bar and reserves its layout space.
-    /// </summary>
-    public bool ShowTitlebar
-    {
-        get => _styleShowTitlebar.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (_styleShowTitlebar.SetLocal(value))
-                NotifyPropertyChanged(ShowTitlebarChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Aligns the title horizontally within its available area.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public LayoutAlignment TitleHorizontalAlignment
-    {
-        get => _styleTitleHorizontalAlignment.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleTitleHorizontalAlignment.SetLocal(value))
-                NotifyPropertyChanged(TitleHorizontalAlignmentChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Aligns the title vertically within its available area.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public LayoutAlignment TitleVerticalAlignment
-    {
-        get => _styleTitleVerticalAlignment.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is not (LayoutAlignment.Start or LayoutAlignment.Center or LayoutAlignment.End))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleTitleVerticalAlignment.SetLocal(value))
-                NotifyPropertyChanged(TitleVerticalAlignmentChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the title's internal padding, excluding the close button.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public Insets2 TitlePadding
-    {
-        get => _styleTitlePadding.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value.Horizontal) || !float.IsFinite(value.Vertical) || value.Left < 0 || value.Top < 0 || value.Right < 0 || value.Bottom < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleTitlePadding.SetLocal(value))
-                NotifyPropertyChanged(TitlePaddingChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Overrides the title-bar skin with a solid background color when explicitly set.
-    /// </summary>
-    public Color TitlebarBackground
-    {
-        get => _styleTitlebarBackground.Value ?? new Color(36, 46, 62);
-        set
-        {
-            VerifyTreeMutation();
-
-            if (_styleTitlebarBackground.SetLocal(value))
-                NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the title color, defaulting to the inherited text color.
-    /// </summary>
-    public Color TitlebarTextColor
-    {
-        get => _styleTitlebarTextColor.Value ?? TextColor;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (_styleTitlebarTextColor.SetLocal(value))
-                NotifyPropertyChanged(TitlebarTextColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the close button's hit area width.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public float CloseButtonWidth
-    {
-        get => _styleCloseButtonWidth.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value) || value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleCloseButtonWidth.SetLocal(value))
-                NotifyPropertyChanged(CloseButtonWidthChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the close button's hit area height. Null uses the available title-bar height.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public float? CloseButtonHeight
-    {
-        get => _styleCloseButtonHeight.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is float height && (!float.IsFinite(height) || height < 0))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleCloseButtonHeight.SetLocal(value))
-                NotifyPropertyChanged(CloseButtonHeightChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the close button's margin within the title bar.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public Insets2 CloseButtonMargin
-    {
-        get => _styleCloseButtonMargin.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value.Horizontal) || !float.IsFinite(value.Vertical) || value.Left < 0 || value.Top < 0 || value.Right < 0 || value.Bottom < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleCloseButtonMargin.SetLocal(value))
-                NotifyPropertyChanged(CloseButtonMarginChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the close glyph size, clamped to the button area.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public float CloseButtonIconSize
-    {
-        get => _styleCloseButtonIconSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value) || value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleCloseButtonIconSize.SetLocal(value))
-                NotifyPropertyChanged(CloseButtonIconSizeChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Enables the existing skin shadow outside the window bounds.
-    /// </summary>
-    public bool ShowShadow
-    {
-        get => _styleShowShadow.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (_styleShowShadow.SetLocal(value))
-                NotifyPropertyChanged(ShowShadowChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Tints the skin shadow and sets the fallback shadow color.
-    /// </summary>
-    public Color ShadowColor
-    {
-        get => _styleShadowColor.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (_styleShadowColor.SetLocal(value))
-                NotifyPropertyChanged(ShadowColorChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Multiplies shadow opacity by a value from zero to one.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public float ShadowOpacity
-    {
-        get => _styleShadowOpacity.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value) || value < 0 || value > 1)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleShadowOpacity.SetLocal(value))
-                NotifyPropertyChanged(ShadowOpacityChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Sets the shadow extension outside the window bounds.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public float ShadowSize
-    {
-        get => _styleShadowSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value) || value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleShadowSize.SetLocal(value))
-                NotifyPropertyChanged(ShadowSizeChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the window appearance setting. Offsets the shadow without affecting layout or hit testing.
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is outside the supported range.</exception>
-    public Vector2 ShadowOffset
-    {
-        get => _styleShadowOffset.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (!float.IsFinite(value.X) || !float.IsFinite(value.Y))
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleShadowOffset.SetLocal(value))
-                NotifyPropertyChanged(ShadowOffsetChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the optional skin style supplying CloseButton and CloseGlyph parts. Empty uses the window's normal skin parts.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is invalid.</exception>
-    public string CloseButtonStyle
-    {
-        get => _styleCloseButtonStyle.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is null)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleCloseButtonStyle.SetLocal(value))
-                NotifyPropertyChanged(CloseButtonStyleChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets an optional title-only font size. Null uses the inherited window font.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The supplied value is invalid.</exception>
-    public int? TitlebarFontSize
-    {
-        get => _styleTitlebarFontSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-
-            if (value is <= 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-
-            if (_styleTitlebarFontSize.SetLocal(value))
-                NotifyPropertyChanged(TitlebarFontSizeChangedArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Window";
-    /// <summary>
-    /// Gets or sets the text displayed in the window's title bar.
-    /// </summary>
-    public string Title { get => ConfigTitle; set => ConfigTitle = value; }
-    /// <summary>
-    /// Gets or sets the window position in workspace coordinates.
-    /// A null value allows the workspace to determine the position.
-    /// </summary>
-    public Vector2? Position { get => ConfigPosition; set => ConfigPosition = value; }
-    /// <summary>
-    /// Gets or sets whether the window can be resized using its resize grip.
-    /// </summary>
-    public bool CanResize { get => ConfigCanResize; set => ConfigCanResize = value; }
-    /// <summary>
-    /// Gets or sets whether the window can be moved by dragging its title bar.
-    /// </summary>
-    public bool CanMove { get => ConfigCanMove; set => ConfigCanMove = value; }
-    /// <summary>
-    /// Gets or sets whether the window displays an interactive close button.
-    /// </summary>
-    public bool CanClose { get => ConfigCanClose; set => ConfigCanClose = value; }
-    /// <summary>
-    /// Gets or sets the height of the title bar in pixels.
-    /// </summary>
-    public float TitlebarHeight { get => ConfigTitlebarHeight; set => ConfigTitlebarHeight = value; }
-
-    /// <summary>
-    /// Occurs after the window has been closed by its hosting workspace.
-    /// </summary>
-    public event EventHandler? Closed;
     /// <summary>
     /// Requests that the hosting workspace close this window.
     /// </summary>
@@ -572,84 +233,6 @@ public class Window : ContentControl
     internal virtual void NotifyClosed()
     {
         Closed?.Invoke(this, EventArgs.Empty);
-    }
-
-    /// <summary>
-    /// Gets or sets the effective title used by the window.
-    /// </summary>
-    internal string ConfigTitle
-    {
-        get => _styleTitle.Value;
-        set
-        {
-            if (_styleTitle.SetLocal(value))
-                NotifyPropertyChanged(TitleChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the effective workspace position of the window.
-    /// </summary>
-    internal Vector2? ConfigPosition
-    {
-        get => _stylePosition.Value;
-        set
-        {
-            if (_stylePosition.SetLocal(value))
-                NotifyPropertyChanged(PositionChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the effective resize permission.
-    /// </summary>
-    internal bool ConfigCanResize
-    {
-        get => _styleCanResize.Value;
-        set
-        {
-            if (_styleCanResize.SetLocal(value))
-                NotifyPropertyChanged(CanResizeChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the effective movement permission.
-    /// </summary>
-    internal bool ConfigCanMove
-    {
-        get => _styleCanMove.Value;
-        set
-        {
-            if (_styleCanMove.SetLocal(value))
-                NotifyPropertyChanged(CanMoveChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the effective close permission.
-    /// </summary>
-    internal bool ConfigCanClose
-    {
-        get => _styleCanClose.Value;
-        set
-        {
-            if (_styleCanClose.SetLocal(value))
-                NotifyPropertyChanged(CanCloseChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the effective title bar height.
-    /// </summary>
-    internal float ConfigTitlebarHeight
-    {
-        get => _styleTitlebarHeight.Value;
-        set
-        {
-            if (_styleTitlebarHeight.SetLocal(value))
-                NotifyPropertyChanged(TitlebarHeightChangedArgs);
-        }
     }
 
     /// <summary>Calculates the visible close-button rectangle in workspace coordinates.</summary>
@@ -677,9 +260,6 @@ public class Window : ContentControl
         LayoutAlignment.End => float.Max(0, spare),
         _ => 0f
     };
-
-    /// <inheritdoc/>
-    internal override Bounds2 ContentBounds => new(Bounds.X + Padding.Left, Bounds.Y + VisibleTitlebarHeight + Padding.Top, float.Max(0, Bounds.Width - Padding.Horizontal), float.Max(0, Bounds.Height - VisibleTitlebarHeight - Padding.Vertical));
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)

@@ -99,9 +99,9 @@ internal sealed class LogoInspectorView : IDisposable
         var accents = inspector.AddGroup("Accents · TrackableCollection").Fields;
         AccentEditor = new InspectorCollection<LogoAccentDefinition>(Definition.Accents, () => new LogoAccentDefinition { Name = "Accent " + (++_accentNumber) }, item => item.Name, DescribeAccent);
         accents.Add(AccentEditor);
-        InspectorTabs.Items.Add(new TabItem { Header = "Logo", Content = new ScrollViewer { Content = inspector, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden }, Padding = Insets2.Zero });
-        InspectorTabs.Items.Add(new TabItem { Header = "Value types", Content = ValueGallery, Padding = Insets2.Zero });
-        InspectorTabs.Items.Add(new TabItem { Header = "Assets", Content = AssetGallery, Padding = Insets2.Zero });
+        InspectorTabs.Items.Add(new TabItem { HeaderContent = "Logo", Content = new ScrollViewer { Content = inspector, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden }, Padding = Insets2.Zero });
+        InspectorTabs.Items.Add(new TabItem { HeaderContent = "Value types", Content = ValueGallery, Padding = Insets2.Zero });
+        InspectorTabs.Items.Add(new TabItem { HeaderContent = "Assets", Content = AssetGallery, Padding = Insets2.Zero });
         InspectorTabs.SelectedIndex = 0;
         page.Children.Add(InspectorTabs);
         page.Cells.Put(InspectorTabs, 1, 1);

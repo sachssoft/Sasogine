@@ -14,24 +14,37 @@ namespace Sachssoft.Engine.Controls;
 /// A message box can be displayed asynchronously using <see cref="ShowAsync"/>
 /// or through a completion callback using <see cref="Show"/>.
 /// </remarks>
-public sealed class MessageBox : Dialog
+public sealed partial class MessageBox : Dialog
 {
     /// <summary>Caches the action-button factory change notification.</summary>
     private static readonly PropertyChangedEventArgs ActionButtonFactoryChangedArgs = new(nameof(ActionButtonFactory));
 
+    /// <summary>Identifies changes to Buttons.</summary>
+    private static readonly PropertyChangedEventArgs ButtonsStorageArgs = new(nameof(Buttons));
+
+    /// <summary>Identifies changes to Icon.</summary>
+    private static readonly PropertyChangedEventArgs IconStorageArgs = new(nameof(Icon));
+
+    /// <summary>Identifies changes to Message.</summary>
+    private static readonly PropertyChangedEventArgs MessageStorageArgs = new(nameof(Message));
+
+    /// <summary>Retains the label presenting the message.</summary>
+    private readonly Label _message;
+
+    /// <summary>Retains the panel hosting the dialog action buttons.</summary>
+    private readonly WrapPanel _buttons;
+
     /// <summary>Stores the optional typed factory for generating response buttons.</summary>
     private Func<DialogResult, string, Button>? _actionButtonFactory;
 
-    private readonly Label _message;
-    private readonly WrapPanel _buttons;
-
-    private string _storedMessage = string.Empty;
+    /// <summary>Stores the requested combination of action buttons.</summary>
     private MessageBoxButtons _storedButtons = MessageBoxButtons.OK;
+
+    /// <summary>Stores the requested message icon.</summary>
     private MessageBoxIcon _storedIcon = MessageBoxIcon.Information;
 
-    private static readonly PropertyChangedEventArgs MessageStorageArgs = new(nameof(Message));
-    private static readonly PropertyChangedEventArgs ButtonsStorageArgs = new(nameof(Buttons));
-    private static readonly PropertyChangedEventArgs IconStorageArgs = new(nameof(Icon));
+    /// <summary>Stores the message displayed when the dialog opens.</summary>
+    private string _storedMessage = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MessageBox"/> class.
@@ -50,75 +63,6 @@ public sealed class MessageBox : Dialog
         };
 
         Content = new MessageBoxLayout(this, _message, _buttons);
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "MessageBox";
-
-    /// <summary>
-    /// Gets or sets the factory invoked on opening for each configured response. The factory must return a new unparented button; the message box attaches its result action.
-    /// </summary>
-    public Func<DialogResult, string, Button>? ActionButtonFactory
-    {
-        get => _actionButtonFactory;
-        set => SetNotify(ref _actionButtonFactory, value, ActionButtonFactoryChangedArgs);
-    }
-
-    /// <summary>Gets the response-button panel for individual layout and spacing customization.</summary>
-    public WrapPanel ActionButtons => _buttons;
-
-    /// <summary>
-    /// Gets or sets the message displayed in the dialog.
-    /// </summary>
-    public string Message
-    {
-        get => ConfigMessage;
-        set => ConfigMessage = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the combination of response buttons displayed in the dialog.
-    /// </summary>
-    public MessageBoxButtons Buttons
-    {
-        get => ConfigButtons;
-        set => ConfigButtons = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the semantic icon displayed alongside the message.
-    /// </summary>
-    public MessageBoxIcon Icon
-    {
-        get => ConfigIcon;
-        set => ConfigIcon = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the message value used by the dialog.
-    /// </summary>
-    internal string ConfigMessage
-    {
-        get => _storedMessage;
-        set => SetNotify(ref _storedMessage, value, MessageStorageArgs);
-    }
-
-    /// <summary>
-    /// Gets or sets the button configuration used by the dialog.
-    /// </summary>
-    internal MessageBoxButtons ConfigButtons
-    {
-        get => _storedButtons;
-        set => SetNotify(ref _storedButtons, value, ButtonsStorageArgs);
-    }
-
-    /// <summary>
-    /// Gets or sets the semantic icon configuration used by the dialog.
-    /// </summary>
-    internal MessageBoxIcon ConfigIcon
-    {
-        get => _storedIcon;
-        set => SetNotify(ref _storedIcon, value, IconStorageArgs);
     }
 
     /// <summary>

@@ -1,10 +1,28 @@
 using Sachssoft.Engine;
 namespace Sachssoft.Engine.Controls;
+
 /// <summary>
 /// Selects one compatible registered asset using the reusable preview list.
 /// </summary>
-public sealed class AssetPickerDialog : Dialog
+public sealed partial class AssetPickerDialog : Dialog
 {
+    /// <summary>Retains the shared asset preview and selection list.</summary>
+    private readonly AssetView _assets = new();
+
+    /// <summary>Retains the search input.</summary>
+    private readonly TextBox _search = new();
+
+    /// <summary>Retains the initially disabled selection button.</summary>
+    private readonly Button _acceptButton = new()
+    {
+        Content = new TextBlock
+        {
+            Text = "Select"
+        },
+        Width = 100,
+        IsEnabled = false
+    };
+
     /// <summary>
     /// Creates the search, list and explicit accept/cancel controls.
     /// </summary>
@@ -51,33 +69,6 @@ public sealed class AssetPickerDialog : Dialog
         Content = layout;
         DefaultButton = AcceptButton;
     }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "AssetPickerDialog";
-    /// <summary>
-    /// Gets the shared asset view. Supply its Source and optional Filter before showing.
-    /// </summary>
-    public AssetView Assets { get; } = new();
-    /// <summary>
-    /// Gets the name, identifier and kind search box.
-    /// </summary>
-    public TextBox Search { get; } = new();
-    /// <summary>
-    /// Gets the accept button.
-    /// </summary>
-    public Button AcceptButton { get; } = new()
-    {
-        Content = new TextBlock
-        {
-            Text = "Select"
-        },
-        Width = 100,
-        IsEnabled = false
-    };
-    /// <summary>
-    /// Gets the accepted selection, or null before acceptance.
-    /// </summary>
-    public AssetItem? SelectedAsset { get; private set; }
 
     /// <inheritdoc/>
     protected override void OnOpening()
