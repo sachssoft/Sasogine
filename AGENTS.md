@@ -510,6 +510,7 @@ A task is complete only when all applicable conditions are satisfied:
 - Map Projects/Basic to Basic, Projects/Templates to Templates, Projects/Toolkit to Toolkit, Projects/UI to Controls, and Projects/Platforms to Platforms. Assign all other projects and repository-wide changes to Misc.
 - Within each group, use contiguous categories in this exact order: [Feature], [Change], [Improve], [Bug]. Insert entries into their matching group and category, never blindly at the top.
 - Write concise English entries describing concrete results. Consolidate overlapping entries. Omit intermediate implementation history.
+- Begin each entry with the affected feature, type, subsystem or behavior. The category tag already identifies the kind of change. Do not start entries with generic boilerplate such as Add, Added, Fix, Fixed, Improve, Improved, Change, Changed, Update, Updated, Implement or Implemented. Use natural result-focused wording and avoid replacing repeated verbs with equally repetitive synonyms. Specific migration verbs remain permitted when they make the migration clearer.
 - Target at most 120 characters per entry. Exceed this only for essential API migration or compatibility information. Never exceed two source lines.
 - Preserve meaningful migration information. Do not duplicate project-wide changes across groups.
 - Maintain the project-group legend table immediately after the changelog tag legend.
@@ -517,7 +518,7 @@ A task is complete only when all applicable conditions are satisfied:
 
 **Mandatory changelog acceptance gate (no exceptions):**
 - Read the entire affected version before editing.
-- After every edit or merge, inspect the diff and verify allowed headings, project order, category order, project assignment, brevity, duplicates, and coverage of actual changes.
+- After every edit or merge, inspect the diff and verify allowed headings, project order, category order, project assignment, brevity, duplicates, subject-first wording, repetitive generic lead-ins, and coverage of actual changes.
 - A failed check blocks the commit until corrected. Report unresolved issues. Never claim compliance without checking.
 
 ### Build and Testing
