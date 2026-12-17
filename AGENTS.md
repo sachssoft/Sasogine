@@ -505,6 +505,14 @@ A task is complete only when all applicable conditions are satisfied:
 - Include enough information to understand the result and any necessary migration or breaking change. Omit implementation history, redundant wording, and excessive technical detail.
 - Before finishing a changelog edit, check the category order and entry length in the affected version. Combine entries that describe the same change when this improves clarity.
 
+**Mandatory changelog acceptance gate (no exceptions):**
+- Before editing, read the entire affected version and identify its existing category groups. Never prepend entries blindly, including during merges or conflict resolution.
+- Each category must form one contiguous group in the prescribed order. Recheck the entire affected version after every edit or merge.
+- Consolidate overlapping entries into concise, result-oriented descriptions; do not record each intermediate implementation step separately.
+- Target at most 120 characters per entry; exceed this only for essential API migration or compatibility information. Never exceed two source lines.
+- Preserve meaningful migration information and existing released versions unless explicitly authorized to edit them.
+- Before committing, inspect the changelog diff and verify category order, permitted subsystem labels, brevity, duplicates, and coverage of the actual changes. A failed check blocks the commit until corrected. Report any unresolved issue; never claim compliance without checking.
+
 ### Build and Testing
 - Never run builds, tests, or publish commands unless explicitly requested.
 - Do not launch the application.
