@@ -224,17 +224,17 @@ public sealed partial class ScrollBar : OrientedRangeControl
             {
                 case Keys.Left:
                 case Keys.Up:
-                    Value -= SmallChange;
+                    AdjustValue(-MathF.Max(SmallChange, Step));
                     break;
                 case Keys.Right:
                 case Keys.Down:
-                    Value += SmallChange;
+                    AdjustValue(MathF.Max(SmallChange, Step));
                     break;
                 case Keys.PageUp:
-                    Value -= LargeChange;
+                    AdjustValue(-MathF.Max(LargeChange, Step));
                     break;
                 case Keys.PageDown:
-                    Value += LargeChange;
+                    AdjustValue(MathF.Max(LargeChange, Step));
                     break;
                 default:
                     base.OnInput(context, args);
@@ -253,12 +253,12 @@ public sealed partial class ScrollBar : OrientedRangeControl
             if (p < Arrow)
             {
                 _repeat = -1;
-                Value -= SmallChange;
+                AdjustValue(-MathF.Max(SmallChange, Step));
             }
             else if (p >= AxisLength - Arrow)
             {
                 _repeat = 1;
-                Value += SmallChange;
+                AdjustValue(MathF.Max(SmallChange, Step));
             }
             else if (p >= ThumbStart && p < ThumbStart + ThumbLength)
             {
@@ -266,7 +266,7 @@ public sealed partial class ScrollBar : OrientedRangeControl
                 _dragging = true;
             }
             else
-                Value += p < ThumbStart ? -LargeChange : LargeChange;
+                AdjustValue((p < ThumbStart ? -1 : 1) * (double)MathF.Max(LargeChange, Step));
             args.Handled = true;
         }
         else if (input.Type == ControlInputEventType.PointerMove && _dragging)
@@ -278,13 +278,16 @@ public sealed partial class ScrollBar : OrientedRangeControl
         }
         else if (input.Type == ControlInputEventType.PointerUp && input.Button == MouseButton.Left)
         {
+            if (_dragging && TrackLength > ThumbLength)
+                SetFraction((p - Arrow - _grab) / (TrackLength - ThumbLength));
             context.ReleasePointer(this);
             args.Handled = true;
         }
         else if (input.Type == ControlInputEventType.PointerWheel)
         {
-            Value -= input.WheelDelta / 120f * SmallChange;
-            args.Handled = true;
+            float oldValue = Value;
+            AdjustValue(-(double)input.WheelDelta / 120 * MathF.Max(SmallChange, Step));
+            args.Handled = Value != oldValue;
         }
         else
             base.OnInput(context, args);
@@ -300,7 +303,7 @@ public sealed partial class ScrollBar : OrientedRangeControl
         int repeats = 0;
         while (_held >= _nextRepeat && repeats++ < 100)
         {
-            Value += _repeat * SmallChange;
+            AdjustValue(_repeat * (double)MathF.Max(SmallChange, Step));
             _nextRepeat += .06;
         }
 

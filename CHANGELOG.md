@@ -89,6 +89,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Exposed generated control metadata in the project explorer without deleting files during builds.
 * [Bug] Fixed TreeView and TabControl keyboard selection around disabled items and empty selections.
 * [Bug] Fixed DataTable row selection remapping and guarded cell edits against source changes.
+* [Bug] Fixed range snapping, input increments, thumb dragging and repeated RangeSlider thumb switching.
+* [Bug] Fixed NumericSpinner read-only commits and preserved valid typed input during increments.
 
 
 ### Platforms

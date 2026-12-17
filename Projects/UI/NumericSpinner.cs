@@ -465,6 +465,12 @@ public partial class NumericSpinner : ContainerControl
             SyncText();
             return true;
         }
+        if (ConfigIsReadOnly)
+        {
+            _dirty = false;
+            SyncText(true);
+            return false;
+        }
         Validate();
         if (!TryRead(out decimal value))
         {
@@ -485,11 +491,12 @@ public partial class NumericSpinner : ContainerControl
     {
         if (ConfigIsReadOnly)
             return;
+        decimal current = _dirty && TryRead(out decimal draft) ? draft : Value;
         _dirty = false;
         decimal next;
         try
         {
-            next = checked(Value + (direction > 0 ? Increment : -Increment));
+            next = checked(current + (direction > 0 ? Increment : -Increment));
         }
         catch (OverflowException)
         {
@@ -512,6 +519,11 @@ public partial class NumericSpinner : ContainerControl
         else
             SynchronizeValue(Value);
         _editor.IsReadOnly = ConfigIsReadOnly;
+        if (ConfigIsReadOnly && _dirty)
+        {
+            _dirty = false;
+            SyncText(true);
+        }
         _increase.RepeatDelay = _decrease.RepeatDelay = ConfigRepeatDelay;
         _increase.RepeatInterval = _decrease.RepeatInterval = ConfigRepeatInterval;
     }
@@ -540,7 +552,7 @@ public partial class NumericSpinner : ContainerControl
         var e = args.Input;
         if (e.Type == ControlInputEventType.KeyDown && e.Key is Keys.Up or Keys.Down)
         {
-            if (!_editor.IsReadOnly)
+            if (!ConfigIsReadOnly)
                 Change(e.Key == Keys.Up ? 1 : -1);
             args.Handled = true;
         }

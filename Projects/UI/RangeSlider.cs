@@ -251,7 +251,10 @@ public sealed partial class RangeSlider : RangeControlBase
         if (!args.Handled && input.Type == ControlInputEventType.KeyDown)
         {
             if (input.Key == Keys.Space)
-                _activeUpper = !_activeUpper;
+            {
+                if (!input.IsRepeat)
+                    _activeUpper = !_activeUpper;
+            }
             else
             {
                 float value = _activeUpper ? UpperValue : LowerValue;

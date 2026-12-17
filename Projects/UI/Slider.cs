@@ -23,8 +23,11 @@ public sealed partial class Slider : OrientedRangeControl
     /// <summary>Stores the styled or locally assigned track thickness.</summary>
     private StyleProperty<float> _styleTrackThickness = new(8f);
 
-    /// <summary>Indicates whether a pointer is currently dragging the thumb.</summary>
-    private bool _dragging;
+    /// <summary>Stores the pointer currently dragging the thumb.</summary>
+    private ControlPointer? _dragPointer;
+
+    /// <summary>Stores the pointer offset from the center of the grabbed thumb.</summary>
+    private float _grabOffset;
 
     /// <summary>
     /// Initializes a new slider instance.
@@ -112,6 +115,8 @@ public sealed partial class Slider : OrientedRangeControl
         ValidateRange();
         Size2 size = ConfigThumbSize;
         ValidateSize(size, false);
+        if (!float.IsFinite(ConfigTrackThickness) || ConfigTrackThickness < 0)
+            throw new InvalidOperationException("Invalid slider track thickness.");
         return Orientation == Orientation.Horizontal ? new Size2(120, MathF.Max(size.Height, 24)) : new Size2(MathF.Max(size.Width, 24), 120);
     }
 
@@ -124,7 +129,7 @@ public sealed partial class Slider : OrientedRangeControl
         float length = (horizontal ? b.Width : b.Height) - ThumbExtent;
         if (length <= 0)
             return;
-        double fraction = ((horizontal ? point.X - b.X : point.Y - b.Y) - ThumbExtent / 2) / length;
+        double fraction = ((horizontal ? point.X - b.X : point.Y - b.Y) - ThumbExtent / 2 - _grabOffset) / length;
         SetFraction(horizontal ? fraction : 1 - fraction);
     }
 
@@ -132,21 +137,27 @@ public sealed partial class Slider : OrientedRangeControl
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
         var input = args.Input;
-        if (input.Type == ControlInputEventType.PointerDown && input.Button == MouseButton.Left)
+        if (input.Type == ControlInputEventType.PointerDown && input.Button == MouseButton.Left && _dragPointer is null)
         {
-            _dragging = true;
+            Bounds2 thumb = ThumbBounds;
+            bool horizontal = Orientation == Orientation.Horizontal;
+            bool grabbed = Contains(thumb, input.Position.X, input.Position.Y);
+            _grabOffset = grabbed ? (horizontal ? input.Position.X - thumb.X : input.Position.Y - thumb.Y) - ThumbExtent / 2 : 0;
+            _dragPointer = input.Pointer;
             context.CapturePointer(this);
-            Position(input.Position);
+            if (!grabbed)
+                Position(input.Position);
             args.Handled = true;
         }
-        else if (input.Type == ControlInputEventType.PointerMove && _dragging)
+        else if (input.Type == ControlInputEventType.PointerMove && _dragPointer == input.Pointer)
         {
             Position(input.Position);
             args.Handled = true;
         }
-        else if (input.Type == ControlInputEventType.PointerUp && input.Button == MouseButton.Left && _dragging)
+        else if (input.Type == ControlInputEventType.PointerUp && input.Button == MouseButton.Left && _dragPointer == input.Pointer)
         {
-            _dragging = false;
+            Position(input.Position);
+            _dragPointer = null;
             context.ReleasePointer(this);
             args.Handled = true;
         }
@@ -155,7 +166,7 @@ public sealed partial class Slider : OrientedRangeControl
     }
 
     /// <inheritdoc/>
-    protected override void OnInteractionCancelled() => _dragging = false;
+    protected override void OnInteractionCancelled() => _dragPointer = null;
 
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
@@ -170,7 +181,7 @@ public sealed partial class Slider : OrientedRangeControl
         DrawVariant(context, variant, "Fill", fill, IsAvailable() ? "Normal" : "Disabled", new Color(65, 199, 223));
         Bounds2 thumb = ThumbBounds;
         thumb = new Bounds2(thumb.X - Bounds.X, thumb.Y - Bounds.Y, thumb.Width, thumb.Height);
-        if (!context.DrawSkinPart(this, "Thumb", thumb, !IsAvailable() ? "Disabled" : _dragging ? "Pressed" : IsPointerOver ? "Hover" : "Normal"))
+        if (!context.DrawSkinPart(this, "Thumb", thumb, !IsAvailable() ? "Disabled" : _dragPointer is not null ? "Pressed" : IsPointerOver ? "Hover" : "Normal"))
             context.FillRectangle(thumb, Color.LightGray);
     }
 

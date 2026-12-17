@@ -170,7 +170,11 @@ public abstract partial class RangeControlBase : Control
     protected float NormalizeValue(float value)
     {
         float next = Math.Clamp(value, Minimum, Maximum), step = ConfigStep;
-        return step > 0 ? (float)Math.Clamp(Minimum + Math.Round(((double)next - Minimum) / step, MidpointRounding.AwayFromZero) * step, Minimum, Maximum) : next;
+        if (step <= 0 || next == Minimum || next == Maximum)
+            return next;
+
+        double snapped = Math.Clamp(Minimum + Math.Round(((double)next - Minimum) / step, MidpointRounding.AwayFromZero) * step, Minimum, Maximum);
+        return (float)(Maximum - (double)next < Math.Abs(snapped - next) ? Maximum : snapped);
     }
 
     /// <summary>

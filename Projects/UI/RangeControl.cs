@@ -33,7 +33,7 @@ public abstract partial class RangeControl : RangeControlBase
     }
 
     /// <summary>
-    /// Gets the clamped current value or sets a finite value, clamped to the range and snapped to the configured step when positive.
+    /// Gets or sets the finite value, clamped to the range and snapped to the configured step when positive.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">The assigned value is not finite.</exception>
     /// <exception cref="InvalidOperationException">The configured range is invalid.</exception>
@@ -43,7 +43,7 @@ public abstract partial class RangeControl : RangeControlBase
         get
         {
             ValidateRange();
-            return Math.Clamp(ConfigValue, Minimum, Maximum);
+            return NormalizeValue(ConfigValue);
         }
 
         set
@@ -109,17 +109,17 @@ public abstract partial class RangeControl : RangeControlBase
             {
                 case Keys.Left:
                 case Keys.Down:
-                    Value = Value - SmallChange;
+                    AdjustValue(-MathF.Max(SmallChange, Step));
                     break;
                 case Keys.Right:
                 case Keys.Up:
-                    Value = Value + SmallChange;
+                    AdjustValue(MathF.Max(SmallChange, Step));
                     break;
                 case Keys.PageDown:
-                    Value = Value - LargeChange;
+                    AdjustValue(-MathF.Max(LargeChange, Step));
                     break;
                 case Keys.PageUp:
-                    Value = Value + LargeChange;
+                    AdjustValue(MathF.Max(LargeChange, Step));
                     break;
                 case Keys.Home:
                     Value = Minimum;
@@ -133,6 +133,16 @@ public abstract partial class RangeControl : RangeControlBase
 
             args.Handled = true;
         }
+    }
+
+    /// <summary>Adjusts the current value without overflowing the configured range.</summary>
+    /// <param name="delta">The signed value adjustment.</param>
+    protected void AdjustValue(double delta)
+    {
+        float value = Value;
+        float next = NormalizeValue((float)Math.Clamp((double)value + delta, Minimum, Maximum));
+        if (next != value)
+            Value = next;
     }
 
     /// <summary>
