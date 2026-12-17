@@ -211,39 +211,51 @@ public sealed partial class AdaptiveTilePanel : ContainerControl
     /// <param name = "count">The number of visible children.</param>
     /// <param name = "cells">Receives the number of available slots per line, or one when empty.</param>
     /// <returns>The tile size, or zero when empty.</returns>
-    private Size2 CalculateTileSize(Size2 available, int count, out int cells)
+    private Size2 CalculateTileSize(Size2 available, int count, out int cells) =>
+        CalculateTileSize(available, count, PreferredTileSize, MinTileSize, PreserveAspectRatio, Orientation, Spacing, out cells);
+
+    /// <summary>Resolves common tile geometry for retained and virtual adaptive layouts.</summary>
+    /// <param name="available">The available content size.</param>
+    /// <param name="count">The number of tiles.</param>
+    /// <param name="preferred">The preferred positive tile size.</param>
+    /// <param name="minimum">The minimum positive tile size.</param>
+    /// <param name="preserveAspectRatio">Whether to retain the preferred aspect ratio.</param>
+    /// <param name="orientation">The validated wrapping orientation.</param>
+    /// <param name="spacing">The validated logical gap.</param>
+    /// <param name="cells">The number of slots per line.</param>
+    /// <returns>The calculated tile size.</returns>
+    internal static Size2 CalculateTileSize(Size2 available, int count, Size2 preferred, Size2 minimum, bool preserveAspectRatio,
+        Orientation orientation, float spacing, out int cells)
     {
         cells = 1;
         if (count == 0)
             return Size2.Zero;
-        bool horizontal = Orientation == Orientation.Horizontal;
-        Size2 preferred = PreferredTileSize;
-        Size2 minimum = MinTileSize;
-        double scale = PreserveAspectRatio ? Math.Max(1, Math.Max((double)minimum.Width / preferred.Width, (double)minimum.Height / preferred.Height)) : 1;
-        double width = PreserveAspectRatio ? preferred.Width * scale : Math.Max(preferred.Width, minimum.Width);
-        double height = PreserveAspectRatio ? preferred.Height * scale : Math.Max(preferred.Height, minimum.Height);
+        bool horizontal = orientation == Orientation.Horizontal;
+        double scale = preserveAspectRatio ? Math.Max(1, Math.Max((double)minimum.Width / preferred.Width, (double)minimum.Height / preferred.Height)) : 1;
+        double width = preserveAspectRatio ? preferred.Width * scale : Math.Max(preferred.Width, minimum.Width);
+        double height = preserveAspectRatio ? preferred.Height * scale : Math.Max(preferred.Height, minimum.Height);
         double axis = horizontal ? available.Width : available.Height;
         if (!double.IsFinite(axis))
             cells = count;
         else
         {
             double preferredMain = horizontal ? width : height;
-            cells = (int)Math.Clamp(Math.Floor((axis + Spacing) / (preferredMain + Spacing)), 1, int.MaxValue);
+            cells = (int)Math.Clamp(Math.Floor((axis + spacing) / (preferredMain + spacing)), 1, int.MaxValue);
             double ratio = (double)preferred.Width / preferred.Height;
             double minimumMain = horizontal ? minimum.Width : minimum.Height;
-            if (PreserveAspectRatio)
+            if (preserveAspectRatio)
                 minimumMain = horizontal ? Math.Max(minimumMain, minimum.Height * ratio) : Math.Max(minimumMain, minimum.Width / ratio);
-            double main = Math.Max(minimumMain, (axis - (cells - 1d) * Spacing) / cells);
+            double main = Math.Max(minimumMain, (axis - (cells - 1d) * spacing) / cells);
             if (horizontal)
             {
                 width = main;
-                if (PreserveAspectRatio)
+                if (preserveAspectRatio)
                     height = main / ratio;
             }
             else
             {
                 height = main;
-                if (PreserveAspectRatio)
+                if (preserveAspectRatio)
                     width = main * ratio;
             }
         }

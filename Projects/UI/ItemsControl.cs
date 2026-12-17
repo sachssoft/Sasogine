@@ -524,8 +524,11 @@ public partial class ItemsControl : ContainerControl
         {
             int slot = _virtualPool.Count;
             int index = first + (int)((slot - (long)first % count + count) % count);
+            object? item = source[index];
+            if (item is Control)
+                throw new InvalidOperationException("A virtualized items source must contain data rather than owned controls.");
             Control control = _itemTemplate is null ? new ItemContainer(null)
-                : _itemTemplate.Create(source[index]) ?? throw new InvalidOperationException("The item template returned null.");
+                : _itemTemplate.Create(item) ?? throw new InvalidOperationException("The item template returned null.");
             panel.Add(control);
             _virtualPool.Add((control, -1));
         }
@@ -545,7 +548,7 @@ public partial class ItemsControl : ContainerControl
                 throw new InvalidOperationException("A virtualized items source must contain data rather than owned controls.");
             Workspace? workspace = Workspace;
 
-            if (previousIndex != -1 && !ReferenceEquals(control.DataContext, item))
+            if (previousIndex != -1 && (previousIndex >= 0 || !ReferenceEquals(control.DataContext, item)))
                 workspace?.ResetRecycledInteraction(control, SelectionOwner);
             Control? previousRoot = workspace?.LocalLayoutRoot;
 

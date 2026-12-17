@@ -16,6 +16,8 @@ public sealed partial class VirtualTilePanel : VirtualizingPanel
     protected override Size2 GetSlot(float width, out int columns)
     {
         columns = Columns;
+        if (!float.IsFinite(TileSize.Width) || TileSize.Width <= 0)
+            throw new InvalidOperationException("The tile width must be finite and positive.");
         return TileSize;
     }
 }

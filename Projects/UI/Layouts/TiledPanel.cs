@@ -40,19 +40,19 @@ public sealed partial class TiledPanel : ContainerControl
     /// <summary>
     /// Gets or sets tile size.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Unit = "px")]
     public Size2 TileSize { get => ConfigTileSize; set => ConfigTileSize = value; }
 
     /// <summary>
     /// Gets or sets spacing.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float Spacing { get => ConfigSpacing; set => ConfigSpacing = value; }
 
     /// <summary>
-    /// Gets or sets columns.
+    /// Gets or sets the configured column count. Zero automatically fits tiles to the available width.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1)]
     public int Columns { get => ConfigColumns; set => ConfigColumns = value; }
 
     internal float ConfigSpacing
@@ -94,7 +94,7 @@ public sealed partial class TiledPanel : ContainerControl
     }
 
     internal static int CalculateColumns(float width, float tileWidth, float spacing, int columns, int count) =>
-        columns > 0 ? columns : float.IsFinite(width) ? Math.Max(1, (int)Math.Min(int.MaxValue, Math.Floor(((double)width + spacing) / (tileWidth + spacing)))) : Math.Max(1, count);
+        columns > 0 ? columns : float.IsFinite(width) ? Math.Max(1, (int)Math.Min(int.MaxValue, Math.Floor(((double)width + spacing) / (tileWidth + (double)spacing)))) : Math.Max(1, count);
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
@@ -110,7 +110,7 @@ public sealed partial class TiledPanel : ContainerControl
         if (count == 0)
             return Size2.Zero;
         int rows = (count - 1) / columns + 1;
-        return new Size2(Math.Min(columns, count) * (TileSize.Width + Spacing) - Spacing, rows * (TileSize.Height + Spacing) - Spacing);
+        return new Size2(CalculateExtent(Math.Min(columns, count), TileSize.Width), CalculateExtent(rows, TileSize.Height));
     }
 
     /// <inheritdoc/>
@@ -120,10 +120,27 @@ public sealed partial class TiledPanel : ContainerControl
         foreach (Control child in Children)
         {
             if (!child.IsVisible)
+            {
+                child.Arrange(Bounds2.Zero);
                 continue;
-            child.Arrange(new Bounds2(contentBounds.X + index % columns * (TileSize.Width + Spacing), contentBounds.Y + index / columns * (TileSize.Height + Spacing), TileSize.Width, TileSize.Height));
+            }
+            float x = contentBounds.X + (float)(index % columns * ((double)TileSize.Width + Spacing));
+            float y = contentBounds.Y + (float)(index / columns * ((double)TileSize.Height + Spacing));
+            child.Arrange(new Bounds2(x, y, TileSize.Width, TileSize.Height), true);
             index++;
         }
+    }
+
+    /// <summary>Calculates a finite extent without adding a trailing gap.</summary>
+    /// <param name="count">The number of occupied slots.</param>
+    /// <param name="size">The logical size along the layout axis.</param>
+    /// <returns>The total occupied extent.</returns>
+    private float CalculateExtent(int count, float size)
+    {
+        double extent = count == 0 ? 0 : count * (double)size + (count - 1d) * Spacing;
+        if (extent > float.MaxValue)
+            throw new InvalidOperationException("The tile layout exceeds the supported coordinate range.");
+        return (float)extent;
     }
 
     /// <summary>
