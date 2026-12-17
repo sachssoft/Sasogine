@@ -8,4 +8,7 @@ internal interface IInspectorBinding : IFrameBinding
 {
     void Connect();
     void Disconnect();
+
+    /// <summary>Permanently stops synchronization and releases source subscriptions.</summary>
+    void Release();
 }

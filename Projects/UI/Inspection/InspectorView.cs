@@ -23,8 +23,8 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     /// <summary>Stores editors.</summary>
     private readonly InspectorEditorRegistry? _editors;
 
-    /// <summary>Stores bindings.</summary>
-    private readonly List<IInspectorBinding> _bindings = new();
+    /// <summary>Associates each bound editor with its source synchronization.</summary>
+    private readonly Dictionary<Control, IInspectorBinding> _bindings = new();
 
     /// <summary>Stores property menus.</summary>
     private readonly Dictionary<Control, InspectorPropertyMenu> _propertyMenus = new();
@@ -199,9 +199,36 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     /// <inheritdoc/>
     public override void Add(Control child) => _fields.Add(child);
 
-    /// <inheritdoc/>
+    /// <summary>Removes a direct child, field row or its editor, and releases associated bindings.</summary>
+    /// <param name="child">The child or editor owned by this inspector.</param>
     public override void Remove(Control child)
     {
+        ArgumentNullException.ThrowIfNull(child);
+        VerifyTreeMutation();
+        if (_propertyMenus.ContainsKey(child) && child.Parent is InspectorFieldRow editorRow)
+            child = editorRow;
+        if (child is InspectorFieldRow row && ReferenceEquals(row.Parent, _fields))
+        {
+            Control editor = row.Editor;
+            _propertyMenus.Remove(editor);
+            if (_bindings.Remove(editor, out IInspectorBinding? binding))
+            {
+                Workspace?.Bindings.Remove(binding);
+                binding.Release();
+            }
+
+            string? editorName = null;
+            foreach (var entry in _namedEditors)
+                if (ReferenceEquals(entry.Value, editor))
+                {
+                    editorName = entry.Key;
+                    break;
+                }
+
+            if (editorName is not null)
+                _namedEditors.Remove(editorName);
+        }
+
         _fields.Remove(child);
         string? name = null;
         foreach (var entry in _namedGroups)
@@ -220,10 +247,11 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     /// </summary>
     public override void Clear()
     {
-        foreach (IInspectorBinding binding in _bindings)
+        VerifyTreeMutation();
+        foreach (IInspectorBinding binding in _bindings.Values)
         {
             Workspace?.Bindings.Remove(binding);
-            binding.Disconnect();
+            binding.Release();
         }
 
         _bindings.Clear();
@@ -260,7 +288,16 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
         Add(row);
     }
 
-    private void AddBoundField<T>(string title, Control editor, InspectorValueBinding<T> binding, Func<T> read, Func<T, T>? snapshot = null) => AddFieldCore(title, editor, new InspectorPropertyActions<T>(read, binding.SetValue, snapshot));
+    private void AddBoundField<T>(string title, Control editor, InspectorValueBinding<T> binding, Func<T> read, Func<T, T>? snapshot = null)
+    {
+        AddFieldCore(title, editor, new InspectorPropertyActions<T>(read, binding.SetValue, snapshot));
+        _bindings.Add(editor, binding);
+        if (Workspace is not null)
+        {
+            binding.Connect();
+            Workspace.Bindings.Add(binding);
+        }
+    }
 
     /// <summary>
     /// Gets the trailing menu for a field created by this inspector.
@@ -281,13 +318,6 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     private InspectorValueBinding<T> Bind<T>(Func<T> read, Action<T> write, Action<T> display, INotifyPropertyChanged? source, string? name, IEqualityComparer<T>? comparer = null)
     {
         var binding = new InspectorValueBinding<T>(read, write, display, source, name, comparer);
-        _bindings.Add(binding);
-        if (Workspace is not null)
-        {
-            binding.Connect();
-            Workspace.Bindings.Add(binding);
-        }
-
         binding.Update();
         return binding;
     }
@@ -601,7 +631,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
         base.OnAttached();
         RefreshPropertyMenuVisibility();
         RefreshLabelLayout();
-        foreach (IInspectorBinding binding in _bindings)
+        foreach (IInspectorBinding binding in _bindings.Values)
         {
             binding.Connect();
             Workspace!.Bindings.Add(binding);
@@ -611,7 +641,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     /// <inheritdoc/>
     protected override void OnDetached()
     {
-        foreach (IInspectorBinding binding in _bindings)
+        foreach (IInspectorBinding binding in _bindings.Values)
         {
             Workspace!.Bindings.Remove(binding);
             binding.Disconnect();

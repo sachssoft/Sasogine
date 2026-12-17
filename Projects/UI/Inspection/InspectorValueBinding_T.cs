@@ -7,11 +7,16 @@ namespace Sachssoft.Engine.Controls.Inspection;
 internal sealed class InspectorValueBinding<T> : IInspectorBinding
 {
     private readonly Func<T> _read;
-    private readonly Action<T> _write, _display;
+    private readonly Action<T> _display;
+    private readonly Action<T> _write;
     private readonly INotifyPropertyChanged? _source;
     private readonly string? _name;
     private readonly IEqualityComparer<T> _comparer;
-    private bool _dirty = true, _applying, _hasValue, _connected;
+    private bool _applying;
+    private bool _connected;
+    private bool _dirty = true;
+    private bool _hasValue;
+    private bool _released;
     private T _last = default!;
     internal InspectorValueBinding(Func<T> read, Action<T> write, Action<T> display, INotifyPropertyChanged? source, string? name, IEqualityComparer<T>? comparer = null)
     {
@@ -28,7 +33,7 @@ internal sealed class InspectorValueBinding<T> : IInspectorBinding
     /// </summary>
     public void Connect()
     {
-        if (_connected)
+        if (_connected || _released)
             return;
         _connected = true;
         _dirty = true;
@@ -48,6 +53,13 @@ internal sealed class InspectorValueBinding<T> : IInspectorBinding
         _connected = false;
     }
 
+    /// <inheritdoc/>
+    public void Release()
+    {
+        _released = true;
+        Disconnect();
+    }
+
     private void Changed(object? sender, PropertyChangedEventArgs args)
     {
         if (string.IsNullOrEmpty(args.PropertyName) || _name is null || args.PropertyName == _name)
@@ -56,10 +68,20 @@ internal sealed class InspectorValueBinding<T> : IInspectorBinding
 
     internal void SetValue(T value)
     {
-        if (_applying)
+        if (_applying || _released)
             return;
-        _write(value);
-        _dirty = true;
+        _applying = true;
+        try
+        {
+            _write(value);
+        }
+        finally
+        {
+            _applying = false;
+            _dirty = true;
+            _hasValue = false;
+        }
+
         Update();
     }
 
@@ -68,18 +90,23 @@ internal sealed class InspectorValueBinding<T> : IInspectorBinding
     /// </summary>
     public void Update()
     {
-        if (_applying || (_source is not null && !_dirty))
+        if (_released || _applying || (_source is not null && !_dirty))
             return;
         _dirty = false;
-        T value = _read();
-        if (_hasValue && _comparer.Equals(_last, value))
-            return;
-        _last = value;
-        _hasValue = true;
         _applying = true;
         try
         {
+            T value = _read();
+            if (_hasValue && _comparer.Equals(_last, value))
+                return;
             _display(value);
+            _last = value;
+            _hasValue = true;
+        }
+        catch
+        {
+            _dirty = true;
+            throw;
         }
         finally
         {

@@ -102,6 +102,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed Canvas final pointer updates and cancelled unavailable Canvas, CurveControl and RotationControl edits.
 * [Bug] Prevented repeated timeline playback toggles and allowed wheel input to bubble at navigation limits.
 * [Bug] Invalidated outdated SceneViewport render targets and corrected fallback texture resolution.
+* [Bug] Fixed stale menu selections, submenu lifetime, keyboard navigation and repeated command execution.
+* [Bug] Resynchronized inspector editors after rejected or normalized writes and released removed field bindings.
 
 
 ### Platforms

@@ -45,6 +45,9 @@ internal sealed class InspectorFieldRow : ContainerControl
         Children.Add(menu);
     }
 
+    /// <summary>Gets the editor retained by this field row.</summary>
+    internal Control Editor => _editor;
+
     /// <inheritdoc/>
     protected override string DefaultStyleName => "Control";
 

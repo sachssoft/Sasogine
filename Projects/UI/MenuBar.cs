@@ -41,6 +41,12 @@ public partial class MenuBar : Control
     /// <summary>Stores data items.</summary>
     private ItemsProjection<MenuEntry>? _dataItems;
 
+    /// <summary>Identifies the entry selected by the current input interaction.</summary>
+    private MenuEntry? _activeEntry;
+
+    /// <summary>Identifies the command whose child popup is open.</summary>
+    private MenuItem? _popupItem;
+
     /// <summary>Stores the styled command row height and optional local override.</summary>
     private StyleProperty<float> _styleItemHeight = new(30f);
 
@@ -155,6 +161,7 @@ public partial class MenuBar : Control
     protected override void OnDetached()
     {
         _dataItems?.Detach();
+        SetActive(-1);
         base.OnDetached();
     }
 
@@ -189,6 +196,52 @@ public partial class MenuBar : Control
     {
         base.Prepare();
         _dataItems?.Synchronize(ConfigItems, CreateDataItem);
+        ValidateActiveEntries();
+    }
+
+    /// <summary>Clears interaction state when a menu entry or its submenu is replaced.</summary>
+    private void ValidateActiveEntries()
+    {
+        if (_active >= 0 && (_active >= Items.Count || !ReferenceEquals(Items[_active], _activeEntry)))
+            SetActive(-1);
+        if (_popup is not ContextMenu popup)
+            return;
+        if (_popupItem is not MenuItem item || _popupIndex >= Items.Count || _popupIndex < 0 ||
+            !ReferenceEquals(Items[_popupIndex], item) || !item.CanInvoke || item.Items.Count != popup.Items.Count)
+        {
+            CloseSubmenu();
+            return;
+        }
+
+        for (int i = 0; i < item.Items.Count; i++)
+            if (!ReferenceEquals(item.Items[i], popup.Items[i]))
+            {
+                CloseSubmenu();
+                return;
+            }
+    }
+
+    /// <summary>Checks that each ancestor still owns this submenu before accepting input.</summary>
+    /// <returns>Whether the popup chain still represents the current entries.</returns>
+    private bool ValidateMenuChain()
+    {
+        ValidateActiveEntries();
+        for (MenuBar menu = this; menu.ParentMenu is MenuBar parent; menu = parent)
+        {
+            parent.ValidateActiveEntries();
+            if (!ReferenceEquals(parent._popup, menu))
+                return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Records both the index and identity of the active menu entry.</summary>
+    /// <param name="index">The entry index, or minus one to clear the active entry.</param>
+    private void SetActive(int index)
+    {
+        _active = index;
+        _activeEntry = index >= 0 ? Items[index] : null;
     }
 
     /// <inheritdoc/>
@@ -220,11 +273,11 @@ public partial class MenuBar : Control
     {
         if (index < 0 || index >= Items.Count || Items[index] is not MenuItem item || !item.CanInvoke)
             return;
-        _active = index;
+        SetActive(index);
         if (item.Items.Count == 0)
         {
-            item.Execute();
             CloseMenuChain();
+            item.Execute();
             return;
         }
 
@@ -237,6 +290,7 @@ public partial class MenuBar : Control
         ContextMenu? old = _popup;
         _popup = null;
         _popupIndex = -1;
+        _popupItem = null;
         if (old is not null)
             Workspace?.ClosePopup(old);
     }
@@ -249,7 +303,7 @@ public partial class MenuBar : Control
     {
         if (Workspace is not Workspace root || index < 0 || index >= Items.Count || Items[index] is not MenuItem item || !item.CanInvoke || item.Items.Count == 0)
             return;
-        if (_popup is not null && _popupIndex == index)
+        if (_popup is not null && _popupIndex == index && ReferenceEquals(_popupItem, item))
             return;
         CloseSubmenu();
         var popup = new ContextMenu
@@ -271,6 +325,7 @@ public partial class MenuBar : Control
         Bounds2 local = ItemBounds(index);
         _popup = popup;
         _popupIndex = index;
+        _popupItem = item;
         popup.ParentMenu = this;
         root.ShowPopup(popup, new Bounds2(Bounds.X + (Vertical ? local.Right : local.X), Bounds.Y + (Vertical ? local.Y : local.Bottom), 0, 0), this, () =>
         {
@@ -278,7 +333,11 @@ public partial class MenuBar : Control
             {
                 _popup = null;
                 _popupIndex = -1;
+                _popupItem = null;
             }
+
+            popup.Items.Clear();
+            popup.ParentMenu = null;
         });
     }
 
@@ -302,15 +361,22 @@ public partial class MenuBar : Control
     /// <returns>Whether a matching shortcut or mnemonic was handled.</returns>
     internal bool HandleShortcut(ControlInputEvent input)
     {
+        if (!IsAvailable() || !ValidateMenuChain())
+            return false;
+
         bool Find(IList<MenuEntry> items)
         {
             foreach (MenuEntry entry in items)
             {
                 if (entry is not MenuItem item || !item.CanInvoke)
                     continue;
-                if (item.ShortcutKey != Keys.None && item.ShortcutKey == input.Key && item.ShortcutControl == input.Control && item.ShortcutAlt == input.Alt && item.ShortcutShift == input.Shift)
+                if (item.Items.Count == 0 && item.ShortcutKey != Keys.None && item.ShortcutKey == input.Key && item.ShortcutControl == input.Control && item.ShortcutAlt == input.Alt && item.ShortcutShift == input.Shift)
                 {
-                    item.Execute();
+                    if (!input.IsRepeat)
+                    {
+                        CloseMenuChain();
+                        item.Execute();
+                    }
                     return true;
                 }
 
@@ -326,12 +392,13 @@ public partial class MenuBar : Control
         if (input.Alt)
             for (int i = 0; i < Items.Count; i++)
             {
-                if (Items[i] is not MenuItem { Text: string text })
+                if (Items[i] is not MenuItem { Text: string text } item || !item.CanInvoke)
                     continue;
                 int marker = text.IndexOf('&');
                 if (marker >= 0 && marker + 1 < text.Length && char.ToUpperInvariant(text[marker + 1]) == (char)(int)input.Key)
                 {
-                    Activate(i);
+                    if (!input.IsRepeat)
+                        Activate(i);
                     return true;
                 }
             }
@@ -342,6 +409,12 @@ public partial class MenuBar : Control
     /// <inheritdoc/>
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
+        if (!ValidateMenuChain())
+        {
+            args.Handled = true;
+            return;
+        }
+
         var e = args.Input;
         if (e.Type is ControlInputEventType.PointerMove or ControlInputEventType.PointerDown)
         {
@@ -364,7 +437,7 @@ public partial class MenuBar : Control
             else if (e.Type == ControlInputEventType.PointerMove && hit != _active)
             {
                 bool navigate = Vertical || _popup is not null;
-                _active = hit;
+                SetActive(hit);
                 if (navigate && hit >= 0)
                 {
                     if (Items[hit] is MenuItem item && item.CanInvoke && item.Items.Count > 0)
@@ -386,9 +459,18 @@ public partial class MenuBar : Control
             return;
         }
 
-        if (e.Key is Keys.Enter or Keys.Space || Vertical && e.Key == Keys.Right)
+        if (e.Key is Keys.Enter or Keys.Space)
         {
-            Activate(_active);
+            if (!e.IsRepeat)
+                Activate(_active);
+            args.Handled = true;
+            return;
+        }
+
+        if (Vertical && e.Key == Keys.Right || !Vertical && _active >= 0 && (e.Key is Keys.Down or Keys.Up))
+        {
+            if (!e.IsRepeat)
+                OpenSubmenu(_active);
             args.Handled = true;
             return;
         }
@@ -400,17 +482,18 @@ public partial class MenuBar : Control
             return;
         }
 
-        int direction = e.Key is Keys.Left or Keys.Up ? -1 : e.Key is Keys.Right or Keys.Down ? 1 : 0;
+        int direction = e.Key == (Vertical ? Keys.Up : Keys.Left) || !Vertical && e.Key == Keys.Up ? -1
+            : e.Key == (Vertical ? Keys.Down : Keys.Right) || !Vertical && e.Key == Keys.Down ? 1 : 0;
         if (direction == 0)
             return;
-        int candidate = _active;
-        _active = -1;
+        int candidate = _active >= 0 ? _active : direction > 0 ? -1 : 0;
+        SetActive(-1);
         for (int n = 0; n < Items.Count; n++)
         {
             candidate = (candidate + direction + Items.Count) % Items.Count;
             if (Items[candidate] is MenuItem item && item.CanInvoke)
             {
-                _active = candidate;
+                SetActive(candidate);
                 break;
             }
         }
