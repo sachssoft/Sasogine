@@ -16,7 +16,7 @@
 	<ItemGroup>
 		<PackageReference Remove="Sachssoft.Sasogine.DesktopGL" />
 		<Compile Remove="Validation\**\*.cs" />
-		<Compile Remove="Examples\**\*.cs" />
+
 		<Compile Update="ListBox.Properties.cs">
 			<DependentUpon>ListBox.cs</DependentUpon>
 		</Compile>

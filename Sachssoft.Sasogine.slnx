@@ -62,6 +62,6 @@
 	</Folder>
 
 	<Folder Name="/Examples/">
-		<Project Path="Examples/Beginner.09.Controls/09.ControlsGL.csproj" />
+		<Project Path="Examples/Intermediate.05.Controls/09.ControlsGL.csproj" />
 	</Folder>
 </Solution>

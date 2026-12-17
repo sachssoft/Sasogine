@@ -82,6 +82,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed Windows clipboard reads and active-window ownership.
 
 ### Misc
+* [Improve] Reorganized example difficulty levels and moved excluded Controls reference samples out of the library.
 * [Bug] Fixed missing NuGet README metadata.
 
 ## [0.15.0-alpha] - 2026-12-07

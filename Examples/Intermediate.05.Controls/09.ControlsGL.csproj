@@ -28,4 +28,7 @@
   <ItemGroup>
     <None Update="Content\Fonts\*.ttf;Content\Fonts\*.otf" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="Reference\**\*.cs" />
+  </ItemGroup>
 </Project>
