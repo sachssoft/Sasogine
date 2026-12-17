@@ -94,14 +94,16 @@ public partial class Popup : ContentControl
     /// <summary>Chooses the preferred or opposite edge and clamps the measured popup to the viewport.</summary>
     /// <param name="target">The anchor bounds in visual workspace coordinates.</param>
     /// <param name="viewport">The workspace's logical viewport size.</param>
+    /// <param name="desired">The measured size of the popup.</param>
+    /// <param name="placement">The preferred placement edge.</param>
+    /// <param name="offset">The logical placement offset.</param>
     /// <returns>The popup layout slot within the viewport.</returns>
-    internal Bounds2 GetAnchoredBounds(Bounds2 target, Size2 viewport)
+    internal static Bounds2 GetAnchoredBounds(Bounds2 target, Size2 viewport, Size2 desired, PopupPlacement placement, Vector2 offset)
     {
-        float width = MathF.Min(viewport.Width, DesiredSize.Width);
-        float height = MathF.Min(viewport.Height, DesiredSize.Height);
-        Vector2 offset = Offset;
-        bool vertical = Placement is PopupPlacement.Top or PopupPlacement.Bottom;
-        bool forward = Placement is PopupPlacement.Bottom or PopupPlacement.Right;
+        float width = MathF.Min(viewport.Width, desired.Width);
+        float height = MathF.Min(viewport.Height, desired.Height);
+        bool vertical = placement is PopupPlacement.Top or PopupPlacement.Bottom;
+        bool forward = placement is PopupPlacement.Bottom or PopupPlacement.Right;
         float preceding = vertical ? target.Top + offset.Y : target.Left + offset.X;
         float following = vertical ? viewport.Height - target.Bottom - offset.Y : viewport.Width - target.Right - offset.X;
         float extent = vertical ? height : width;

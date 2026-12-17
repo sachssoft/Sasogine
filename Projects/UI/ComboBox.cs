@@ -136,6 +136,7 @@ public sealed partial class ComboBox : ContainerControl
     /// <inheritdoc/>
     protected override void OnDetached()
     {
+        CloseDropDown();
         _dataItems?.Detach();
         base.OnDetached();
     }
@@ -221,12 +222,14 @@ public sealed partial class ComboBox : ContainerControl
     /// </summary>
     public void OpenDropDown()
     {
-        if (_popup is not null || Workspace is null || !IsAvailable())
+        if (_popup is not null || Workspace is not Workspace workspace || !IsAvailable() || !workspace.IsInActiveScope(this))
             return;
         var list = new ListBox()
         {
             Height = MathF.Min(ConfigMaxDropDownHeight, MathF.Max(1, Items.Count) * ConfigItemHeight),
-            Width = Bounds.Width,
+            Width = null,
+            HorizontalAlignment = LayoutAlignment.Stretch,
+            ItemHeight = ConfigItemHeight,
             Padding = new Insets2(2)
         };
         if (ItemsSource is not null)
@@ -247,7 +250,15 @@ public sealed partial class ComboBox : ContainerControl
             CloseDropDown();
         };
         _popup = list;
-        Workspace.ShowPopup(list, new Bounds2(Bounds.X, Bounds.Bottom, Bounds.Width, list.Height ?? 0), this, () => _popup = null);
+        try
+        {
+            workspace.ShowAnchoredPopup(list, this, () => _popup = null, matchOwnerWidth: true);
+        }
+        catch
+        {
+            _popup = null;
+            throw;
+        }
     }
 
     /// <summary>
@@ -256,7 +267,7 @@ public sealed partial class ComboBox : ContainerControl
     public void CloseDropDown()
     {
         if (_popup is ListBox popup)
-            Workspace?.ClosePopup(popup);
+            popup.RootOwner?.ClosePopup(popup);
     }
 
     /// <inheritdoc/>

@@ -82,6 +82,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed hyperlink underline positioning and native hand cursor behavior.
 * [Bug] Aligned tab captions and framed only the selected page.
 * [Bug] Added fallback message box icons when skin resources are unavailable.
+* [Bug] Fixed ComboBox and DatePicker popup placement, owner lifetime and read-only date editing.
 
 
 ### Platforms

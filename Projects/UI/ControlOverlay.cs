@@ -9,4 +9,5 @@ namespace Sachssoft.Engine.Controls;
 /// <param name="PreviousFocus">The focused control to restore on closing.</param>
 /// <param name="Closed">The optional completion callback.</param>
 /// <param name="Anchored">Whether placement follows the visual bounds of the owner.</param>
-internal sealed record ControlOverlay(Control Control, Bounds2 Placement, bool Modal, bool Popup, Control? Owner, Control? PreviousFocus, Action? Closed, bool Anchored = false);
+/// <param name="MatchOwnerWidth">Whether the overlay uses the visual width of the anchor.</param>
+internal sealed record ControlOverlay(Control Control, Bounds2 Placement, bool Modal, bool Popup, Control? Owner, Control? PreviousFocus, Action? Closed, bool Anchored = false, bool MatchOwnerWidth = false);

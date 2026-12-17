@@ -1677,14 +1677,16 @@ public sealed class Workspace : Element, IDisposable
     /// <summary>Reserves an anchored popup using the same overlay queue as other workspace popups.</summary>
     /// <param name="popup">The unowned popup to display.</param>
     /// <param name="target">The available anchor in this workspace.</param>
+    /// <param name="closed">The optional completion callback.</param>
+    /// <param name="matchOwnerWidth">Whether the overlay follows the visual width of the anchor.</param>
     /// <exception cref="InvalidOperationException">The anchor is not available in the active scope.</exception>
-    internal void ShowAnchoredPopup(Popup popup, Control target)
+    internal void ShowAnchoredPopup(Control popup, Control target, Action? closed = null, bool matchOwnerWidth = false)
     {
         if (target.Workspace != this || !target.IsAvailable() || !IsInActiveScope(target))
             throw new InvalidOperationException("Popup target is unavailable in this workspace.");
 
         ReserveRoot(popup);
-        Mutate(() => AddOverlay(popup, Bounds2.Zero, false, true, target, null, anchored: true));
+        Mutate(() => AddOverlay(popup, Bounds2.Zero, false, true, target, closed, anchored: true, matchOwnerWidth: matchOwnerWidth));
     }
 
     /// <summary>
@@ -1739,10 +1741,17 @@ public sealed class Workspace : Element, IDisposable
     /// <param name="owner">The optional logical owner or placement anchor.</param>
     /// <param name="closed">The optional completion callback.</param>
     /// <param name="anchored">Whether to follow the owner's visual bounds.</param>
-    private void AddOverlay(Control control, Bounds2 placement, bool modal, bool popup, Control? owner, Action? closed, bool anchored = false)
+    /// <param name="matchOwnerWidth">Whether to follow the owner's visual width.</param>
+    private void AddOverlay(Control control, Bounds2 placement, bool modal, bool popup, Control? owner, Action? closed, bool anchored = false, bool matchOwnerWidth = false)
     {
         if (!ReferenceEquals(control.RootOwner, this) || control.Parent is not null)
             throw new InvalidOperationException("Overlay reservation is no longer valid.");
+        if (anchored && closed is not null && owner is not null && (owner.Workspace != this || !owner.IsAvailable() || !IsInActiveScope(owner)))
+        {
+            ReleaseRoot(control);
+            closed();
+            return;
+        }
         if (owner is not null && owner.Workspace != this)
         {
             ReleaseRoot(control);
@@ -1754,7 +1763,7 @@ public sealed class Workspace : Element, IDisposable
         control.CommittedParent?.DetachCommittedChild(control);
         Control? old = FocusedControl;
         ReleasePointers(static _ => true);
-        _overlays.Add(new ControlOverlay(control, placement, modal, popup, owner, old, closed, anchored));
+        _overlays.Add(new ControlOverlay(control, placement, modal, popup, owner, old, closed, anchored, matchOwnerWidth));
         InvalidateControlTree();
         try
         {
@@ -1880,14 +1889,16 @@ public sealed class Workspace : Element, IDisposable
     /// <param name="overlay">The committed anchored overlay.</param>
     private void LayoutAnchoredPopup(ControlOverlay overlay)
     {
-        if (overlay.Control is not Popup popup || overlay.Owner is not Control target)
-            return;
-        if (target.Workspace != this || !target.IsAvailable())
+        if (overlay.Owner is not Control target || target.Workspace != this || !target.IsAvailable())
             return;
 
-        popup.Measure(_layout!, Size);
+        Control control = overlay.Control;
         Bounds2 anchor = ControlTransforms.TransformBounds(target.Bounds, ControlTransforms.GetVisualTransform(target));
-        popup.Arrange(popup.GetAnchoredBounds(anchor, Size), true);
+        float width = overlay.MatchOwnerWidth ? MathF.Min(Size.Width, anchor.Width) : Size.Width;
+        control.Measure(_layout!, new Size2(width, Size.Height));
+        Size2 desired = overlay.MatchOwnerWidth ? new Size2(width, control.DesiredSize.Height) : control.DesiredSize;
+        Popup? popup = control as Popup;
+        control.Arrange(Popup.GetAnchoredBounds(anchor, Size, desired, popup?.Placement ?? Placement.Bottom, popup?.Offset ?? Vector2.Zero), true);
     }
 
     private void DrawOverlays(ControlDrawContext context)

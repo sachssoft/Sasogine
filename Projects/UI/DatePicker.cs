@@ -164,10 +164,15 @@ public partial class DatePicker : ContainerControl
     }
 
     /// <summary>
-    /// Commits valid text; invalid input leaves the selected date unchanged.
+    /// Commits valid text. Invalid or read-only input leaves the selected date unchanged.
     /// </summary>
+    /// <returns>True when no draft remains or the draft was successfully committed.</returns>
     public bool CommitEdit()
     {
+        if (!_dirty)
+            return true;
+        if (ConfigIsReadOnly)
+            return false;
         if (!TryRead(out DateOnly? value))
         {
             _editor.HasError = true;
@@ -183,9 +188,13 @@ public partial class DatePicker : ContainerControl
     /// </summary>
     public void OpenDropDown()
     {
-        if (Workspace is null || IsDropDownOpen || !IsAvailable() || ConfigIsReadOnly)
+        if (Workspace is not Workspace workspace || IsDropDownOpen || !IsAvailable() || ConfigIsReadOnly || !workspace.IsInActiveScope(this))
             return;
-        var d = new Calendar
+        if (_dirty)
+            CommitEdit();
+        if (Workspace != workspace || IsDropDownOpen || !IsAvailable() || ConfigIsReadOnly || !workspace.IsInActiveScope(this))
+            return;
+        var calendar = new Calendar
         {
             SelectedDate = SelectedDate,
             DisplayMonth = SelectedDate ?? ConfigDisplayMonth,
@@ -197,19 +206,26 @@ public partial class DatePicker : ContainerControl
             Width = 310,
             Height = 292
         };
-        var calendar = d;
         _popup = calendar;
         calendar.SelectionChanged += (_, _) =>
         {
-            SelectedDate = calendar.SelectedDate;
+            if (!ConfigIsReadOnly && IsAvailable())
+                SelectedDate = calendar.SelectedDate;
             CloseDropDown();
         };
-        float h = MathF.Min(292, Workspace.Size.Height), y = Bounds.Bottom + h <= Workspace.Size.Height ? Bounds.Bottom : MathF.Max(0, Bounds.Y - h);
-        Workspace.ShowPopup(calendar, new Bounds2(Bounds.X, y, 310, h), this, () =>
+        try
         {
-            ConfigDisplayMonth = calendar.DisplayMonth;
+            workspace.ShowAnchoredPopup(calendar, this, () =>
+            {
+                _popup = null;
+                ConfigDisplayMonth = calendar.DisplayMonth;
+            });
+        }
+        catch
+        {
             _popup = null;
-        });
+            throw;
+        }
     }
 
     /// <summary>
@@ -218,7 +234,14 @@ public partial class DatePicker : ContainerControl
     public void CloseDropDown()
     {
         if (_popup is Calendar popup)
-            Workspace?.ClosePopup(popup);
+            popup.RootOwner?.ClosePopup(popup);
+    }
+
+    /// <inheritdoc/>
+    protected override void OnDetached()
+    {
+        CloseDropDown();
+        base.OnDetached();
     }
 
     /// <inheritdoc/>
@@ -230,6 +253,8 @@ public partial class DatePicker : ContainerControl
         _format.EnsureChange(ConfigDateFormat);
         _culture.EnsureChange(ConfigCultureName);
         Notify();
+        if (ConfigIsReadOnly)
+            _dirty = false;
         Sync();
         _editor.IsReadOnly = ConfigIsReadOnly;
         _drop.IsEnabled = !ConfigIsReadOnly;
@@ -264,18 +289,23 @@ public partial class DatePicker : ContainerControl
     /// <inheritdoc/>
     protected override void OnUpdate(TimeSpan elapsed)
     {
-        if (_wasFocused && !_editor.IsFocused && _dirty)
+        if (_wasFocused && !_editor.IsFocused && _dirty && !IsDropDownOpen && !ConfigIsReadOnly)
             CommitEdit();
         _wasFocused = _editor.IsFocused;
+        if (!IsAvailable() || ConfigIsReadOnly)
+            CloseDropDown();
     }
 
     /// <inheritdoc/>
-    protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
+    protected override void OnPreviewInput(ControlInputContext context, ControlInputEventArgs args)
     {
         var e = args.Input;
         if (e.Type == ControlInputEventType.KeyDown && (e.Key == Keys.F4 || e.Alt && e.Key == Keys.Down))
         {
-            OpenDropDown();
+            if (IsDropDownOpen)
+                CloseDropDown();
+            else
+                OpenDropDown();
             args.Handled = true;
         }
         else if (e.Type == ControlInputEventType.KeyDown && e.Key == Keys.Escape)
