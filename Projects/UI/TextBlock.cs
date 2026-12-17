@@ -181,7 +181,7 @@ public partial class TextBlock : Control
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs notification)
     {
         // Exact built-in types keep custom subclass measurement contracts unchanged.
-        if (notification.PropertyName == nameof(Text) && Text is not null && _metricsValid && !WrapText && !_measuredWrap &&
+        if (notification.PropertyName == nameof(Text) && Text is not null && _metricsValid && !AutoFitWidth && !WrapText && !_measuredWrap &&
             Workspace is { LocalLayoutRoot: null } && (GetType() == typeof(TextBlock) || GetType() == typeof(Label)))
         {
             _pendingTextMetrics = true;
@@ -296,7 +296,18 @@ public partial class TextBlock : Control
             throw new InvalidOperationException("Invalid text alignment.");
         base.ArrangeOverride(contentBounds);
         _textScaleX = AutoFitWidth && !WrapText && _textSize.Width > 0 ? Math.Clamp(contentBounds.Width / _textSize.Width, 0f, 1f) : 1f;
-        _textPosition = new Vector2(Padding.Left + Offset(contentBounds.Width - _textSize.Width * _textScaleX, TextHorizontalAlignment), Padding.Top + Offset(contentBounds.Height - _textSize.Height, TextVerticalAlignment));
+        Bounds2 ink = AutoFitWidth && !WrapText && _measuredFont is { HasInkBounds: true }
+            ? _measuredFont.MeasureInkBounds(_displayText)
+            : new Bounds2(0, 0, _textSize.Width, _textSize.Height);
+        if (ink.Width <= 0 || ink.Height <= 0)
+            ink = new Bounds2(0, 0, _textSize.Width, _textSize.Height);
+
+        if (AutoFitWidth && !WrapText && ink.Width > 0)
+            _textScaleX = Math.Clamp(contentBounds.Width / MathF.Max(ink.Width, _textSize.Width), 0f, 1f);
+
+        _textPosition = new Vector2(
+            Padding.Left + Offset(contentBounds.Width - ink.Width * _textScaleX, TextHorizontalAlignment) - ink.X * _textScaleX,
+            Padding.Top + Offset(contentBounds.Height - ink.Height, TextVerticalAlignment) - ink.Y);
     }
 
     /// <summary>Calculates a text alignment offset within the available spare space.</summary>
