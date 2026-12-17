@@ -574,26 +574,37 @@ public partial class TabControl : ContainerControl
         var e = args.Input;
         if (e.Type != ControlInputEventType.KeyDown || Items.Count == 0)
             return;
-        bool inHeader = Workspace?.FocusedControl is Control focus && _buttons.Contains(focus as ToggleButton ?? null!);
+        bool inHeader = Workspace?.FocusedControl is ToggleButton header && _buttons.Contains(header);
         Keys previousKey = VerticalHeaders ? Keys.Up : Keys.Left;
         Keys nextKey = VerticalHeaders ? Keys.Down : Keys.Right;
         int direction = e.Control && e.Key == Keys.Tab ? (e.Shift ? -1 : 1) : inHeader && e.Key == previousKey ? -1 : inHeader && e.Key == nextKey ? 1 : 0;
         if (direction == 0 && !(inHeader && e.Key is Keys.Home or Keys.End))
             return;
-        int next = e.Key == Keys.Home ? 0 : e.Key == Keys.End ? Items.Count - 1 : SelectedIndex;
+        int next = SelectedIndex;
+        if (e.Key == Keys.Home)
+        {
+            direction = 1;
+            next = -1;
+        }
+        else if (e.Key == Keys.End)
+        {
+            direction = -1;
+            next = 0;
+        }
+        else if (next < 0 && direction < 0)
+            next = 0;
+
         for (int i = 0; i < Items.Count; i++)
         {
-            if (direction != 0)
-                next = (next + direction + Items.Count) % Items.Count;
-            if (Items[next].IsEnabled)
-                break;
-        }
+            next = (next + direction + Items.Count) % Items.Count;
+            if (!Items[next].IsEnabled)
+                continue;
 
-        if (next >= 0 && next < Items.Count && Items[next].IsEnabled)
-        {
             SelectedIndex = next;
-            if (inHeader)
-                Workspace?.Focus(_buttons[next]);
+            if (Workspace is Workspace workspace && next < _buttons.Count && _buttons[next].IsAvailable() &&
+                _buttons[next].IsFocusable && workspace.IsInActiveScope(_buttons[next]))
+                workspace.Focus(_buttons[next]);
+            break;
         }
 
         args.Handled = true;

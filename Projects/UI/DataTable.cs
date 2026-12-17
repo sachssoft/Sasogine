@@ -217,6 +217,9 @@ public partial class DataTable : ContainerControl
     /// <summary>Tracks selection revisions.</summary>
     private int _selectionVersion;
 
+    /// <summary>Stores the source object expected by the active cell editor.</summary>
+    private object? _editItem;
+
     /// <summary>Stores notified item.</summary>
     private object? _notifiedItem;
 
@@ -587,6 +590,7 @@ public partial class DataTable : ContainerControl
     /// <inheritdoc/>
     protected override void OnDetached()
     {
+        CancelEdit();
         _dataRows?.Detach();
         base.OnDetached();
     }
@@ -595,32 +599,8 @@ public partial class DataTable : ContainerControl
     internal override void Prepare()
     {
         base.Prepare();
-        object? selected = SelectedItem;
-        HashSet<object>? selectedRows = null;
-        if (_dataRows is { NeedsSynchronization: true } && _selectedRows.Count > 0)
-        {
-            selectedRows = new HashSet<object>(ReferenceEqualityComparer.Instance);
-            foreach (int index in _selectedRows)
-                if ((uint)index < (uint)Items.Count)
-                    selectedRows.Add(Items[index]);
-        }
-        if (_dataRows?.Synchronize(ConfigItems, static row => row ?? throw new InvalidOperationException("A table row cannot be null."),
-            allowRepeatedItems: true) == true && selectedRows is not null)
-        {
-            int primary = -1;
-            var indices = new List<int>(selectedRows.Count);
-            for (int i = 0; i < Items.Count; i++)
-            {
-                if (selectedRows.Contains(Items[i]))
-                    indices.Add(i);
-                if (primary < 0 && ReferenceEquals(Items[i], selected))
-                    primary = i;
-            }
-            if (primary < 0 && indices.Count > 0)
-                primary = indices[0];
-            _anchor = primary;
-            SetRows(indices, primary);
-        }
+        _dataRows?.Synchronize(ConfigItems, static row => row ?? throw new InvalidOperationException("A table row cannot be null."),
+            allowRepeatedItems: true);
     }
 
     /// <summary>
@@ -792,7 +772,8 @@ public partial class DataTable : ContainerControl
         if (changed && IsEditing)
             CancelEdit();
         bool remap = changed && _source.Count > 0;
-        object? primaryObject = remap && SelectedIndex >= 0 && SelectedIndex < _source.Count ? _source[SelectedIndex] : null;
+        int previousIndex = ConfigSelectedIndex;
+        object? primaryObject = remap && previousIndex >= 0 && previousIndex < _source.Count ? _source[previousIndex] : null;
         object? anchorObject = remap && _anchor >= 0 && _anchor < _source.Count ? _source[_anchor] : null;
         _selectedObjects.Clear();
         if (remap)
@@ -1029,21 +1010,35 @@ public partial class DataTable : ContainerControl
         if (rowIndex < 0 || rowIndex >= Items.Count || columnIndex < 0 || columnIndex >= Columns.Count)
             throw new ArgumentOutOfRangeException(nameof(rowIndex));
         DataTableColumn column = Columns[columnIndex];
-        if (!column.IsVisible || !column.CanEdit(Items[rowIndex]))
+        object item = Items[rowIndex];
+        if (!column.IsVisible || !column.CanEdit(item))
             return false;
         if (IsEditing && !CommitEdit())
             return false;
+        if (rowIndex >= Items.Count || !ReferenceEquals(Items[rowIndex], item) ||
+            columnIndex >= Columns.Count || !ReferenceEquals(Columns[columnIndex], column) ||
+            !column.IsVisible || !column.CanEdit(item))
+            return false;
         _editRow = rowIndex;
+        _editItem = item;
         _editingColumn = column;
         SelectedIndex = rowIndex;
+        if (_editRow != rowIndex || !ReferenceEquals(_editItem, item) || !ReferenceEquals(_editingColumn, column))
+            return false;
+        if (rowIndex >= Items.Count || !ReferenceEquals(Items[rowIndex], item) || !Columns.Contains(column) || !column.IsVisible)
+        {
+            CancelEdit();
+            return false;
+        }
         _selectedColumn = _columns.FindIndex(c => ReferenceEquals(c.Column, column));
         EnsureSelectionVisible();
-        _editor.Text = column.GetText(Items[rowIndex]);
+        _editor.Text = column.GetText(item);
         _editor.HasError = false;
         EditError = string.Empty;
         _editor.IsVisible = true;
         _editor.SelectAll();
-        Workspace?.Focus(_editor);
+        if (Workspace is Workspace workspace && _editor.IsAvailable() && _editor.IsFocusable && workspace.IsInActiveScope(_editor))
+            workspace.Focus(_editor);
         return true;
     }
 
@@ -1054,9 +1049,15 @@ public partial class DataTable : ContainerControl
     {
         if (!IsEditing)
             return true;
+        if (_editRow >= Items.Count || _editItem is not object item || !ReferenceEquals(Items[_editRow], item) ||
+            _editingColumn is not DataTableColumn column || !Columns.Contains(column) || !column.IsVisible || !column.CanEdit(item))
+        {
+            CancelEdit();
+            return false;
+        }
         try
         {
-            _editingColumn!.SetText(Items[_editRow], _editor.Text);
+            column.SetText(item, _editor.Text);
         }
         catch (Exception error)when (error is FormatException or ArgumentException or OverflowException)
         {
@@ -1078,12 +1079,13 @@ public partial class DataTable : ContainerControl
     {
         bool focused = _editor.IsFocused;
         _editRow = -1;
+        _editItem = null;
         _editingColumn = null;
         _editor.IsVisible = false;
         _editor.HasError = false;
         EditError = string.Empty;
-        if (focused && Workspace is not null)
-            Workspace.Focus(this);
+        if (focused && Workspace is Workspace workspace)
+            workspace.Focus(IsAvailable() && IsFocusable && workspace.IsInActiveScope(this) ? this : null);
     }
 
     private void Activate()
@@ -1225,14 +1227,16 @@ public partial class DataTable : ContainerControl
 
         if (e.Control && e.Key == Keys.Space && SelectedIndex >= 0 && MultiSelect)
         {
-            ChooseRow(SelectedIndex, false, true);
+            if (!e.IsRepeat)
+                ChooseRow(SelectedIndex, false, true);
             args.Handled = true;
             return;
         }
 
         if (e.Key == Keys.Enter)
         {
-            Activate();
+            if (!e.IsRepeat)
+                Activate();
             args.Handled = true;
             return;
         }
@@ -1264,7 +1268,11 @@ public partial class DataTable : ContainerControl
         };
         if (nextIndex != int.MinValue && _order.Count > 0)
         {
-            ChooseRow(_order[Math.Clamp(nextIndex, 0, _order.Count - 1)], e.Shift, e.Control);
+            if (current < 0)
+                nextIndex = e.Key is Keys.Up or Keys.PageUp or Keys.End ? _order.Count - 1 : 0;
+            int next = Math.Clamp(nextIndex, 0, _order.Count - 1);
+            if (next != current)
+                ChooseRow(_order[next], e.Shift, e.Control);
             args.Handled = true;
             return;
         }

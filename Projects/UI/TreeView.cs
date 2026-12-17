@@ -635,7 +635,7 @@ public partial class TreeView : ContainerControl
             {
                 var row = _rows[index];
                 float x = e.Position.X - _viewport.X + HorizontalScrollBar.Value - row.Depth * EffectiveIndent;
-                if (x < 22 && row.Item.Items.Count > 0)
+                if (x >= 0 && x < 22 && row.Item.Items.Count > 0)
                     SetExpanded(row.Item, !row.Item.IsExpanded);
                 else
                     SelectedItem = row.Item;
@@ -650,26 +650,33 @@ public partial class TreeView : ContainerControl
         int current = _rows.FindIndex(r => ReferenceEquals(r.Item, SelectedItem));
         if (e.Key is Keys.Enter or Keys.Space)
         {
-            Activate();
+            if (!e.IsRepeat && current >= 0 && _rows[current].IsEnabled)
+                Activate();
             args.Handled = true;
             return;
         }
 
-        if (e.Key == Keys.Right && current >= 0)
-        {
-            var item = _rows[current].Item;
-            if (item.Items.Count > 0 && !item.IsExpanded)
-                SetExpanded(item, true);
-            else if (current + 1 < _rows.Count && ReferenceEquals(_rows[current + 1].Parent, item))
-                SelectedItem = _rows[current + 1].Item;
-            args.Handled = true;
-            return;
-        }
-
-        if (e.Key == Keys.Left && current >= 0)
+        if (e.Key == Keys.Right && current >= 0 && _rows[current].IsEnabled)
         {
             var row = _rows[current];
-            if (row.Item.IsExpanded)
+            var item = row.Item;
+            if (item.Items.Count > 0 && !item.IsExpanded)
+                SetExpanded(item, true);
+            else
+                for (int i = current + 1; i < _rows.Count && _rows[i].Depth > row.Depth; i++)
+                    if (ReferenceEquals(_rows[i].Parent, item) && _rows[i].IsEnabled)
+                    {
+                        SelectedItem = _rows[i].Item;
+                        break;
+                    }
+            args.Handled = true;
+            return;
+        }
+
+        if (e.Key == Keys.Left && current >= 0 && _rows[current].IsEnabled)
+        {
+            var row = _rows[current];
+            if (row.Item.Items.Count > 0 && row.Item.IsExpanded)
                 SetExpanded(row.Item, false);
             else if (row.Parent is not null)
                 SelectedItem = row.Parent;
@@ -677,7 +684,7 @@ public partial class TreeView : ContainerControl
             return;
         }
 
-        int direction = e.Key is Keys.Up or Keys.Home or Keys.PageUp ? -1 : 1;
+        int direction = e.Key is Keys.Up or Keys.PageUp or Keys.End ? -1 : 1;
         int next = e.Key switch
         {
             Keys.Up => current - 1,
@@ -690,11 +697,9 @@ public partial class TreeView : ContainerControl
         };
         if (next == int.MinValue || _rows.Count == 0)
             return;
+        if (current < 0 && e.Key is not (Keys.Home or Keys.End))
+            next = direction > 0 ? 0 : _rows.Count - 1;
         next = Math.Clamp(next, 0, _rows.Count - 1);
-        if (e.Key == Keys.Home)
-            direction = 1;
-        if (e.Key == Keys.End)
-            direction = -1;
         while (next >= 0 && next < _rows.Count && !_rows[next].IsEnabled)
             next += direction;
         if (next >= 0 && next < _rows.Count)

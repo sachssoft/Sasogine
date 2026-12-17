@@ -87,6 +87,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed ComboBox and DatePicker popup placement, owner lifetime and read-only date editing.
 * [Bug] Fixed list keyboard activation, ComboBox dropdown shortcuts and Tab navigation.
 * [Bug] Exposed generated control metadata in the project explorer without deleting files during builds.
+* [Bug] Fixed TreeView and TabControl keyboard selection around disabled items and empty selections.
+* [Bug] Fixed DataTable row selection remapping and guarded cell edits against source changes.
 
 
 ### Platforms
