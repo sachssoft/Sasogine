@@ -104,6 +104,10 @@ All notable changes to this project will be documented in this file.
 * [Bug] Invalidated outdated SceneViewport render targets and corrected fallback texture resolution.
 * [Bug] Fixed stale menu selections, submenu lifetime, keyboard navigation and repeated command execution.
 * [Bug] Resynchronized inspector editors after rejected or normalized writes and released removed field bindings.
+* [Improve] Added minimum bounds to ToolBox layout property metadata.
+* [Bug] Fixed image crop validation and removed source resolution state changes during drawing.
+* [Bug] Kept chart rendering consistent with cached series geometry and ignored inactive fixed bounds during automatic scaling.
+* [Bug] Synchronized color picker fields after external color changes and validated model and hexadecimal input.
 
 
 ### Platforms

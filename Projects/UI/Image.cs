@@ -31,9 +31,6 @@ public partial class Image : Control
     /// <summary>Reuses the tint notification arguments.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs TintChangedArgs = new(nameof(Tint));
 
-    /// <summary>Tracks the source rectangle used by image measurement and drawing.</summary>
-    private ChangeTracker<Rectangle?> _rectangle;
-
     /// <summary>Stores the optional explicit texture crop.</summary>
     private Rectangle? _storedSourceRectangle;
 
@@ -124,6 +121,7 @@ public partial class Image : Control
         get => _styleRegion.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
             if (_styleRegion.SetLocal(value))
                 NotifyPropertyChanged(RegionChangedArgs);
         }
@@ -135,6 +133,7 @@ public partial class Image : Control
         get => _styleStretch.Value;
         set
         {
+            ValidateStretch(value);
             if (_styleStretch.SetLocal(value))
                 NotifyPropertyChanged(StretchChangedArgs);
         }
@@ -167,6 +166,7 @@ public partial class Image : Control
 
     /// <summary>
     /// Gets or sets an optional crop within the caller-owned source texture; null displays the whole texture.
+    /// The crop is ignored when no source texture is assigned.
     /// </summary>
     public Rectangle? SourceRectangle
     {
@@ -174,14 +174,24 @@ public partial class Image : Control
         set => ConfigSourceRectangle = value;
     }
 
+    /// <summary>Rejects scaling modes unsupported by image rendering.</summary>
+    /// <param name="value">The requested scaling mode.</param>
+    private static void ValidateStretch(StretchMode value)
+    {
+        if (value is not (StretchMode.None or StretchMode.Fill or StretchMode.Uniform or StretchMode.UniformToFill))
+            throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
     /// <summary>Resolves the explicitly assigned raw texture and its validated crop.</summary>
     /// <returns>The raw texture and source rectangle.</returns>
     private (Texture2D? Texture, Rectangle Source) Resolve()
     {
-        _rectangle.EnsureChange(ConfigSourceRectangle);
         Texture2D? texture = Source;
-        Rectangle rectangle = _rectangle.NewValue ?? (texture?.Bounds ?? Rectangle.Empty);
-        if (texture is not null && (rectangle.X < 0 || rectangle.Y < 0 || rectangle.Width < 0 || rectangle.Height < 0 || (long)rectangle.Right > texture.Width || (long)rectangle.Bottom > texture.Height))
+        if (texture is null)
+            return (null, Rectangle.Empty);
+        Rectangle rectangle = ConfigSourceRectangle ?? texture.Bounds;
+        if (rectangle.X < 0 || rectangle.Y < 0 || rectangle.Width < 0 || rectangle.Height < 0 ||
+            (long)rectangle.X + rectangle.Width > texture.Width || (long)rectangle.Y + rectangle.Height > texture.Height)
             throw new InvalidOperationException("Image crop lies outside its texture.");
         return (texture, rectangle);
     }
@@ -342,7 +352,9 @@ public partial class Image : Control
             switch (entry.Key)
             {
                 case nameof(AlphaMode):
-                    if (_styleAlphaMode.Apply(Converters.Convert<TextureAlphaMode>(nameof(TextureAlphaMode), entry.Value)))
+                    TextureAlphaMode alphaMode = Converters.Convert<TextureAlphaMode>(nameof(TextureAlphaMode), entry.Value);
+                    ControlAlpha.Validate(alphaMode);
+                    if (_styleAlphaMode.Apply(alphaMode))
                         NotifyPropertyChanged(AlphaModeChangedArgs);
                     break;
                 case nameof(Region):
@@ -350,7 +362,9 @@ public partial class Image : Control
                         NotifyPropertyChanged(RegionChangedArgs);
                     break;
                 case nameof(Stretch):
-                    if (_styleStretch.Apply(Converters.Convert<StretchMode>("StretchMode", entry.Value)))
+                    StretchMode stretch = Converters.Convert<StretchMode>(nameof(StretchMode), entry.Value);
+                    ValidateStretch(stretch);
+                    if (_styleStretch.Apply(stretch))
                         NotifyPropertyChanged(StretchChangedArgs);
                     break;
                 case nameof(Tint):

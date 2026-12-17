@@ -106,9 +106,8 @@ public sealed partial class ColorPickerDialog : Dialog
         {
             if (!_syncing)
             {
-                bool changed = SelectedColor != _plane.SelectedColor;
-                SelectedColor = _plane.SelectedColor;
-                if (!changed) SyncFields(false);
+                ConfigSelectedColor = _plane.SelectedColor;
+                if (!ApplyColor(preserveFocused: true)) SyncFields(false);
             }
         };
         foreach (TextBox channel in _channels)
@@ -147,7 +146,7 @@ public sealed partial class ColorPickerDialog : Dialog
         set
         {
             ConfigSelectedColor = value;
-            ApplyColor();
+            if (!ApplyColor()) SyncFields(true);
         }
     }
 
@@ -160,6 +159,7 @@ public sealed partial class ColorPickerDialog : Dialog
         get => ConfigColorModel;
         set
         {
+            ValidateModel(value);
             ConfigColorModel = value;
             SynchronizeModel();
         }
@@ -290,6 +290,14 @@ public sealed partial class ColorPickerDialog : Dialog
         SyncFields(true);
     }
 
+    /// <summary>Rejects unsupported numeric color representations.</summary>
+    /// <param name="value">The requested color model.</param>
+    private static void ValidateModel(ColorPickerModel value)
+    {
+        if ((uint)value > (uint)ColorPickerModel.Oklab)
+            throw new ArgumentOutOfRangeException(nameof(value));
+    }
+
     /// <summary>Synchronizes model selection, captions, and plane after a representation change.</summary>
     private void SynchronizeModel()
     {
@@ -299,8 +307,8 @@ public sealed partial class ColorPickerDialog : Dialog
             return;
         bool old = _syncing;
         _syncing = true;
-        _models.SelectedIndex = (int)ConfigColorModel;
-        _syncing = old;
+        try { _models.SelectedIndex = (int)ConfigColorModel; }
+        finally { _syncing = old; }
         SyncFields(true);
         SynchronizePlane();
         InvalidateVisual();
@@ -321,17 +329,20 @@ public sealed partial class ColorPickerDialog : Dialog
     }
 
     /// <summary>Synchronizes effective color changes and emits one notification.</summary>
-    private void ApplyColor()
+    /// <param name="preserveFocused">Whether to keep the focused editor's current input text.</param>
+    /// <returns>Whether the effective color changed.</returns>
+    private bool ApplyColor(bool preserveFocused = false)
     {
         Color next = ConfigSelectedColor;
         if (!_color.EnsureChange(next))
-            return;
+            return false;
         bool old = _syncing;
         _syncing = true;
-        _plane.SelectedColor = next;
-        _syncing = old;
-        SyncFields(false);
+        try { _plane.SelectedColor = next; }
+        finally { _syncing = old; }
+        SyncFields(!preserveFocused);
         ColorChanged?.Invoke(this, EventArgs.Empty);
+        return true;
     }
 
     /// <summary>Converts straight RGBA to displayed numeric channels.</summary>
@@ -448,7 +459,7 @@ public sealed partial class ColorPickerDialog : Dialog
     {
         if (_syncing)
             return;
-        string text = _hex.Text.TrimStart('#');
+        string text = _hex.Text.StartsWith('#') ? _hex.Text[1..] : _hex.Text;
         if (text.Length is not (6 or 8) || !uint.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint packed))
         {
             _hex.HasError = true;
@@ -456,7 +467,8 @@ public sealed partial class ColorPickerDialog : Dialog
         }
 
         _hex.HasError = false;
-        SelectedColor = text.Length == 6 ? new Color((byte)((packed >> 16) & 255), (byte)((packed >> 8) & 255), (byte)(packed & 255), (byte)255) : new Color((byte)(packed >> 24), (byte)((packed >> 16) & 255), (byte)((packed >> 8) & 255), (byte)(packed & 255));
+        ConfigSelectedColor = text.Length == 6 ? new Color((byte)((packed >> 16) & 255), (byte)((packed >> 8) & 255), (byte)(packed & 255), (byte)255) : new Color((byte)(packed >> 24), (byte)((packed >> 16) & 255), (byte)((packed >> 8) & 255), (byte)(packed & 255));
+        if (!ApplyColor(preserveFocused: true)) SyncFields(false);
     }
 
     /// <summary>Checks whether all channel and hexadecimal inputs can be accepted.</summary>
@@ -492,7 +504,9 @@ public sealed partial class ColorPickerDialog : Dialog
                         NotifyPropertyChanged(SelectedColorChangedArgs);
                     break;
                 case nameof(ColorModel):
-                    if (_styleColorModel.Apply(Converters.Convert<ColorPickerModel>(nameof(ColorPickerModel), entry.Value)))
+                    ColorPickerModel model = Converters.Convert<ColorPickerModel>(nameof(ColorPickerModel), entry.Value);
+                    ValidateModel(model);
+                    if (_styleColorModel.Apply(model))
                         NotifyPropertyChanged(ColorModelChangedArgs);
                     break;
                 case nameof(SelectedChannel):

@@ -22,11 +22,14 @@ public partial class Chart : Control
     /// <summary>Identifies changes to Series.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SeriesArgs = new(nameof(Series));
 
-    /// <summary>Stores points.</summary>
-    private readonly List<Vector2[]> _points = new();
+    /// <summary>Stores the color associated with each cached geometry buffer.</summary>
+    private readonly List<Color> _colors = new();
 
-    /// <summary>Stores counts.</summary>
+    /// <summary>Stores the number of active points in each geometry buffer.</summary>
     private readonly List<int> _counts = new();
+
+    /// <summary>Stores cached series geometry.</summary>
+    private readonly List<Vector2[]> _points = new();
 
     /// <summary>Stores kind.</summary>
     private StyleProperty<ChartKind> _Kind = new(ChartKind.Line);
@@ -47,7 +50,13 @@ public partial class Chart : Control
     private bool _dirty = true;
 
     /// <summary>Stores the upper plotted chart bound.</summary>
-    private float _high;
+    private float _high = 1;
+
+    /// <summary>Stores the geometry mode used by the cached samples.</summary>
+    private ChartKind _drawKind;
+
+    /// <summary>Stores the line thickness used by the cached samples.</summary>
+    private float _drawLineThickness = 2;
 
     /// <summary>Stores the lower plotted chart bound.</summary>
     private float _low;
@@ -97,7 +106,7 @@ public partial class Chart : Control
     }
 
     /// <summary>
-    /// Gets the effective Minimum value or assigns a local override.
+    /// Gets or sets the lower bound used when automatic scaling is disabled.
     /// </summary>
     [StyleProperty(Category = "Behavior")]
     public float Minimum
@@ -111,7 +120,7 @@ public partial class Chart : Control
     }
 
     /// <summary>
-    /// Gets the effective Maximum value or assigns a local override.
+    /// Gets or sets the upper bound used when automatic scaling is disabled.
     /// </summary>
     [StyleProperty(Category = "Behavior")]
     public float Maximum
@@ -169,7 +178,8 @@ public partial class Chart : Control
     {
         if (!_dirty)
             return;
-        if (!EnumValid() || !float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum <= Minimum || !float.IsFinite(LineThickness) || LineThickness <= 0)
+        if (!EnumValid() || !float.IsFinite(LineThickness) || LineThickness <= 0 ||
+            !AutoScale && (!float.IsFinite(Minimum) || !float.IsFinite(Maximum) || Maximum <= Minimum))
             throw new InvalidOperationException("Invalid chart range or geometry.");
         _low = Minimum;
         _high = Maximum;
@@ -195,6 +205,7 @@ public partial class Chart : Control
         {
             _points.Add(Array.Empty<Vector2>());
             _counts.Add(0);
+            _colors.Add(default);
         }
 
         while (_points.Count > Series.Count)
@@ -202,6 +213,7 @@ public partial class Chart : Control
             int i = _points.Count - 1;
             _points.RemoveAt(i);
             _counts.RemoveAt(i);
+            _colors.RemoveAt(i);
         }
 
         float w = MathF.Max(0, Bounds.Width - Padding.Left - Padding.Right), h = MathF.Max(0, Bounds.Height - Padding.Top - Padding.Bottom);
@@ -211,10 +223,13 @@ public partial class Chart : Control
             if (_points[s].Length < series.Capacity)
                 _points[s] = new Vector2[series.Capacity];
             _counts[s] = series.Count;
+            _colors[s] = series.Color;
             for (int i = 0; i < series.Count; i++)
                 _points[s][i] = new(Padding.Left + (i + .5f) * w / Math.Max(1, series.Count), Padding.Top + h - (float)Math.Clamp(((double)series[i] - _low) / ((double)_high - _low), -1000000d, 1000000d) * h);
         }
 
+        _drawKind = Kind;
+        _drawLineThickness = LineThickness;
         _dirty = false;
     }
 
@@ -238,12 +253,12 @@ public partial class Chart : Control
             float zero = Padding.Top + h - (float)((Math.Clamp(0d, _low, _high) - _low) / ((double)_high - _low)) * h;
             for (int s = 0; s < _points.Count; s++)
             {
-                Color color = Series[s].Color;
+                Color color = _colors[s];
                 int count = _counts[s];
                 for (int i = 0; i < count; i++)
                 {
                     Vector2 p = _points[s][i];
-                    if (Kind == ChartKind.Bar)
+                    if (_drawKind == ChartKind.Bar)
                     {
                         float bar = w / Math.Max(1, count) * .8f;
                         context.FillRectangle(new(p.X - bar / 2, MathF.Min(zero, p.Y), bar, MathF.Max(1, MathF.Abs(zero - p.Y))), color);
@@ -251,13 +266,13 @@ public partial class Chart : Control
                     else if (i > 0)
                     {
                         Vector2 prev = _points[s][i - 1];
-                        if (Kind == ChartKind.Step)
+                        if (_drawKind == ChartKind.Step)
                         {
-                            context.DrawLine(prev, new(p.X, prev.Y), color, LineThickness);
-                            context.DrawLine(new(p.X, prev.Y), p, color, LineThickness);
+                            context.DrawLine(prev, new(p.X, prev.Y), color, _drawLineThickness);
+                            context.DrawLine(new(p.X, prev.Y), p, color, _drawLineThickness);
                         }
                         else
-                            context.DrawLine(prev, p, color, LineThickness);
+                            context.DrawLine(prev, p, color, _drawLineThickness);
                     }
                 }
             }

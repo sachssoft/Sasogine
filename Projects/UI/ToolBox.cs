@@ -38,7 +38,7 @@ public partial class ToolBox : ContainerControl
     /// <summary>
     /// Gets or sets the fixed column count; zero allows Rows or automatic width-based wrapping.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1)]
     public int Columns
     {
         get => _columns.Value;
@@ -54,7 +54,7 @@ public partial class ToolBox : ContainerControl
     /// <summary>
     /// Gets or sets the fixed row count when Columns is zero; zero enables automatic wrapping.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1)]
     public int Rows
     {
         get => _rows.Value;
@@ -70,7 +70,7 @@ public partial class ToolBox : ContainerControl
     /// <summary>
     /// Gets or sets the gap between adjacent cells.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Unit = "px")]
     public float Spacing
     {
         get => _spacing.Value;
