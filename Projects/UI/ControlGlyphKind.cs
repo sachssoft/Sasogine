@@ -8,5 +8,6 @@ internal enum ControlGlyphKind
     Down,
     Left,
     Right,
-    Calendar
+    Calendar,
+    Clock
 }

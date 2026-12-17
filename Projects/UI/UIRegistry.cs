@@ -184,6 +184,7 @@ public sealed class UIRegistry
         Register("TreeView", static () => new TreeView());
         Register("Calendar", static () => new Calendar());
         Register("DatePicker", static () => new DatePicker());
+        Register(nameof(TimePicker), static () => new TimePicker());
         Register("RepeatButton", static () => new RepeatButton());
         Register("NumericSpinner", static () => new NumericSpinner());
         Register("Spinner", static () => new Spinner());
@@ -269,6 +270,13 @@ public sealed class UIRegistry
         styles.Register("Calendar.Today", new Style { BasedOn = "Calendar.Day", BorderColor = new Color(65, 199, 223), BorderThickness = 1 });
         styles.Register("DatePicker", new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
         styles.Register("DatePicker.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });
+        styles.Register(nameof(TimePicker), new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
+        styles.Register("TimePicker.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });
+        styles.Register("TimePicker.DropDown", new Style { BasedOn = "Button", Padding = Insets2.Zero, MinWidth = 0 });
+        styles.Register("TimePicker.Popup", new Style { BasedOn = nameof(Popup) });
+        styles.Register("TimePicker.Component", new Style { BasedOn = "NumericSpinner", MinWidth = 0 });
+        styles.Register("TimePicker.Action", new Style { BasedOn = "Button", MinWidth = 64 });
+        styles.Register("TimePicker.Error", new Style { BasedOn = "Label", TextColor = new Color(255, 115, 115) });
         styles.Register("RepeatButton", new Style { BasedOn = "Button" });
         styles.Register("NumericSpinner", new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
         styles.Register("NumericSpinner.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });

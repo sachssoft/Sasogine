@@ -220,6 +220,24 @@
         <State name="Checked.Disabled" region="{TextureRegion button_checked_disabled}" />
       </Part>
     </Style>
+    <Style key="TimePicker" basedOn="Control" />
+    <Style key="TimePicker.Editor" basedOn="TextBox">
+      <Value property="Background" value="Transparent" />
+      <Value property="BorderThickness" value="0" />
+      <Value property="MinHeight" value="0" />
+    </Style>
+    <Style key="TimePicker.DropDown" basedOn="Button">
+      <Value property="Padding" value="0" />
+      <Value property="MinWidth" value="0" />
+    </Style>
+    <Style key="TimePicker.Popup" basedOn="Popup" />
+    <Style key="TimePicker.Component" basedOn="NumericSpinner">
+      <Value property="MinWidth" value="0" />
+    </Style>
+    <Style key="TimePicker.Action" basedOn="Button">
+      <Value property="MinWidth" value="64" />
+    </Style>
+    <Style key="TimePicker.Error" basedOn="Label" />
     <Style key="PageIndicator" basedOn="Control" />
     <Style key="PageIndicator.Dot" basedOn="ToggleButton">
       <Value property="Padding" value="0" />

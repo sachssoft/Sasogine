@@ -422,7 +422,7 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
     /// <returns>Whether a simple public construction is supported.</returns>
     private static bool KnownValueType(ITypeSymbol type) => type.ToDisplayString() is
         "Sachssoft.Engine.Size2" or "Sachssoft.Engine.Insets2" or "Microsoft.Xna.Framework.Color" or
-        "Microsoft.Xna.Framework.Vector2" or "System.DateOnly" or "System.TimeSpan" or
+        "Microsoft.Xna.Framework.Vector2" or "System.DateOnly" or "System.TimeOnly" or "System.TimeSpan" or
         "Sachssoft.Engine.Controls.Layouts.GridLength";
 
     /// <summary>Formats a constant as a C# literal.</summary>

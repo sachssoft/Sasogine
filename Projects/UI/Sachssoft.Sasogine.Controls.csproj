@@ -188,6 +188,9 @@
 		<Compile Update="DataTable.Properties.cs">
 			<DependentUpon>DataTable.cs</DependentUpon>
 		</Compile>
+		<Compile Update="TimePicker.Properties.cs">
+			<DependentUpon>TimePicker.cs</DependentUpon>
+		</Compile>
 		<Compile Update="DatePicker.Properties.cs">
 			<DependentUpon>DatePicker.cs</DependentUpon>
 		</Compile>

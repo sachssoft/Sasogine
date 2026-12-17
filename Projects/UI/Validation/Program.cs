@@ -275,6 +275,7 @@ internal static class Program
             Run("Layout styles without background, border or focus decoration", () => LayoutDecorationChecks.Run(Check, Layout));
             Run("Start/end edge panels, ordering and cached layout", () => EdgePanelChecks.Run(Check, Layout));
             Run("Adaptive tile sizing, aspect ratio, styles and cached layout", () => AdaptiveTilePanelChecks.Run(Check, Layout));
+            Run("Time picker input and popup", () => TimePickerChecks.Run(Check, Layout));
             Run("Page indicator selection and layout", () => PageIndicatorChecks.Run(Check, Layout));
             Run("Segmented control selection", () => SegmentedControlChecks.Run(Check, Layout));
             Run("Range slider interval selection", () => RangeSliderChecks.Run(Check, Layout));

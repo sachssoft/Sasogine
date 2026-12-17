@@ -1335,6 +1335,48 @@ public sealed class Style
         get => _values.TryGetValue("CultureName", out string? text) ? ShorthandConverters.Convert<string>("String", text) : string.Empty;
         set => this["CultureName"] = ShorthandConverters.Format("String", value);
     }
+    /// <summary>Gets or sets the selected time of day, or null.</summary>
+    public TimeOnly? SelectedTime
+    {
+        get => _values.TryGetValue(nameof(SelectedTime), out string? text) ? ShorthandConverters.Convert<TimeOnly?>("NullableTime", text) : null;
+        set => this[nameof(SelectedTime)] = ShorthandConverters.Format("NullableTime", value);
+    }
+
+    /// <summary>Gets or sets the earliest selectable time of day.</summary>
+    public TimeOnly MinimumTime
+    {
+        get => _values.TryGetValue(nameof(MinimumTime), out string? text) ? ShorthandConverters.Convert<TimeOnly>("Time", text) : TimeOnly.MinValue;
+        set => this[nameof(MinimumTime)] = ShorthandConverters.Format("Time", value);
+    }
+
+    /// <summary>Gets or sets the latest selectable time of day.</summary>
+    public TimeOnly MaximumTime
+    {
+        get => _values.TryGetValue(nameof(MaximumTime), out string? text) ? ShorthandConverters.Convert<TimeOnly>("Time", text) : TimeOnly.MaxValue;
+        set => this[nameof(MaximumTime)] = ShorthandConverters.Format("Time", value);
+    }
+
+    /// <summary>Gets or sets the optional text format override for time input.</summary>
+    public string TimeFormat
+    {
+        get => _values.TryGetValue(nameof(TimeFormat), out string? text) ? text : string.Empty;
+        set => this[nameof(TimeFormat)] = value;
+    }
+
+    /// <summary>Gets or sets whether the automatic time format and popup include seconds.</summary>
+    public bool ShowSeconds
+    {
+        get => _values.TryGetValue(nameof(ShowSeconds), out string? text) ? ShorthandConverters.Convert<bool>("Boolean", text) : false;
+        set => this[nameof(ShowSeconds)] = ShorthandConverters.Format("Boolean", value);
+    }
+
+    /// <summary>Gets or sets the time picker minute spinner increment.</summary>
+    public int MinuteIncrement
+    {
+        get => _values.TryGetValue(nameof(MinuteIncrement), out string? text) ? ShorthandConverters.Convert<int>("Int32", text) : 1;
+        set => this[nameof(MinuteIncrement)] = ShorthandConverters.Format("Int32", value);
+    }
+
     /// <summary>
     /// Typed shorthand for SelectedDate.
     /// </summary>

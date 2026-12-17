@@ -205,6 +205,8 @@ public sealed class ValueConverterRegistry
         Register<Control?>("Control", static s => Null(s) ? null : throw new KeyNotFoundException("Register a Control converter for named content."), static v => v is null ? "null" : throw new NotSupportedException("Provide a content ID or typed control."));
         Register<DateOnly>("Date", static s => DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture), static d => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Register<DateOnly?>("NullableDate", static s => Null(s) ? null : DateOnly.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture), static d => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "null");
+        Register<TimeOnly>("Time", static s => ParseTime(s), static t => t.ToString("HH:mm:ss.fffffff", CultureInfo.InvariantCulture));
+        Register<TimeOnly?>("NullableTime", static s => Null(s) ? null : ParseTime(s), static t => t?.ToString("HH:mm:ss.fffffff", CultureInfo.InvariantCulture) ?? "null");
         Register<DayOfWeek>("DayOfWeek", static s => s switch
         {
             "Sunday" => DayOfWeek.Sunday,
@@ -436,6 +438,12 @@ public sealed class ValueConverterRegistry
             parts[i] = values[i].ToString("R", CultureInfo.InvariantCulture);
         return string.Join(",", parts);
     }
+
+    /// <summary>Parses an invariant time of day with optional seconds and fractional precision.</summary>
+    /// <param name="text">The serialized time value.</param>
+    /// <returns>The exact time of day.</returns>
+    private static TimeOnly ParseTime(string text) => TimeOnly.ParseExact(text,
+        new[] { "HH:mm", "HH:mm:ss", "HH:mm:ss.fffffff", "HH:mm:ss.FFFFFFF" }, CultureInfo.InvariantCulture, DateTimeStyles.None);
 
     private static Color ParseColor(string s)
     {

@@ -3,7 +3,7 @@ using System;
 
 namespace Sachssoft.Engine.Controls;
 /// <summary>
-/// Small atlas-backed arrow or vector calendar icon, usable as button content.
+/// Small atlas-backed arrow or vector date and time icon, usable as button content.
 /// </summary>
 internal sealed class ControlGlyph : Control
 {
@@ -31,6 +31,21 @@ internal sealed class ControlGlyph : Control
             for (int y = 0; y < 2; y++)
                 for (int x = 0; x < 3; x++)
                     context.FillRectangle(new Bounds2(c.X - r + 2 + x * 3, c.Y - r + 5 + y * 3, 1, 1), color);
+            return;
+        }
+
+        if (_kind == ControlGlyphKind.Clock)
+        {
+            Vector2 previous = new(c.X + r, c.Y);
+            for (int i = 1; i <= 16; i++)
+            {
+                float angle = MathF.Tau * i / 16;
+                Vector2 next = c + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * r;
+                context.DrawLine(previous, next, color);
+                previous = next;
+            }
+            context.DrawLine(c, new Vector2(c.X, c.Y - r * .7f), color);
+            context.DrawLine(c, new Vector2(c.X + r * .6f, c.Y), color);
             return;
         }
 
