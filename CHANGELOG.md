@@ -35,96 +35,76 @@ All notable changes to this project will be documented in this file.
 
 ### Basic
 * [Feature] Added `IFrameBatch` as a common submission contract for single- and multi-texture frame batches.
-* [Feature] Added `ITextureRegion` and rectangular, stretch, tiled, three- and nine-patch texture regions.
+* [Feature] Added `ITextureRegion` with rectangular, stretch, tiled, three- and nine-patch regions.
 * [Change] Breaking change: Renamed ShapeBatch brushes to `ShapePaint` and `Graphics.Paints`. Use `Pen.Paint`.
 * [Bug] Fixed PackageContextService compilation and introduced typed PackageChangedEventArgs.
 
 ### Templates
-* [Change] Reorganized all six project templates into consistent source and platform target layouts with solutions and shared version settings.
+* [Change] Reorganized all six project templates with consistent source, platform targets, solutions and versions.
 
 ### Controls
-* [Feature] Added arrow-key navigation within exclusive selector groups.
-* [Feature] Added a TimePicker with nullable time-of-day selection, validated text entry and an anchored time selection popup.
-* [Feature] Added a standalone PageIndicator and reused it for existing Carousel navigation.
-* [Feature] Added a SegmentedControl with exclusive item selection, equal-size layout, and data templates.
-* [Feature] Added a RangeSlider control with two constrained endpoints, keyboard and pointer input, and shared range configuration.
-* [Feature] Added a reusable Popup control with anchored positioning, viewport-aware placement and configurable dismissal.
-* [Feature] Added named texture regions with local overrides and skin fallback.
-* [Feature] Added typed XML texture regions, multiple atlases, pixel bounds and manifest read/write support.
-* [Feature] Added solid color and texture brushes with independent opacity and named skin resources.
-* [Feature] Added named and inline texture regions for brushes and named brushes for skin states.
+* [Feature] Added arrow-key navigation in exclusive selector groups and a templated, equal-size SegmentedControl.
+* [Feature] Added a reusable viewport-aware Popup with anchored placement and configurable dismissal.
+* [Feature] Added TimePicker with nullable time selection, validated text entry and an anchored popup.
+* [Feature] Added PageIndicator and integrated it into Carousel navigation.
+* [Feature] Added RangeSlider with constrained endpoints, keyboard and pointer input, and shared range configuration.
+* [Feature] Added named texture regions with local overrides, skin fallback, multi-atlas XML and pixel bounds.
+* [Feature] Added named solid and texture brushes with opacity, inline and named regions, and skin state references.
 * [Feature] Added compile-time style metadata and optional `StylePropertyAttribute` for editor tools.
 * [Feature] Added inheritable Default, Pixel, Smooth and Precise font rendering modes.
-* [Feature] Added a native Border control with background, outline, padding and stretch alignment.
-* [Feature] Added opt-in NineSliceRepeat with unscaled, clipped tiles.
-* [Feature] Added straight and premultiplied texture alpha modes, retaining the existing default.
-* [Feature] Added text alignment, configurable window title bars, close buttons and skin-based shadows.
-* [Feature] Exposed file and color dialog buttons and added a typed message box button factory.
-* [Feature] Exposed tree indentation and configured table header height as public style properties.
-* [Change] Layout containers now require explicit styles. Existing spacing defaults are retained.
-* [Change] Made `ButtonBase` abstract. Instantiate `Button` instead.
-* [Change] Added `ToggleButtonBase` with nullable `IsChecked`. RadioButton now derives from SelectorButton.
+* [Feature] Added Border with background, outline, padding and stretch alignment.
+* [Feature] Added unscaled NineSliceRepeat tiling and straight texture alpha alongside the default premultiplied mode.
+* [Feature] Added text alignment, window title bar configuration, close button visibility and skin-based shadows.
+* [Feature] Exposed file and color dialog buttons and added a typed message box button factory with fallback icons.
+* [Feature] Exposed tree indentation and table header height as style properties.
+* [Change] Layout containers require explicit styles and retain their existing spacing defaults.
+* [Change] Made `ButtonBase` abstract. Use `Button`. Added `ToggleButtonBase` with nullable IsChecked and moved RadioButton to SelectorButton.
 * [Change] Renamed `Switch` and its skin key to `ToggleSwitch`.
-* [Change] Replaced `Axis` with `Orientation` in range controls and WrapPanel.
-* [Change] Moved orientation to `OrientedRangeControl`. ValueBar remains horizontal-only.
+* [Change] Replaced Axis with Orientation in range controls and WrapPanel. Use OrientedRangeControl for orientation. ValueBar remains horizontal-only.
 * [Change] Removed NumericSpinner aliases. Use Minimum, Maximum, Value and Increment.
-* [Change] Made HeaderContentControl abstract. GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
-* [Change] Use CanClose to enable the close button and ShowCloseButton for visibility. Removed IsCloseButtonEnabled.
+* [Change] Made HeaderContentControl abstract, shared by GroupBox and TabItem. Use HeaderContent instead of TabItem.Header.
+* [Change] Use CanClose for close button availability and ShowCloseButton for visibility. Removed IsCloseButtonEnabled.
 * [Change] Register generated control metadata through the dotted assembly namespace followed by `.Generated`.
-* [Improve] Unified handwritten control code, removed redundant style overrides and generated per-control metadata.
-* [Improve] Completed native style metadata, including direct lookups and computed properties.
-* [Improve] Migrated built-in skins and their generator to typed resource references.
-* [Improve] Integrated named texture regions into Image.Region and existing skin parts.
-* [Improve] Added minimum and unit metadata to Grid, StackPanel and TiledPanel layout properties.
-* [Bug] Preserved styled tab selection and NumericSpinner values without unintended local overrides.
-* [Bug] Preserved decimal precision during NumericSpinner style conversion.
-* [Bug] Fixed style metadata defaults and registration for alignment, range values and Separator.Orientation.
-* [Bug] Preserved registered and custom skin property keys.
-* [Bug] Centered single-line text, selection, placeholder and caret together.
-* [Bug] Preserved selected TextBox text on Cut when no clipboard service is registered.
-* [Bug] Fixed hyperlink underline positioning and native hand cursor behavior.
-* [Bug] Aligned tab captions and framed only the selected page.
-* [Bug] Added fallback message box icons when skin resources are unavailable.
-* [Bug] Fixed ComboBox and DatePicker popup placement, owner lifetime and read-only date editing.
-* [Bug] Fixed list keyboard activation, ComboBox dropdown shortcuts and Tab navigation.
-* [Bug] Exposed generated control metadata in the project explorer without deleting files during builds.
-* [Bug] Fixed TreeView and TabControl keyboard selection around disabled items and empty selections.
+* [Improve] Unified handwritten controls and generated per-control metadata with direct lookups and computed properties.
+* [Improve] Integrated typed references into skins, Image.Region, the skin generator and manifest reading and writing.
+* [Improve] Added minimum and unit metadata to Grid, StackPanel, TiledPanel and ToolBox layout properties.
+* [Bug] Fixed alignment, range and separator style metadata and preserved registered and custom skin keys.
+* [Bug] Fixed generated metadata file nesting in the project explorer and preserved generated files during builds.
+* [Bug] Fixed text, placeholder and caret alignment, Unicode limits, undo, password setup and read-only Tab navigation.
+* [Bug] Prevented TextBox Cut from deleting text without clipboard support. Fixed hyperlink underline and hand cursor.
+* [Bug] Fixed list, tree and tab keyboard selection and activation around disabled items and empty selections.
+* [Bug] Preserved styled tab selection and corrected tab caption alignment and selected-page framing.
+* [Bug] Fixed ComboBox and DatePicker popup placement, owner lifetime, shortcuts and read-only date editing.
 * [Bug] Fixed DataTable row selection remapping and guarded cell edits against source changes.
-* [Bug] Fixed range snapping, input increments, thumb dragging and repeated RangeSlider thumb switching.
-* [Bug] Fixed NumericSpinner read-only commits and preserved valid typed input during increments.
-* [Bug] Preserved ValueTextBox style values during range normalization and guarded numeric edit sessions.
-* [Bug] Fixed text selection, Unicode insertion limits, undo history, password initialization and read-only Tab navigation.
-* [Bug] Fixed Grid proportional allocation, fixed-cell measurement and repositioning of existing children.
+* [Bug] Corrected range snapping, input increments, thumb dragging and RangeSlider repeated thumb switching.
+* [Bug] Preserved NumericSpinner style values, decimal precision, read-only commits and typed input during increments.
+* [Bug] Preserved ValueTextBox style values during normalization and guarded numeric edit sessions.
+* [Bug] Fixed Grid proportional allocation, fixed-cell measurement, child positioning and splitter click sizing modes.
 * [Bug] Fixed WrapPanel cross-axis alignment and ScrollViewer viewport measurement and wheel scrolling.
-* [Bug] Fixed tile slot constraints, hidden tile bounds, virtual extents and scroll anchoring during resizing.
-* [Bug] Unified adaptive tile sizing and enforced minimum virtual tile dimensions.
-* [Bug] Cancelled stale interactions when recycled presentations move to a different source index.
-* [Bug] Fixed Canvas final pointer updates and cancelled unavailable Canvas, CurveControl and RotationControl edits.
-* [Bug] Prevented repeated timeline playback toggles and allowed wheel input to bubble at navigation limits.
+* [Bug] Unified adaptive tile sizing and virtual tile minimums, hidden bounds, extents and resize scroll anchoring.
+* [Bug] Cancelled stale interactions when recycled presentations change source indices.
+* [Bug] Guarded unavailable Canvas, CurveControl and RotationControl edits and fixed final Canvas pointer updates.
+* [Bug] Prevented repeated TimelineControl playback toggles and allowed wheel input to bubble at navigation limits.
 * [Bug] Invalidated outdated SceneViewport render targets and corrected fallback texture resolution.
 * [Bug] Fixed stale menu selections, submenu lifetime, keyboard navigation and repeated command execution.
 * [Bug] Resynchronized inspector editors after rejected or normalized writes and released removed field bindings.
-* [Improve] Added minimum bounds to ToolBox layout property metadata.
-* [Bug] Fixed image crop validation and removed source resolution state changes during drawing.
-* [Bug] Kept chart rendering consistent with cached series geometry and ignored inactive fixed bounds during automatic scaling.
-* [Bug] Synchronized color picker fields after external color changes and validated model and hexadecimal input.
-* [Bug] Validated asset view geometry, pointer ownership and drag payloads after source changes.
-* [Bug] Validated asset preview crops and refreshed disposed borrowed textures without loading during drawing.
-* [Bug] Kept reference picker dialogs synchronized with current assets and filters and prevented stale dialog results.
+* [Bug] Validated image and asset preview crops, removed draw-time mutations and refreshed disposed preview textures.
+* [Bug] Kept Chart rendering consistent with cached geometry and ignored inactive fixed bounds during automatic scaling.
+* [Bug] Synchronized color picker fields and validated color models and hexadecimal input.
+* [Bug] Validated AssetView geometry, pointer ownership and drag payloads after source changes.
+* [Bug] Synchronized ReferencePicker sources, filters and empty IDs and prevented stale dialog selections.
 * [Bug] Validated repeat timing and limited catch-up activations after stalled frames.
-* [Bug] Preserved grid sizing modes for splitter gestures without displacement.
 * [Bug] Cleared stale directory contents and navigation state when reopening file dialogs.
-* [Bug] Reset joystick output when its custom axis or inactive centering mode changes.
-* [Bug] Aligned loading spinners within padded content and corrected carousel navigation from an empty selection.
-
+* [Bug] Reset VirtualJoystick output when its custom axis or inactive centering mode changes.
+* [Bug] Corrected Spinner alignment in padded content and validated animation speed.
+* [Bug] Corrected Carousel navigation from an empty selection.
 
 ### Platforms
 * [Bug] Fixed Windows clipboard reads and active-window ownership.
 
 ### Misc
 * [Improve] Reorganized example difficulty levels and moved excluded Controls reference samples out of the library.
-* [Improve] Extended the native Controls gallery with progress, asset, layout, inspector, styling, canvas, scene viewport and timeline examples.
-* [Improve] Updated the Controls example documentation and command-line page selection.
+* [Improve] Extended the Controls gallery and updated example documentation and command-line page selection.
 * [Bug] Fixed missing NuGet README metadata.
 
 ## [0.15.0-alpha] - 2026-12-07
