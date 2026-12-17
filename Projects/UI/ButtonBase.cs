@@ -27,114 +27,77 @@ namespace Sachssoft.Engine.Controls;
 /// <see cref="ICommand.CanExecute(object?)"/> for controlling availability.
 /// </para>
 /// </remarks>
-public class ButtonBase : ContentControl
+public abstract partial class ButtonBase : ContentControl
 {
-    private ChangeTracker<bool> _commandAvailable;
-
-    private bool _pointerArmed;
-    private Keys? _keyArmed;
-
-    private bool _isPressed;
-    private bool _isReleased;
-    private bool _notifiedHeld;
-
-    private StyleProperty<ICommand?> _styleCommand = new(null);
-    private StyleProperty<object?> _styleCommandParameter = new(null);
-
+    /// <summary>
+    /// Identifies a change to the assigned command.
+    /// </summary>
     private static readonly PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
-    private static readonly PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
+
+    /// <summary>
+    /// Identifies a change to the effective enabled state.
+    /// </summary>
     private static readonly PropertyChangedEventArgs CommandEnabledArgs = new(nameof(IsEnabled));
-    private static readonly PropertyChangedEventArgs PressedArgs = new(nameof(IsPressed));
-    private static readonly PropertyChangedEventArgs ReleasedArgs = new(nameof(IsReleased));
+
+    /// <summary>
+    /// Identifies a change to the command parameter.
+    /// </summary>
+    private static readonly PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
+
+    /// <summary>
+    /// Identifies a change to the held activation state.
+    /// </summary>
     private static readonly PropertyChangedEventArgs HeldArgs = new(nameof(IsHeld));
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="ButtonBase"/> class.
+    /// Identifies a change to the activation pulse.
     /// </summary>
-    public ButtonBase()
-    {
-    }
+    private static readonly PropertyChangedEventArgs PressedArgs = new(nameof(IsPressed));
 
     /// <summary>
-    /// Gets or sets the command executed after the <see cref="Clicked"/> event.
+    /// Identifies a change to the release pulse.
     /// </summary>
-    /// <remarks>
-    /// Supports standard <see cref="ICommand"/> implementations,
-    /// including Sasogine Command and Command&lt;T&gt;.
-    /// A command that cannot execute makes the button unavailable.
-    /// </remarks>
-    public ICommand? Command
-    {
-        get => ConfigCommand;
-        set => ConfigCommand = value;
-    }
+    private static readonly PropertyChangedEventArgs ReleasedArgs = new(nameof(IsReleased));
 
     /// <summary>
-    /// Gets or sets the parameter passed to the command's
-    /// CanExecute and Execute methods.
+    /// Tracks the last observed command availability.
     /// </summary>
-    public object? CommandParameter
-    {
-        get => ConfigCommandParameter;
-        set => ConfigCommandParameter = value;
-    }
+    private ChangeTracker<bool> _commandAvailable;
 
     /// <summary>
-    /// Gets whether the current command can execute with the current parameter.
+    /// Stores the activation key until release or cancellation.
     /// </summary>
-    /// <remarks>
-    /// Returns <see langword="true"/> when no command is assigned.
-    /// This property evaluates the command immediately.
-    /// </remarks>
-    public bool CanExecute => Command?.CanExecute(CommandParameter) ?? true;
+    private Keys? _keyArmed;
 
     /// <summary>
-    /// Gets or sets whether the button is enabled.
+    /// Stores the styled or locally assigned command.
     /// </summary>
-    /// <remarks>
-    /// The effective enabled state combines the inherited enabled state
-    /// with the availability of the current command.
-    /// </remarks>
-    public override bool IsEnabled
-    {
-        get
-        {
-            if (!_commandAvailable.WasEnsured)
-                _commandAvailable.Set(CanExecute);
-
-            return base.IsEnabled && _commandAvailable.NewValue;
-        }
-        set => base.IsEnabled = value;
-    }
+    private StyleProperty<ICommand?> _styleCommand = new(null);
 
     /// <summary>
-    /// Gets whether a pointer or keyboard activation is currently held.
+    /// Stores the styled or locally assigned command parameter.
     /// </summary>
-    /// <remarks>
-    /// Pointer activation remains held only while the pointer is over
-    /// the control. Keyboard activation remains held until the matching
-    /// key is released or the interaction is cancelled.
-    /// </remarks>
-    public virtual bool IsHeld => (_pointerArmed && IsPointerOver) || _keyArmed.HasValue;
+    private StyleProperty<object?> _styleCommandParameter = new(null);
 
     /// <summary>
-    /// Gets whether the button was activated during the current update frame.
+    /// Stores the activation pulse for the current update.
     /// </summary>
-    public bool IsPressed
-    {
-        get => _isPressed;
-        private set => SetNotify(ref _isPressed, value, PressedArgs);
-    }
+    private bool _isPressed;
 
     /// <summary>
-    /// Gets whether a held activation input was released during
-    /// the current update frame.
+    /// Stores the input release pulse for the current update.
     /// </summary>
-    public bool IsReleased
-    {
-        get => _isReleased;
-        private set => SetNotify(ref _isReleased, value, ReleasedArgs);
-    }
+    private bool _isReleased;
+
+    /// <summary>
+    /// Stores the held state most recently reported to listeners.
+    /// </summary>
+    private bool _notifiedHeld;
+
+    /// <summary>
+    /// Indicates that a matching pointer press is awaiting release.
+    /// </summary>
+    private bool _pointerArmed;
 
     /// <summary>
     /// Occurs when the button is successfully activated.
@@ -149,8 +112,12 @@ public class ButtonBase : ContentControl
     /// </remarks>
     public event EventHandler? Clicked;
 
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Button";
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ButtonBase"/> class.
+    /// </summary>
+    protected ButtonBase()
+    {
+    }
 
     /// <inheritdoc/>
     internal override void Prepare()
@@ -299,26 +266,6 @@ public class ButtonBase : ContentControl
         }
     }
 
-    internal ICommand? ConfigCommand
-    {
-        get => _styleCommand.Value;
-        set
-        {
-            if (_styleCommand.SetLocal(value))
-                NotifyPropertyChanged(CommandChangedArgs);
-        }
-    }
-
-    internal object? ConfigCommandParameter
-    {
-        get => _styleCommandParameter.Value;
-        set
-        {
-            if (_styleCommandParameter.SetLocal(value))
-                NotifyPropertyChanged(CommandParameterChangedArgs);
-        }
-    }
-
     /// <summary>
     /// Applies explicit style values without replacing locally assigned properties.
     /// </summary>
@@ -331,12 +278,12 @@ public class ButtonBase : ContentControl
         {
             switch (entry.Key)
             {
-                case "Command":
+                case nameof(Command):
                     if (_styleCommand.Apply(Converters.Convert<ICommand?>("Command", entry.Value)))
                         NotifyPropertyChanged(CommandChangedArgs);
                     break;
 
-                case "CommandParameter":
+                case nameof(CommandParameter):
                     if (_styleCommandParameter.Apply(Converters.Convert<object?>("CommandParameter", entry.Value)))
                         NotifyPropertyChanged(CommandParameterChangedArgs);
                     break;
@@ -349,8 +296,8 @@ public class ButtonBase : ContentControl
     {
         return property switch
         {
-            "Command" => _styleCommand.HasLocalValue,
-            "CommandParameter" => _styleCommandParameter.HasLocalValue,
+            nameof(Command) => _styleCommand.HasLocalValue,
+            nameof(CommandParameter) => _styleCommandParameter.HasLocalValue,
             _ => base.IsStyleLocal(property)
         };
     }
@@ -363,12 +310,12 @@ public class ButtonBase : ContentControl
     {
         switch (property)
         {
-            case "Command":
+            case nameof(Command):
                 if (_styleCommand.ClearLocal())
                     NotifyPropertyChanged(CommandChangedArgs);
                 return;
 
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 if (_styleCommandParameter.ClearLocal())
                     NotifyPropertyChanged(CommandParameterChangedArgs);
                 return;

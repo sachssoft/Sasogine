@@ -17,6 +17,9 @@
 		<PackageReference Remove="Sachssoft.Sasogine.DesktopGL" />
 		<Compile Remove="Validation\**\*.cs" />
 		<Compile Remove="Examples\**\*.cs" />
+		<Compile Update="ButtonBase.Properties.cs">
+			<DependentUpon>ButtonBase.cs</DependentUpon>
+		</Compile>
 	</ItemGroup>
 
 </Project>

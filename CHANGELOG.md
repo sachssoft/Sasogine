@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.
 * [Change] Breaking change: Renamed the ShapeBatch brush API to `ShapePaint` and the `Graphics.Paints` types; use `Pen.Paint` and update brush-named arguments.
 * [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
+* [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
 * [Bug] **Controls**: Fixed compile-time style metadata registration for `Separator.Orientation`.
 * [Bug] Fixed `PackageContextService<TPackage>` compilation; package events now use `PackageChangedEventArgs<TPackage>`.
 * [Bug] **Controls**: Preserved registered and custom skin property keys instead of filtering them through a fixed allowlist.
