@@ -36,7 +36,7 @@ All notable changes to this project will be documented in this file.
 ### Basic
 * [Feature] Added `IFrameBatch` as a common submission contract for single- and multi-texture frame batches.
 * [Feature] Added `ITextureRegion` and rectangular, stretch, tiled, three- and nine-patch texture regions.
-* [Change] Breaking change: Renamed ShapeBatch brushes to `ShapePaint` and `Graphics.Paints`; use `Pen.Paint`.
+* [Change] Breaking change: Renamed ShapeBatch brushes to `ShapePaint` and `Graphics.Paints`. Use `Pen.Paint`.
 * [Bug] Fixed PackageContextService compilation and introduced typed PackageChangedEventArgs.
 
 ### Controls
@@ -52,15 +52,15 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added text alignment, configurable window title bars, close buttons and skin-based shadows.
 * [Feature] Exposed file and color dialog buttons and added a typed message box button factory.
 * [Feature] Exposed tree indentation and configured table header height as public style properties.
-* [Change] Layout containers now require explicit styles; existing spacing defaults are retained.
-* [Change] Made `ButtonBase` abstract; instantiate `Button` instead.
+* [Change] Layout containers now require explicit styles. Existing spacing defaults are retained.
+* [Change] Made `ButtonBase` abstract. Instantiate `Button` instead.
 * [Change] Added `ToggleButtonBase` with nullable `IsChecked`; RadioButton now derives from SelectorButton.
 * [Change] Renamed `Switch` and its skin key to `ToggleSwitch`.
 * [Change] Replaced `Axis` with `Orientation` in range controls and WrapPanel.
 * [Change] Moved orientation to `OrientedRangeControl`; ValueBar remains horizontal-only.
-* [Change] Removed NumericSpinner aliases; use Minimum, Maximum, Value and Increment.
+* [Change] Removed NumericSpinner aliases. Use Minimum, Maximum, Value and Increment.
 * [Change] Made HeaderContentControl abstract; GroupBox and TabItem share it. Use HeaderContent instead of TabItem.Header.
-* [Change] Use CanClose to enable the close button and ShowCloseButton for visibility; removed IsCloseButtonEnabled.
+* [Change] Use CanClose to enable the close button and ShowCloseButton for visibility. Removed IsCloseButtonEnabled.
 * [Improve] Organized native control properties into separate files and removed redundant style overrides.
 * [Improve] Completed native style metadata, including direct lookups and computed properties.
 * [Improve] Migrated built-in skins and their generator to typed resource references.
@@ -94,7 +94,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added a localization source generator that creates typed text and asset keys from `.xdlt` templates and validates `.xdl` translations.
 * [Change] Updated MonoGame framework and runtime dependencies to `3.8.7-preview.1`.
 * [Change] Removed `LocalizedValue`, `Localized`, and `LocalizationBinding` from the localization API.
-* [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects; the general engine object, component and tile APIs remain supported.
+* [Change] Deprecated the `Sachssoft.Engine.World` entity and stage APIs in favor of application-owned objects. The general engine object, component and tile APIs remain supported.
 * [Improve] Added typed equality to `Coordinate2` to avoid boxing during tile drawing and grid collection lookups.
 * [Improve] Reused a small Immediate-mode quad buffer to avoid discarding oversized GPU buffers after batch growth.
 * [Bug] Restored font batch state after rendering failures so subsequent batches can start normally.
@@ -176,12 +176,12 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added immutable `ProductInfo` with currency metadata, localized prices, and separate price components for custom font selection.
 * [Feature] Added `CornerType` and corner-size overloads to `ShapeBatch` for filled and stroked rectangles, including brush, pen, and transformation support.
 * [Feature] Added PackageContainer for versioned packages with application-defined identifiers, separate metadata streams, and per-entry Brotli compression.
-* [Change] Changed `IProductInfo.Id` to `string` and `Price` to `decimal`; pseudo-product factories now require currency metadata and culture. See `Docs/in_app_purchases.md` for migration guidance.
-* [Change] Renamed `EdgeType` to `CornerType` and corrected `Below` to `Bevel`; numeric values remain unchanged.
+* [Change] Changed `IProductInfo.Id` to `string` and `Price` to `decimal`. Pseudo-product factories now require currency metadata and culture. See `Docs/in_app_purchases.md` for migration guidance.
+* [Change] Renamed `EdgeType` to `CornerType` and corrected `Below` to `Bevel`. Numeric values remain unchanged.
 * [Improve] Extended `PseudoPurchaseService` with localized prices, a EUR/USD demo catalog, validated read-only catalog snapshots, and synchronized ownership checks.
 * [Improve] Added an allocation-free geometry path for ordinary `ShapeBatch` rectangle outlines and reusable buffers for polygon strokes.
 * [Bug] Localization falls back per missing text key and uses language-specific plural forms through the manager. Failed initial bindings no longer leave an event subscription behind.
-* [Bug] Fixed reversed `LowTieredScore` and `HighTieredScore` thresholds and edits resetting or moving values to another tier; the edited value now stays in its selected tier.
+* [Bug] Fixed reversed `LowTieredScore` and `HighTieredScore` thresholds and edits resetting or moving values to another tier. The edited value now stays in its selected tier.
 * [Bug] Fixed `PseudoPurchaseService` accepting unknown product IDs and duplicate or invalid catalog entries.
 * [Bug] Fixed overlapping `ShapeBatch` stroke geometry causing darker transparent joins and crossings and added finite-input checks and rollback after brush failures.
 * [Bug] Fixed `ShapeBatch` ignoring the selected shader technique and rendering with the first technique instead.
@@ -192,9 +192,9 @@ All notable changes to this project will be documented in this file.
 * [Feature] Added templated ItemsControl with observable sources, item factories, interchangeable panels and editable Canvas items.
 * [Feature] Added move, resize, independent scale, rotation and pivot gestures with affine drawing/input, exact nested clipping and scene composition.
 * [Feature] Added JavaScript syntax highlighting, including module keywords and multiline template strings.
-* [Change] Replaced redundant enums with shared engine types and moved `CurveInterpolation` to `Gameplay.Curves`. Public API types and some numeric values changed; named style values remain compatible.
-* [Improve] Standardized enum reuse: shared types belong in engine modules; control-specific enums remain in Controls.
-* [Bug] Fixed `ValueTextBox` overwriting numeric input during repeated updates; decimal input accepts dot and comma separators without floating-point display artifacts.
+* [Change] Replaced redundant enums with shared engine types and moved `CurveInterpolation` to `Gameplay.Curves`. Public API types and some numeric values changed. Named style values remain compatible.
+* [Improve] Standardized enum reuse: shared types belong in engine modules. Control-specific enums remain in Controls.
+* [Bug] Fixed `ValueTextBox` overwriting numeric input during repeated updates. Decimal input accepts dot and comma separators without floating-point display artifacts.
 * [Bug] Aligned text origins and rectangular drawing edges to device pixels while preserving fractional layout coordinates.
 
 ### Platforms
