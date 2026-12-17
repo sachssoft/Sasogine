@@ -61,6 +61,7 @@ public abstract partial class Control
     /// <summary>
     /// Gets or sets tooltip content reserved by a stable tooltip presenter.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public Control? ToolTipContent
     {
         get => ConfigToolTipContent;
@@ -707,6 +708,7 @@ public abstract partial class Control
     /// <summary>
     /// Gets or sets Font; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Typography")]
     public IFont? Font
     {
         get => ConfigFont;

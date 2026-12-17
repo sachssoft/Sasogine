@@ -4,15 +4,68 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Displays an identifier with browse/clear controls and a filtered asset picker.
 /// </summary>
-public class ReferencePicker : ContentControl
+public partial class ReferencePicker : ContentControl
 {
-    private IReadOnlyList<AssetItem> _source = Array.Empty<AssetItem>();
-    private Predicate<AssetItem>? _filter;
-    private string? _referenceId;
-    private bool _allowClear = true;
-    private bool _resolved;
+    /// <summary>Identifies changes to AllowClear.</summary>
+    private static readonly PropertyChangedEventArgs AllowClearArgs = new(nameof(AllowClear));
+
+    /// <summary>Identifies changes to Filter.</summary>
+    private static readonly PropertyChangedEventArgs FilterArgs = new(nameof(Filter));
+
+    /// <summary>Identifies changes to IsResolved.</summary>
     private static readonly PropertyChangedEventArgs IsResolvedArgs = new(nameof(IsResolved));
-    private static readonly PropertyChangedEventArgs SourceArgs = new(nameof(Source)), FilterArgs = new(nameof(Filter)), ReferenceIdArgs = new(nameof(ReferenceId)), AllowClearArgs = new(nameof(AllowClear));
+
+    /// <summary>Identifies changes to ReferenceId.</summary>
+    private static readonly PropertyChangedEventArgs ReferenceIdArgs = new(nameof(ReferenceId));
+
+    /// <summary>Identifies changes to Source.</summary>
+    private static readonly PropertyChangedEventArgs SourceArgs = new(nameof(Source));
+
+    /// <summary>Retains the identifier control.</summary>
+    private readonly TextBox _identifier = new()
+    {
+        IsReadOnly = true,
+        Height = 32
+    };
+
+    /// <summary>Retains the browse button control.</summary>
+    private readonly Button _browseButton = new()
+    {
+        Content = new TextBlock
+        {
+            Text = "Browse"
+        }
+    };
+
+    /// <summary>Retains the clear button control.</summary>
+    private readonly Button _clearButton = new()
+    {
+        Content = new TextBlock
+        {
+            Text = "×"
+        }
+    };
+
+    /// <summary>Stores source.</summary>
+    private IReadOnlyList<AssetItem> _source = Array.Empty<AssetItem>();
+
+    /// <summary>Stores filter.</summary>
+    private Predicate<AssetItem>? _filter;
+
+    /// <summary>Stores allow clear.</summary>
+    private bool _allowClear = true;
+
+    /// <summary>Stores resolved.</summary>
+    private bool _resolved;
+
+    /// <summary>Stores reference id.</summary>
+    private string? _referenceId;
+
+    /// <summary>
+    /// Occurs after the referenced identifier changes.
+    /// </summary>
+    public event EventHandler? ReferenceChanged;
+
     /// <summary>
     /// Creates the compact reference field.
     /// </summary>
@@ -37,110 +90,11 @@ public class ReferencePicker : ContentControl
         RefreshDisplay();
     }
 
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ReferencePicker";
-
-    /// <summary>
-    /// Gets or sets the available metadata snapshot.
-    /// </summary>
-    public IReadOnlyList<AssetItem> Source
-    {
-        get => _source;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (SetNotify(ref _source, value, SourceArgs))
-                RefreshDisplay();
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets an additional application filter.
-    /// </summary>
-    public Predicate<AssetItem>? Filter
-    {
-        get => _filter;
-        set
-        {
-            if (SetNotify(ref _filter, value, FilterArgs))
-                RefreshDisplay();
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the referenced identifier, including unresolved identifiers.
-    /// </summary>
-    public string? ReferenceId
-    {
-        get => _referenceId;
-        set
-        {
-            if (SetNotify(ref _referenceId, string.IsNullOrEmpty(value) ? null : value, ReferenceIdArgs))
-            {
-                RefreshDisplay();
-                OnReferenceChanged();
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets whether the user may clear this optional reference.
-    /// </summary>
-    public bool AllowClear
-    {
-        get => _allowClear;
-        set
-        {
-            if (SetNotify(ref _allowClear, value, AllowClearArgs))
-                RefreshDisplay();
-        }
-    }
-
-    /// <summary>
-    /// Gets whether the current identifier resolves to a compatible source entry.
-    /// </summary>
-    public bool IsResolved => _resolved;
-    /// <summary>
-    /// Gets the read-only display field.
-    /// </summary>
-    public TextBox Identifier { get; } = new()
-    {
-        IsReadOnly = true,
-        Height = 32
-    };
-    /// <summary>
-    /// Gets the browse button.
-    /// </summary>
-    public Button BrowseButton { get; } = new()
-    {
-        Content = new TextBlock
-        {
-            Text = "Browse"
-        }
-    };
-    /// <summary>
-    /// Gets the clear button.
-    /// </summary>
-    public Button ClearButton { get; } = new()
-    {
-        Content = new TextBlock
-        {
-            Text = "×"
-        }
-    };
-    /// <summary>
-    /// Gets the currently open asset dialog.
-    /// </summary>
-    public AssetPickerDialog? ActiveDialog { get; private set; }
-
-    /// <summary>
-    /// Occurs after the referenced identifier changes.
-    /// </summary>
-    public event EventHandler? ReferenceChanged;
     /// <summary>
     /// Checks compatibility through explicit typed overrides, without reflection.
     /// </summary>
     protected virtual bool Accepts(AssetItem asset) => true;
+
     /// <summary>
     /// Checks whether a drag payload or explicit selection is compatible.
     /// </summary>
@@ -151,6 +105,7 @@ public class ReferencePicker : ContentControl
     }
 
     private bool Matches(AssetItem asset) => Accepts(asset) && (Filter is null || Filter(asset));
+
     private AssetItem? FindReference()
     {
         foreach (AssetItem asset in Source)
@@ -223,6 +178,7 @@ public class ReferencePicker : ContentControl
     /// Raises the reference change notification.
     /// </summary>
     protected virtual void OnReferenceChanged() => ReferenceChanged?.Invoke(this, EventArgs.Empty);
+
     /// <inheritdoc/>
     protected override void OnDetached()
     {

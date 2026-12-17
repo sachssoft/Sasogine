@@ -14,82 +14,8 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>Presents retained pages without tab headers, with optional arrows, swipe gestures, indicators and timed transitions.</summary>
 /// <remarks>Only the selected and outgoing pages participate in traversal. Animation advances exclusively through Update;
 /// inactive pages retain ownership and state. A new navigation request completes the previous transition before starting another.</remarks>
-public class Carousel : ContainerControl
+public partial class Carousel : ContainerControl
 {
-    private ItemsProjection<Control>? _dataItems;
-    private ITemplate<object?, Control>? _dataTemplate;
-
-    private ItemsProjection<Control> Projection => _dataItems ??= new ItemsProjection<Control>(InvalidateMeasure);
-
-    /// <summary>Gets or sets the observable data source for the displayed items.</summary>
-    public System.Collections.IEnumerable? ItemsSource
-    {
-        get => _dataItems?.Source;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataItems?.Source, value))
-                return;
-            Projection.SetSource(value, Items.Count != 0);
-            if (Workspace is not null)
-                Projection.Attach();
-            CollectionChanged(DataItemsSourceChangedArgs);
-        }
-    }
-
-    private static readonly System.ComponentModel.PropertyChangedEventArgs DataItemsSourceChangedArgs = new(nameof(ItemsSource));
-
-    /// <summary>Gets or sets the factory used to present an entry from the data source.</summary>
-    public ITemplate<object?, Control>? PageTemplate
-    {
-        get => _dataTemplate;
-        set
-        {
-            VerifyTreeMutation();
-            if (ReferenceEquals(_dataTemplate, value))
-                return;
-            _dataTemplate = value;
-            Projection.Refresh(recreate: true);
-        }
-    }
-
-    /// <summary>Schedules synchronization of a source that does not notify collection changes.</summary>
-    public void RefreshItems() => _dataItems?.Refresh();
-
-    /// <summary>Rejects direct page mutations while an external source owns the collection.</summary>
-    internal void VerifyItemsMutation()
-    {
-        VerifyTreeMutation();
-        if (_dataItems is { OwnsItems: true, IsSynchronizing: false })
-            throw new InvalidOperationException("Direct Items are read-only while ItemsSource is assigned.");
-    }
-
-    /// <inheritdoc/>
-    protected override void OnAttached()
-    {
-        base.OnAttached();
-        _dataItems?.Attach();
-    }
-
-    /// <inheritdoc/>
-    protected override void OnDetached()
-    {
-        _dataItems?.Detach();
-        base.OnDetached();
-    }
-
-    /// <summary>Creates an item presentation for one source entry.</summary>
-    /// <param name="item">The source entry.</param>
-    /// <returns>The presentation added to the existing items collection.</returns>
-    private Control CreateDataItem(object? item)
-    {
-        if (PageTemplate is null && item is Control existing)
-            return existing;
-        Control page = PageTemplate is null ? new ItemContainer(item) : PageTemplate.Create(item);
-        page.DataContext = item;
-        return page;
-    }
-
     /// <summary>Caches the notification for AutoPlayInterval changes.</summary>
     private static readonly PropertyChangedEventArgs AutoPlayIntervalArgs = new(nameof(AutoPlayInterval));
 
@@ -141,6 +67,9 @@ public class Carousel : ContainerControl
     /// <summary>Caches the property change notification for Transitioning.</summary>
     private static readonly PropertyChangedEventArgs TransitioningArgs = new(nameof(IsTransitioning));
 
+    /// <summary>Identifies changes to ItemsSource.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs DataItemsSourceChangedArgs = new(nameof(ItemsSource));
+
     /// <summary>Retains the next-page navigation button.</summary>
     private readonly Button _next = new()
     {
@@ -188,6 +117,12 @@ public class Carousel : ContainerControl
 
     /// <summary>Identifies the only pointer allowed to complete the pending gesture.</summary>
     private ControlPointer _gesturePointer;
+
+    /// <summary>Stores data template.</summary>
+    private ITemplate<object?, Control>? _dataTemplate;
+
+    /// <summary>Stores data items.</summary>
+    private ItemsProjection<Control>? _dataItems;
 
     /// <summary>Stores the styled and locally overridden NavigationMode value.</summary>
     private StyleProperty<CarouselNavigationMode> _styleNavigationMode = new(CarouselNavigationMode.All);
@@ -266,217 +201,41 @@ public class Carousel : ContainerControl
         _next.Clicked += (_, _) => Next();
     }
 
-    /// <summary>Gets retained pages. Any unowned Control can be used directly; no TabItem wrapper is required.</summary>
-    /// <remarks>The first added page is selected automatically unless selection was explicitly cleared with -1.</remarks>
-    public CarouselItemCollection Items
+    /// <summary>Schedules synchronization of a source that does not notify collection changes.</summary>
+    public void RefreshItems() => _dataItems?.Refresh();
+
+    /// <summary>Rejects direct page mutations while an external source owns the collection.</summary>
+    internal void VerifyItemsMutation()
     {
-        get;
+        VerifyTreeMutation();
+        if (_dataItems is { OwnsItems: true, IsSynchronizing: false })
+            throw new InvalidOperationException("Direct Items are read-only while ItemsSource is assigned.");
     }
-
-    /// <summary>Gets or sets the selected page index. Minus one explicitly hides all pages.</summary>
-    /// <exception cref = "ArgumentOutOfRangeException">The index is outside [-1, Items.Count).</exception>
-    public int SelectedIndex
-    {
-        get => _selectedIndex;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateIndex(value);
-            _selectionCleared = value == -1;
-            Select(value, value < _selectedIndex ? -1 : 1, true);
-        }
-    }
-
-    /// <summary>Gets or sets the selected retained page. Null clears selection.</summary>
-    /// <exception cref = "ArgumentException">The supplied control is not a page in this carousel.</exception>
-    public Control? SelectedItem
-    {
-        get => _selectedItem;
-        set
-        {
-            int index = value is null ? -1 : Items.IndexOf(value);
-            if (value is not null && index < 0)
-                throw new ArgumentException("The control is not a carousel page.", nameof(value));
-            SelectedIndex = index;
-        }
-    }
-
-    /// <summary>Gets the retained previous-page button for optional customization.</summary>
-    public Button PreviousButton => _previous;
-
-    /// <summary>Gets the retained next-page button for optional customization.</summary>
-    public Button NextButton => _next;
-
-    /// <summary>Gets the arranged page viewport in workspace logical coordinates.</summary>
-    public Bounds2 ViewportBounds => _viewport;
-
-    /// <summary>Gets whether an outgoing page is currently transitioning to the selected page.</summary>
-    public bool IsTransitioning => _outgoing is not null;
-
-    /// <summary>Gets normalized transition progress, or one when no transition is active.</summary>
-    public float TransitionProgress => _progress;
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "Carousel";
-
-    /// <summary>Gets whether pages and swipe distances use the horizontal axis.</summary>
-    private bool Horizontal => Orientation == Orientation.Horizontal;
-
-    /// <summary>Gets or sets the page and swipe axis. Defaults to Horizontal.</summary>
-    public Orientation Orientation
+    protected override void OnAttached()
     {
-        get => _styleOrientation.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value is not (Orientation.Horizontal or Orientation.Vertical))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleOrientation.SetLocal(value))
-                NotifyPropertyChanged(OrientationArgs);
-        }
+        base.OnAttached();
+        _dataItems?.Attach();
     }
 
-    /// <summary>Gets or sets the enabled navigation inputs. Defaults to All; flags can be combined.</summary>
-    public CarouselNavigationMode NavigationMode
+    /// <inheritdoc/>
+    protected override void OnDetached()
     {
-        get => _styleNavigationMode.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if ((value & ~CarouselNavigationMode.All) != 0)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleNavigationMode.SetLocal(value))
-                NotifyPropertyChanged(NavigationModeArgs);
-        }
+        _dataItems?.Detach();
+        base.OnDetached();
     }
 
-    /// <summary>Gets or sets whether clickable page indicators are shown. Defaults to true.</summary>
-    public bool ShowIndicators
+    /// <summary>Creates an item presentation for one source entry.</summary>
+    /// <param name="item">The source entry.</param>
+    /// <returns>The presentation added to the existing items collection.</returns>
+    private Control CreateDataItem(object? item)
     {
-        get => _styleShowIndicators.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleShowIndicators.SetLocal(value))
-                NotifyPropertyChanged(ShowIndicatorsArgs);
-        }
-    }
-
-    /// <summary>Gets or sets whether Next and Previous wrap at the collection boundaries. Defaults to false.</summary>
-    public bool IsLooping
-    {
-        get => _styleIsLooping.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleIsLooping.SetLocal(value))
-                NotifyPropertyChanged(IsLoopingArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the page transition effect. Defaults to Slide.</summary>
-    public CarouselTransition Transition
-    {
-        get => _styleTransition.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (value is < CarouselTransition.None or > CarouselTransition.Fade)
-                throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleTransition.SetLocal(value))
-                NotifyPropertyChanged(TransitionArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the finite transition duration in seconds. Zero switches immediately. Defaults to 0.25.</summary>
-    public float TransitionDuration
-    {
-        get => _styleTransitionDuration.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, false);
-            if (_styleTransitionDuration.SetLocal(value))
-                NotifyPropertyChanged(TransitionDurationArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the positive movement threshold in logical UI units before a swipe takes capture. Defaults to 24.</summary>
-    public float SwipeThreshold
-    {
-        get => _styleSwipeThreshold.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, true);
-            if (_styleSwipeThreshold.SetLocal(value))
-                NotifyPropertyChanged(SwipeThresholdArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the positive logical size of navigation buttons. Defaults to 36.</summary>
-    public float NavigationButtonSize
-    {
-        get => _styleNavigationButtonSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, true);
-            if (_styleNavigationButtonSize.SetLocal(value))
-                NotifyPropertyChanged(NavigationButtonSizeArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the positive logical size of each page indicator. Defaults to 16.</summary>
-    public float IndicatorSize
-    {
-        get => _styleIndicatorSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, true);
-            if (_styleIndicatorSize.SetLocal(value))
-                NotifyPropertyChanged(IndicatorSizeArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the nonnegative logical gap between page indicators. Defaults to 6.</summary>
-    public float IndicatorSpacing
-    {
-        get => _styleIndicatorSpacing.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, false);
-            if (_styleIndicatorSpacing.SetLocal(value))
-                NotifyPropertyChanged(IndicatorSpacingArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the nonnegative logical gap between the page and navigation controls. Defaults to 8.</summary>
-    public float Spacing
-    {
-        get => _styleSpacing.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, false);
-            if (_styleSpacing.SetLocal(value))
-                NotifyPropertyChanged(SpacingArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the finite automatic page interval in seconds. Zero disables automatic advancement. Defaults to zero.</summary>
-    public float AutoPlayInterval
-    {
-        get => _styleAutoPlayInterval.Value;
-        set
-        {
-            VerifyTreeMutation();
-            ValidateNumber(value, false);
-            if (_styleAutoPlayInterval.SetLocal(value))
-                NotifyPropertyChanged(AutoPlayIntervalArgs);
-        }
+        if (PageTemplate is null && item is Control existing)
+            return existing;
+        Control page = PageTemplate is null ? new ItemContainer(item) : PageTemplate.Create(item);
+        page.DataContext = item;
+        return page;
     }
 
     /// <summary>Selects the next page, optionally wrapping at the end.</summary>

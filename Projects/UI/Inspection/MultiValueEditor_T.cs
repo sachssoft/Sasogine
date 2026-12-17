@@ -6,14 +6,31 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// Edits a composite value as one horizontal row of equally sized, named numeric fields.
 /// </summary>
 /// <typeparam name = "T">The composite value type, such as a vector, size or point.</typeparam>
-public sealed class MultiValueEditor<T> : Grid where T : struct
+public sealed partial class MultiValueEditor<T> : Grid where T : struct
 {
-    private readonly ValueComponent<T>[] _components;
-    private readonly ValueTextBox[] _editors;
-    private readonly IReadOnlyList<ValueTextBox> _editorView;
+    /// <summary>Identifies changes to Value.</summary>
     private static readonly PropertyChangedEventArgs ValueArgs = new(nameof(Value));
+
+    /// <summary>Stores editor view.</summary>
+    private readonly IReadOnlyList<ValueTextBox> _editorView;
+
+    /// <summary>Stores components.</summary>
+    private readonly ValueComponent<T>[] _components;
+
+    /// <summary>Stores editors.</summary>
+    private readonly ValueTextBox[] _editors;
+
+    /// <summary>Stores value.</summary>
     private T _value;
+
+    /// <summary>Stores updating.</summary>
     private bool _updating;
+
+    /// <summary>
+    /// Occurs when the composite value changes.
+    /// </summary>
+    public event EventHandler? ValueChanged;
+
     /// <summary>
     /// Creates a row from a value and explicitly described components.
     /// </summary>
@@ -73,33 +90,6 @@ public sealed class MultiValueEditor<T> : Grid where T : struct
         _value = value;
         DisplayValue();
     }
-
-    /// <summary>
-    /// Gets the individual fields in component order.
-    /// </summary>
-    public IReadOnlyList<ValueTextBox> Editors => _editorView;
-
-    /// <summary>
-    /// Gets or sets the composite value without replacing existing component controls.
-    /// </summary>
-    public T Value
-    {
-        get => _value;
-        set
-        {
-            if (SetNotify(ref _value, value, ValueArgs))
-            {
-                DisplayValue();
-                ValueChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Occurs when the composite value changes.
-    /// </summary>
-    public event EventHandler? ValueChanged;
-    internal Func<T>? ReadCurrent { get; set; }
 
     private void DisplayValue()
     {

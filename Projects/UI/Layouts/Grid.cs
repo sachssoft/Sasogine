@@ -6,9 +6,38 @@ namespace Sachssoft.Engine.Controls.Layouts;
 /// <summary>
 /// Two-dimensional automatic, fixed and proportional layout with limits, margins and row/column spans.
 /// </summary>
-public class Grid : ContainerControl
+public partial class Grid : ContainerControl
 {
-    private readonly GridAxisLayout _rows = new(), _columns = new();
+    /// <summary>Identifies changes to Columns.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ColumnsChangedArgs = new(nameof(Columns));
+
+    /// <summary>Identifies changes to Rows.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs RowsChangedArgs = new(nameof(Rows));
+
+    /// <summary>Identifies changes to ShowGridLines.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowGridLinesChangedArgs = new(nameof(ShowGridLines));
+
+    /// <summary>Identifies changes to Spacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
+
+    /// <summary>Caches the row-axis layout.</summary>
+    private readonly GridAxisLayout _rows = new();
+
+    /// <summary>Caches the column-axis layout.</summary>
+    private readonly GridAxisLayout _columns = new();
+
+    /// <summary>Stores columns collection.</summary>
+    private ElementCollection<GridColumn>? _columnsCollection;
+
+    /// <summary>Stores rows collection.</summary>
+    private ElementCollection<GridRow>? _rowsCollection;
+
+    /// <summary>Stores style spacing.</summary>
+    private StyleProperty<float> _styleSpacing = new(0f);
+
+    /// <summary>Stores show grid lines.</summary>
+    private bool _showGridLines;
+
     /// <summary>
     /// Creates a grid.
     /// </summary>
@@ -16,38 +45,6 @@ public class Grid : ContainerControl
     {
         Cells = new CellCollection(this);
     }
-
-    /// <summary>
-    /// Gets the rows. An empty collection provides one proportional row.
-    /// </summary>
-    public IList<GridRow> Rows => _rowsCollection ??= new(this, RowsChangedArgs);
-    /// <summary>
-    /// Gets the columns. An empty collection provides one proportional column.
-    /// </summary>
-    public IList<GridColumn> Columns => _columnsCollection ??= new(this, ColumnsChangedArgs);
-    /// <summary>
-    /// Gets placement metadata, separate from child ownership.
-    /// </summary>
-    public CellCollection Cells { get; }
-
-    /// <summary>
-    /// Gets or sets the gap between adjacent rows and columns.
-    /// </summary>
-    public float Spacing
-    {
-        get => _styleSpacing.Value;
-        set
-        {
-            if (_styleSpacing.SetLocal(value))
-                NotifyPropertyChanged(SpacingChangedArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
 
     /// <inheritdoc/>
     public override void Remove(Control child)
@@ -67,10 +64,12 @@ public class Grid : ContainerControl
     /// Gets the last arranged row height.
     /// </summary>
     public float GetRowHeight(int row) => _rows.Sizes[row];
+
     /// <summary>
     /// Gets the last arranged column width.
     /// </summary>
     public float GetColumnWidth(int column) => _columns.Sizes[column];
+
     private GridCell GetCell(Control child)
     {
         GridCell cell = Cells.TryGetValue(child, out var placement) ? placement : new(0, 0, 1, 1);
@@ -133,23 +132,6 @@ public class Grid : ContainerControl
             context.FillRectangle(new Bounds2(Padding.Left + _columns.Offset(c, gap) - gap / 2, Padding.Top, 1, ContentBounds.Height), BorderColor);
     }
 
-    private StyleProperty<float> _styleSpacing = new(0f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
-    private ElementCollection<GridRow>? _rowsCollection;
-    private ElementCollection<GridColumn>? _columnsCollection;
-    private static readonly System.ComponentModel.PropertyChangedEventArgs RowsChangedArgs = new(nameof(Rows));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ColumnsChangedArgs = new(nameof(Columns));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ShowGridLinesChangedArgs = new(nameof(ShowGridLines));
-    private bool _showGridLines;
-    /// <summary>
-    /// Gets or sets whether row and column boundaries are drawn.
-    /// </summary>
-    public  bool ShowGridLines
-    {
-        get => _showGridLines;
-        set => SetNotify(ref _showGridLines, value, ShowGridLinesChangedArgs);
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -160,7 +142,7 @@ public class Grid : ContainerControl
         {
             switch (entry.Key)
             {
-                case "Spacing":
+                case nameof(Spacing):
                     if (_styleSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SpacingChangedArgs);
                     break;
@@ -188,11 +170,12 @@ public class Grid : ContainerControl
         Children.Add(control);
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "Spacing":
+            case nameof(Spacing):
                 return _styleSpacing.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -206,7 +189,7 @@ public class Grid : ContainerControl
     {
         switch (property)
         {
-            case "Spacing":
+            case nameof(Spacing):
                 if (_styleSpacing.ClearLocal())
                     NotifyPropertyChanged(SpacingChangedArgs);
                 return;

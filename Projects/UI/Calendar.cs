@@ -10,27 +10,102 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Six-week calendar with bounded date selection, culture, keyboard navigation and explicit today.
 /// </summary>
-public class Calendar : ContainerControl
+public partial class Calendar : ContainerControl
 {
+    /// <summary>Identifies changes to CultureName.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameChangedArgs = new(nameof(CultureName));
+
+    /// <summary>Identifies changes to DisplayMonth.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs DisplayMonthChangedArgs = new(nameof(DisplayMonth));
+
+    /// <summary>Identifies changes to FirstDayOfWeek.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs FirstDayOfWeekChangedArgs = new(nameof(FirstDayOfWeek));
+
+    /// <summary>Identifies changes to MaximumDate.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumDateChangedArgs = new(nameof(MaximumDate));
+
+    /// <summary>Identifies changes to MinimumDate.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumDateChangedArgs = new(nameof(MinimumDate));
+
+    /// <summary>Identifies changes to SelectedDate.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedDateChangedArgs = new(nameof(SelectedDate));
+
+    /// <summary>Identifies changes to Today.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TodayChangedArgs = new(nameof(Today));
+
+    /// <summary>Stores day view.</summary>
+    private readonly ReadOnlyCollection<Button> _dayView;
+
+    /// <summary>Stores date view.</summary>
+    private readonly ReadOnlyCollection<DateOnly?> _dateView;
+
+    /// <summary>Stores the previous.</summary>
     private readonly RepeatButton _previous = new()
     {
         Padding = Insets2.Zero
-    }, _next = new()
+    };
+
+    /// <summary>Stores the next.</summary>
+    private readonly RepeatButton _next = new()
     {
         Padding = Insets2.Zero
     };
+
+    /// <summary>Stores caption.</summary>
     private readonly Label _caption = new()
     {
         TextHorizontalAlignment = LayoutAlignment.Center
     };
+
+    /// <summary>Stores weekdays.</summary>
     private readonly Label[] _weekdays = new Label[7];
+
+    /// <summary>Stores days.</summary>
     private readonly Button[] _days = new Button[42];
+
+    /// <summary>Stores day captions.</summary>
     private readonly TextBlock[] _dayCaptions = new TextBlock[42];
+
+    /// <summary>Stores dates.</summary>
     private readonly DateOnly? [] _dates = new DateOnly? [42];
-    private readonly ReadOnlyCollection<DateOnly?> _dateView;
-    private readonly ReadOnlyCollection<Button> _dayView;
-    private ChangeTracker<DateOnly?> _selected;
+
+    /// <summary>Stores month.</summary>
     private ChangeTracker<DateOnly> _month;
+
+    /// <summary>Stores selected.</summary>
+    private ChangeTracker<DateOnly?> _selected;
+
+    /// <summary>Stores style display month.</summary>
+    private StyleProperty<DateOnly> _styleDisplayMonth = new(new DateOnly(2000, 1, 1));
+
+    /// <summary>Stores style maximum date.</summary>
+    private StyleProperty<DateOnly> _styleMaximumDate = new(DateOnly.MaxValue);
+
+    /// <summary>Stores style minimum date.</summary>
+    private StyleProperty<DateOnly> _styleMinimumDate = new(DateOnly.MinValue);
+
+    /// <summary>Stores style selected date.</summary>
+    private StyleProperty<DateOnly?> _styleSelectedDate = new(null);
+
+    /// <summary>Stores style today.</summary>
+    private StyleProperty<DateOnly?> _styleToday = new(null);
+
+    /// <summary>Stores style first day of week.</summary>
+    private StyleProperty<DayOfWeek> _styleFirstDayOfWeek = new(DayOfWeek.Monday);
+
+    /// <summary>Stores style culture name.</summary>
+    private StyleProperty<string> _styleCultureName = new(string.Empty);
+
+    /// <summary>
+    /// Occurs after date selection changes.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Occurs after month navigation.
+    /// </summary>
+    public event EventHandler? DisplayMonthChanged;
+
     /// <summary>
     /// Creates a calendar. Defaults are fixed; the host supplies Today when desired.
     /// </summary>
@@ -75,52 +150,6 @@ public class Calendar : ContainerControl
         }
     }
 
-    /// <summary>
-    /// Gets or sets the selected date within configured bounds.
-    /// </summary>
-    public DateOnly? SelectedDate
-    {
-        get => ConfigSelectedDate;
-        set
-        {
-            if (value is DateOnly d && (d < ConfigMinimumDate || d > ConfigMaximumDate))
-                throw new ArgumentOutOfRangeException(nameof(value));
-            ConfigSelectedDate = value;
-            if (value is DateOnly date)
-                DisplayMonth = date;
-            Notify();
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the month to display.
-    /// </summary>
-    public  DateOnly DisplayMonth
-    {
-        get => ConfigDisplayMonth;
-        set => ConfigDisplayMonth = new DateOnly(value.Year, value.Month, 1);
-    }
-    /// <summary>
-    /// Gets dates in the visible six-week grid; null represents a date outside DateOnly limits.
-    /// </summary>
-    public IReadOnlyList<DateOnly?> VisibleDates => _dateView;
-    /// <summary>
-    /// Gets the day buttons.
-    /// </summary>
-    public IReadOnlyList<Button> DayButtons => _dayView;
-
-    /// <summary>
-    /// Occurs after date selection changes.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
-    /// <summary>
-    /// Occurs after month navigation.
-    /// </summary>
-    public event EventHandler? DisplayMonthChanged;
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Calendar";
-    private CultureInfo Culture => ConfigCultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(ConfigCultureName);
-
     private void Notify()
     {
         bool ready = _selected.WasEnsured;
@@ -151,6 +180,8 @@ public class Calendar : ContainerControl
     }
 
     private bool MonthAllowed(DateOnly first) => first <= ConfigMaximumDate && new DateOnly(first.Year, first.Month, DateTime.DaysInMonth(first.Year, first.Month)) >= ConfigMinimumDate;
+
+    /// <inheritdoc/>
     internal override void Prepare()
     {
         base.Prepare();
@@ -248,115 +279,6 @@ public class Calendar : ContainerControl
         }
     }
 
-    private StyleProperty<string> _styleCultureName = new(string.Empty);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameChangedArgs = new(nameof(CultureName));
-    internal string ConfigCultureName
-    {
-        get => _styleCultureName.Value;
-        set
-        {
-            if (_styleCultureName.SetLocal(value))
-                NotifyPropertyChanged(CultureNameChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets CultureName; a local assignment overrides the style.
-    /// </summary>
-    public string CultureName { get => ConfigCultureName; set => ConfigCultureName = value; }
-
-    private StyleProperty<DateOnly?> _styleSelectedDate = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SelectedDateChangedArgs = new(nameof(SelectedDate));
-    internal DateOnly? ConfigSelectedDate
-    {
-        get => _styleSelectedDate.Value;
-        set
-        {
-            if (_styleSelectedDate.SetLocal(value))
-                NotifyPropertyChanged(SelectedDateChangedArgs);
-        }
-    }
-
-    private StyleProperty<DateOnly> _styleDisplayMonth = new(new DateOnly(2000, 1, 1));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs DisplayMonthChangedArgs = new(nameof(DisplayMonth));
-    internal DateOnly ConfigDisplayMonth
-    {
-        get => _styleDisplayMonth.Value;
-        set
-        {
-            if (_styleDisplayMonth.SetLocal(value))
-                NotifyPropertyChanged(DisplayMonthChangedArgs);
-        }
-    }
-
-    private StyleProperty<DateOnly> _styleMinimumDate = new(DateOnly.MinValue);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumDateChangedArgs = new(nameof(MinimumDate));
-    internal DateOnly ConfigMinimumDate
-    {
-        get => _styleMinimumDate.Value;
-        set
-        {
-            if (_styleMinimumDate.SetLocal(value))
-                NotifyPropertyChanged(MinimumDateChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets MinimumDate; a local assignment overrides the style.
-    /// </summary>
-    public DateOnly MinimumDate { get => ConfigMinimumDate; set => ConfigMinimumDate = value; }
-
-    private StyleProperty<DateOnly> _styleMaximumDate = new(DateOnly.MaxValue);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumDateChangedArgs = new(nameof(MaximumDate));
-    internal DateOnly ConfigMaximumDate
-    {
-        get => _styleMaximumDate.Value;
-        set
-        {
-            if (_styleMaximumDate.SetLocal(value))
-                NotifyPropertyChanged(MaximumDateChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets MaximumDate; a local assignment overrides the style.
-    /// </summary>
-    public DateOnly MaximumDate { get => ConfigMaximumDate; set => ConfigMaximumDate = value; }
-
-    private StyleProperty<DateOnly?> _styleToday = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TodayChangedArgs = new(nameof(Today));
-    internal DateOnly? ConfigToday
-    {
-        get => _styleToday.Value;
-        set
-        {
-            if (_styleToday.SetLocal(value))
-                NotifyPropertyChanged(TodayChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets Today; a local assignment overrides the style.
-    /// </summary>
-    public DateOnly? Today { get => ConfigToday; set => ConfigToday = value; }
-
-    private StyleProperty<DayOfWeek> _styleFirstDayOfWeek = new(DayOfWeek.Monday);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs FirstDayOfWeekChangedArgs = new(nameof(FirstDayOfWeek));
-    internal DayOfWeek ConfigFirstDayOfWeek
-    {
-        get => _styleFirstDayOfWeek.Value;
-        set
-        {
-            if (_styleFirstDayOfWeek.SetLocal(value))
-                NotifyPropertyChanged(FirstDayOfWeekChangedArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets FirstDayOfWeek; a local assignment overrides the style.
-    /// </summary>
-    public DayOfWeek FirstDayOfWeek { get => ConfigFirstDayOfWeek; set => ConfigFirstDayOfWeek = value; }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -367,31 +289,31 @@ public class Calendar : ContainerControl
         {
             switch (entry.Key)
             {
-                case "CultureName":
+                case nameof(CultureName):
                     if (_styleCultureName.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(CultureNameChangedArgs);
                     break;
-                case "SelectedDate":
+                case nameof(SelectedDate):
                     if (_styleSelectedDate.Apply(Converters.Convert<DateOnly?>("NullableDate", entry.Value)))
                         NotifyPropertyChanged(SelectedDateChangedArgs);
                     break;
-                case "DisplayMonth":
+                case nameof(DisplayMonth):
                     if (_styleDisplayMonth.Apply(Converters.Convert<DateOnly>("Date", entry.Value)))
                         NotifyPropertyChanged(DisplayMonthChangedArgs);
                     break;
-                case "MinimumDate":
+                case nameof(MinimumDate):
                     if (_styleMinimumDate.Apply(Converters.Convert<DateOnly>("Date", entry.Value)))
                         NotifyPropertyChanged(MinimumDateChangedArgs);
                     break;
-                case "MaximumDate":
+                case nameof(MaximumDate):
                     if (_styleMaximumDate.Apply(Converters.Convert<DateOnly>("Date", entry.Value)))
                         NotifyPropertyChanged(MaximumDateChangedArgs);
                     break;
-                case "Today":
+                case nameof(Today):
                     if (_styleToday.Apply(Converters.Convert<DateOnly?>("NullableDate", entry.Value)))
                         NotifyPropertyChanged(TodayChangedArgs);
                     break;
-                case "FirstDayOfWeek":
+                case nameof(FirstDayOfWeek):
                     if (_styleFirstDayOfWeek.Apply(Converters.Convert<DayOfWeek>("DayOfWeek", entry.Value)))
                         NotifyPropertyChanged(FirstDayOfWeekChangedArgs);
                     break;
@@ -399,23 +321,24 @@ public class Calendar : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "CultureName":
+            case nameof(CultureName):
                 return _styleCultureName.HasLocalValue;
-            case "SelectedDate":
+            case nameof(SelectedDate):
                 return _styleSelectedDate.HasLocalValue;
-            case "DisplayMonth":
+            case nameof(DisplayMonth):
                 return _styleDisplayMonth.HasLocalValue;
-            case "MinimumDate":
+            case nameof(MinimumDate):
                 return _styleMinimumDate.HasLocalValue;
-            case "MaximumDate":
+            case nameof(MaximumDate):
                 return _styleMaximumDate.HasLocalValue;
-            case "Today":
+            case nameof(Today):
                 return _styleToday.HasLocalValue;
-            case "FirstDayOfWeek":
+            case nameof(FirstDayOfWeek):
                 return _styleFirstDayOfWeek.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -429,31 +352,31 @@ public class Calendar : ContainerControl
     {
         switch (property)
         {
-            case "CultureName":
+            case nameof(CultureName):
                 if (_styleCultureName.ClearLocal())
                     NotifyPropertyChanged(CultureNameChangedArgs);
                 return;
-            case "SelectedDate":
+            case nameof(SelectedDate):
                 if (_styleSelectedDate.ClearLocal())
                     NotifyPropertyChanged(SelectedDateChangedArgs);
                 return;
-            case "DisplayMonth":
+            case nameof(DisplayMonth):
                 if (_styleDisplayMonth.ClearLocal())
                     NotifyPropertyChanged(DisplayMonthChangedArgs);
                 return;
-            case "MinimumDate":
+            case nameof(MinimumDate):
                 if (_styleMinimumDate.ClearLocal())
                     NotifyPropertyChanged(MinimumDateChangedArgs);
                 return;
-            case "MaximumDate":
+            case nameof(MaximumDate):
                 if (_styleMaximumDate.ClearLocal())
                     NotifyPropertyChanged(MaximumDateChangedArgs);
                 return;
-            case "Today":
+            case nameof(Today):
                 if (_styleToday.ClearLocal())
                     NotifyPropertyChanged(TodayChangedArgs);
                 return;
-            case "FirstDayOfWeek":
+            case nameof(FirstDayOfWeek):
                 if (_styleFirstDayOfWeek.ClearLocal())
                     NotifyPropertyChanged(FirstDayOfWeekChangedArgs);
                 return;

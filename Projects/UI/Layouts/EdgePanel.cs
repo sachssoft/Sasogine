@@ -4,16 +4,15 @@ namespace Sachssoft.Engine.Controls.Layouts;
 /// <remarks>Horizontal orientation uses left/right edges; vertical orientation uses top/bottom edges.
 /// Children added without Put belong to Start. End children retain their insertion order.
 /// Under constrained space, the Start group has priority and remaining slots are clipped without overlap.</remarks>
-public class EdgePanel : StackPanel
+public partial class EdgePanel : StackPanel
 {
+    /// <summary>Stores edges.</summary>
     private readonly Dictionary<Control, PanelEdge> _edges = new(ReferenceEqualityComparer.Instance);
+
     /// <summary>Creates a horizontal panel with zero spacing.</summary>
     public EdgePanel() : base(Orientation.Horizontal)
     {
     }
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
 
     /// <summary>Adds an unowned control or moves an existing child to an edge group without duplicating it.</summary>
     /// <param name = "control">The control to place. Existing ownership by this panel is retained.</param>

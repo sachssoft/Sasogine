@@ -3,11 +3,8 @@ using Sachssoft.Engine;
 namespace Sachssoft.Engine.Controls.Layouts;
 
 /// <summary>Virtualizes uniform tiles and adapts their column count and size to the viewport.</summary>
-public sealed class VirtualAdaptiveTilePanel : VirtualizingPanel
+public sealed partial class VirtualAdaptiveTilePanel : VirtualizingPanel
 {
-    /// <summary>Gets the preferred tile size used to determine columns and aspect ratio.</summary>
-    public Size2 PreferredTileSize { get; init; } = new(128);
-
     /// <inheritdoc/>
     protected override Size2 GetSlot(float width, out int columns)
     {

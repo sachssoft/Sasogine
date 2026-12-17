@@ -21,6 +21,9 @@ All notable changes to this project will be documented in this file.
 
 
 ## [0.16.x-alpha] - (Planned)
+* [Improve] **Controls**: Completed the property-file organization and annotated all directly supported native control style keys.
+* [Improve] **Controls**: Extended compile-time metadata discovery to direct style lookups and computed getters with uniquely linked setters.
+* [Feature] **Controls**: Exposed the configured DataTable.HeaderHeight independently of the visible header layout.
 * [Change] **Controls**: Window.CanClose now disables the visible close button independently of ShowCloseButton; removed the redundant IsCloseButtonEnabled property and style key.
 * [Bug] **Controls**: MessageBox draws a semantic fallback icon when its skin part and named texture region are unavailable.
 * [Improve] **Controls**: Separated all window and dialog properties into nested project files and completed window and color-picker style metadata.

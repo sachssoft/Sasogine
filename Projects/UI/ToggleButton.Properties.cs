@@ -8,6 +8,7 @@ public partial class ToggleButton
     /// <summary>
     /// Gets or sets whether activation cycles through checked, mixed and unchecked states.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public bool IsThreeState
     {
         get => ConfigIsThreeState;

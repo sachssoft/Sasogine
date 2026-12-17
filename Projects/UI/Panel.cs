@@ -4,7 +4,7 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Overlays children within one content area.
 /// </summary>
-public class Panel : ContainerControl
+public partial class Panel : ContainerControl
 {
     /// <summary>
     /// Initializes an overlay panel.
@@ -12,12 +12,6 @@ public class Panel : ContainerControl
     public Panel() : base()
     {
     }
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
@@ -40,6 +34,7 @@ public class Panel : ContainerControl
             child.Arrange(contentBounds);
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)

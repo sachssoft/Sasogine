@@ -4,18 +4,12 @@ using System;
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>Arranges status strips using automatic, fixed or proportional lengths along its orientation.</summary>
-public class StatusBar : StackPanel
+public partial class StatusBar : StackPanel
 {
     /// <summary>Creates a horizontal status bar without a local orientation override.</summary>
     public StatusBar() : base(Orientation.Horizontal)
     {
     }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(StatusBar);
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => true;
 
     /// <summary>Adds a status strip, reserving its ownership immediately.</summary>
     /// <param name="child">The status strip to add.</param>

@@ -7,17 +7,115 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// Deterministic analog joystick with independent mouse/touch capture and constrained axes.
 /// </summary>
-public class VirtualJoystick : Control
+public partial class VirtualJoystick : Control
 {
+    /// <summary>Identifies changes to CustomAxis.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CustomAxisChangedArgs = new(nameof(CustomAxis));
+
+    /// <summary>Identifies changes to DeadZone.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs DeadZoneChangedArgs = new(nameof(DeadZone));
+
+    /// <summary>Identifies changes to InvertX.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs InvertXChangedArgs = new(nameof(InvertX));
+
+    /// <summary>Identifies changes to InvertY.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs InvertYChangedArgs = new(nameof(InvertY));
+
+    /// <summary>Identifies changes to MovementMode.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MovementModeChangedArgs = new(nameof(MovementMode));
+
+    /// <summary>Identifies changes to PlacementMode.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs PlacementModeChangedArgs = new(nameof(PlacementMode));
+
+    /// <summary>Identifies changes to Radius.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs RadiusChangedArgs = new(nameof(Radius));
+
+    /// <summary>Identifies changes to ResponseCurve.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ResponseCurveChangedArgs = new(nameof(ResponseCurve));
+
+    /// <summary>Identifies changes to ReturnToCenter.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ReturnToCenterChangedArgs = new(nameof(ReturnToCenter));
+
+    /// <summary>Identifies changes to ThumbSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeChangedArgs = new(nameof(ThumbSize));
+
+    /// <summary>Stores settings.</summary>
     private ChangeTracker<VirtualJoystickSettings> _settings;
-    private Vector2 _center;
-    private Vector2 _position;
-    private Vector2 _raw;
-    private Vector2 _value;
+
+    /// <summary>Stores pointer.</summary>
     private ControlPointer? _pointer;
-    private float _radius;
-    private float _thumb;
+
+    /// <summary>Stores style movement mode.</summary>
+    private StyleProperty<JoystickMovementMode> _styleMovementMode = new(JoystickMovementMode.Free);
+
+    /// <summary>Stores style placement mode.</summary>
+    private StyleProperty<JoystickPlacementMode> _stylePlacementMode = new(JoystickPlacementMode.Fixed);
+
+    /// <summary>Stores style response curve.</summary>
+    private StyleProperty<Sachssoft.Engine.Gameplay.Curves.CurveBase?> _styleResponseCurve = new(null);
+
+    /// <summary>Stores style thumb size.</summary>
+    private StyleProperty<Size2> _styleThumbSize = new(new Size2(24));
+
+    /// <summary>Stores style custom axis.</summary>
+    private StyleProperty<Vector2> _styleCustomAxis = new(Vector2.UnitY);
+
+    /// <summary>Stores style invert x.</summary>
+    private StyleProperty<bool> _styleInvertX = new(false);
+
+    /// <summary>Stores style invert y.</summary>
+    private StyleProperty<bool> _styleInvertY = new(false);
+
+    /// <summary>Stores style return to center.</summary>
+    private StyleProperty<bool> _styleReturnToCenter = new(true);
+
+    /// <summary>Stores style dead zone.</summary>
+    private StyleProperty<float> _styleDeadZone = new(0.12f);
+
+    /// <summary>Stores style radius.</summary>
+    private StyleProperty<float> _styleRadius = new(64f);
+
+    /// <summary>Stores center.</summary>
+    private Vector2 _center;
+
+    /// <summary>Stores position.</summary>
+    private Vector2 _position;
+
+    /// <summary>Stores raw.</summary>
+    private Vector2 _raw;
+
+    /// <summary>Stores value.</summary>
+    private Vector2 _value;
+
+    /// <summary>Stores center ready.</summary>
     private bool _centerReady;
+
+    /// <summary>Stores radius.</summary>
+    private float _radius;
+
+    /// <summary>Stores thumb.</summary>
+    private float _thumb;
+
+    /// <summary>
+    /// Occurs before output changes for a newly captured pointer.
+    /// </summary>
+    public event EventHandler? Started;
+
+    /// <summary>
+    /// Occurs only when normalized output changes.
+    /// </summary>
+    public event EventHandler? ValueChanged;
+
+    /// <summary>
+    /// Occurs after release, with capture already released.
+    /// </summary>
+    public event EventHandler? Completed;
+
+    /// <summary>
+    /// Occurs after cancellation; output is always zero.
+    /// </summary>
+    public event EventHandler? Cancelled;
+
     /// <summary>
     /// Creates a joystick with a typed properties.
     /// </summary>
@@ -25,180 +123,7 @@ public class VirtualJoystick : Control
     {
     }
 
-    /// <summary>
-    /// Gets normalized output. Positive Y points down unless InvertY is enabled.
-    /// </summary>
-    public Vector2 Value => _value;
-    /// <summary>
-    /// Gets the physical normalized knob displacement before dead zone, curve or inversion.
-    /// </summary>
-    public Vector2 RawValue => _raw;
-    /// <summary>
-    /// Gets whether one pointer is currently held.
-    /// </summary>
-    public bool IsActive => _pointer.HasValue;
-    /// <summary>
-    /// Gets the held pointer identity.
-    /// </summary>
-    public ControlPointer? ActivePointer => _pointer;
-    /// <summary>
-    /// Gets the current center in root coordinates.
-    /// </summary>
-    public Vector2 Center => _center;
-    /// <summary>
-    /// Gets the actual travel radius after available layout space is considered.
-    /// </summary>
-    public float EffectiveRadius => _radius;
-
-    /// <summary>
-    /// Occurs before output changes for a newly captured pointer.
-    /// </summary>
-    public event EventHandler? Started;
-    /// <summary>
-    /// Occurs only when normalized output changes.
-    /// </summary>
-    public event EventHandler? ValueChanged;
-    /// <summary>
-    /// Occurs after release, with capture already released.
-    /// </summary>
-    public event EventHandler? Completed;
-    /// <summary>
-    /// Occurs after cancellation; output is always zero.
-    /// </summary>
-    public event EventHandler? Cancelled;
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "VirtualJoystick";
-
-    /// <summary>
-    /// Gets or sets joystick MovementMode.
-    /// </summary>
-    public JoystickMovementMode MovementMode
-    {
-        get
-        {
-            return ConfigMovementMode;
-        }
-
-        set => ConfigMovementMode = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick PlacementMode.
-    /// </summary>
-    public JoystickPlacementMode PlacementMode
-    {
-        get
-        {
-            return ConfigPlacementMode;
-        }
-
-        set => ConfigPlacementMode = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick CustomAxis.
-    /// </summary>
-    public Vector2 CustomAxis
-    {
-        get
-        {
-            return ConfigCustomAxis;
-        }
-
-        set => ConfigCustomAxis = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick Radius.
-    /// </summary>
-    public float Radius
-    {
-        get
-        {
-            return ConfigRadius;
-        }
-
-        set => ConfigRadius = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick ThumbSize.
-    /// </summary>
-    public Size2 ThumbSize
-    {
-        get
-        {
-            return ConfigThumbSize;
-        }
-
-        set => ConfigThumbSize = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick DeadZone.
-    /// </summary>
-    public float DeadZone
-    {
-        get
-        {
-            return ConfigDeadZone;
-        }
-
-        set => ConfigDeadZone = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick ReturnToCenter.
-    /// </summary>
-    public bool ReturnToCenter
-    {
-        get
-        {
-            return ConfigReturnToCenter;
-        }
-
-        set => ConfigReturnToCenter = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick InvertX.
-    /// </summary>
-    public bool InvertX
-    {
-        get
-        {
-            return ConfigInvertX;
-        }
-
-        set => ConfigInvertX = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick InvertY.
-    /// </summary>
-    public bool InvertY
-    {
-        get
-        {
-            return ConfigInvertY;
-        }
-
-        set => ConfigInvertY = value;
-    }
-
-    /// <summary>
-    /// Gets or sets joystick ResponseCurve.
-    /// </summary>
-    public Sachssoft.Engine.Gameplay.Curves.CurveBase? ResponseCurve
-    {
-        get
-        {
-            return ConfigResponseCurve;
-        }
-
-        set => ConfigResponseCurve = value;
-    }
-
     internal override void Prepare()
     {
         base.Prepare();
@@ -216,15 +141,6 @@ public class VirtualJoystick : Control
         if (!IsAvailable())
             Reset();
     }
-
-    private float ThumbDiameter => MathF.Min(ConfigThumbSize.Width, ConfigThumbSize.Height);
-    private Vector2 Axis => ConfigMovementMode switch
-    {
-        JoystickMovementMode.Horizontal => Vector2.UnitX,
-        JoystickMovementMode.Vertical => Vector2.UnitY,
-        JoystickMovementMode.CustomAxis => Normalize(ConfigCustomAxis),
-        _ => Vector2.Zero
-    };
 
     private static Vector2 Normalize(Vector2 v)
     {
@@ -404,6 +320,7 @@ public class VirtualJoystick : Control
 
     /// <inheritdoc/>
     protected override void OnInteractionCancelled() => Reset();
+
     /// <inheritdoc/>
     protected override void OnPointerCaptureLost(ControlPointer pointer)
     {
@@ -474,126 +391,6 @@ public class VirtualJoystick : Control
         }
     }
 
-    private StyleProperty<Size2> _styleThumbSize = new(new Size2(24));
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeChangedArgs = new(nameof(ThumbSize));
-    internal Size2 ConfigThumbSize
-    {
-        get => _styleThumbSize.Value;
-        set
-        {
-            if (_styleThumbSize.SetLocal(value))
-                NotifyPropertyChanged(ThumbSizeChangedArgs);
-        }
-    }
-
-    private StyleProperty<JoystickMovementMode> _styleMovementMode = new(JoystickMovementMode.Free);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MovementModeChangedArgs = new(nameof(MovementMode));
-    internal JoystickMovementMode ConfigMovementMode
-    {
-        get => _styleMovementMode.Value;
-        set
-        {
-            if (_styleMovementMode.SetLocal(value))
-                NotifyPropertyChanged(MovementModeChangedArgs);
-        }
-    }
-
-    private StyleProperty<JoystickPlacementMode> _stylePlacementMode = new(JoystickPlacementMode.Fixed);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs PlacementModeChangedArgs = new(nameof(PlacementMode));
-    internal JoystickPlacementMode ConfigPlacementMode
-    {
-        get => _stylePlacementMode.Value;
-        set
-        {
-            if (_stylePlacementMode.SetLocal(value))
-                NotifyPropertyChanged(PlacementModeChangedArgs);
-        }
-    }
-
-    private StyleProperty<Vector2> _styleCustomAxis = new(Vector2.UnitY);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CustomAxisChangedArgs = new(nameof(CustomAxis));
-    internal Vector2 ConfigCustomAxis
-    {
-        get => _styleCustomAxis.Value;
-        set
-        {
-            if (_styleCustomAxis.SetLocal(value))
-                NotifyPropertyChanged(CustomAxisChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleRadius = new(64f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs RadiusChangedArgs = new(nameof(Radius));
-    internal float ConfigRadius
-    {
-        get => _styleRadius.Value;
-        set
-        {
-            if (_styleRadius.SetLocal(value))
-                NotifyPropertyChanged(RadiusChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleDeadZone = new(0.12f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs DeadZoneChangedArgs = new(nameof(DeadZone));
-    internal float ConfigDeadZone
-    {
-        get => _styleDeadZone.Value;
-        set
-        {
-            if (_styleDeadZone.SetLocal(value))
-                NotifyPropertyChanged(DeadZoneChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleReturnToCenter = new(true);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ReturnToCenterChangedArgs = new(nameof(ReturnToCenter));
-    internal bool ConfigReturnToCenter
-    {
-        get => _styleReturnToCenter.Value;
-        set
-        {
-            if (_styleReturnToCenter.SetLocal(value))
-                NotifyPropertyChanged(ReturnToCenterChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleInvertX = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs InvertXChangedArgs = new(nameof(InvertX));
-    internal bool ConfigInvertX
-    {
-        get => _styleInvertX.Value;
-        set
-        {
-            if (_styleInvertX.SetLocal(value))
-                NotifyPropertyChanged(InvertXChangedArgs);
-        }
-    }
-
-    private StyleProperty<bool> _styleInvertY = new(false);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs InvertYChangedArgs = new(nameof(InvertY));
-    internal bool ConfigInvertY
-    {
-        get => _styleInvertY.Value;
-        set
-        {
-            if (_styleInvertY.SetLocal(value))
-                NotifyPropertyChanged(InvertYChangedArgs);
-        }
-    }
-
-    private StyleProperty<Sachssoft.Engine.Gameplay.Curves.CurveBase?> _styleResponseCurve = new(null);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ResponseCurveChangedArgs = new(nameof(ResponseCurve));
-    internal Sachssoft.Engine.Gameplay.Curves.CurveBase? ConfigResponseCurve
-    {
-        get => _styleResponseCurve.Value;
-        set
-        {
-            if (_styleResponseCurve.SetLocal(value))
-                NotifyPropertyChanged(ResponseCurveChangedArgs);
-        }
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -604,43 +401,43 @@ public class VirtualJoystick : Control
         {
             switch (entry.Key)
             {
-                case "ThumbSize":
+                case nameof(ThumbSize):
                     if (_styleThumbSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
                         NotifyPropertyChanged(ThumbSizeChangedArgs);
                     break;
-                case "MovementMode":
+                case nameof(MovementMode):
                     if (_styleMovementMode.Apply(Converters.Convert<JoystickMovementMode>("JoystickMovementMode", entry.Value)))
                         NotifyPropertyChanged(MovementModeChangedArgs);
                     break;
-                case "PlacementMode":
+                case nameof(PlacementMode):
                     if (_stylePlacementMode.Apply(Converters.Convert<JoystickPlacementMode>("JoystickPlacementMode", entry.Value)))
                         NotifyPropertyChanged(PlacementModeChangedArgs);
                     break;
-                case "CustomAxis":
+                case nameof(CustomAxis):
                     if (_styleCustomAxis.Apply(Converters.Convert<Vector2>("Vector2", entry.Value)))
                         NotifyPropertyChanged(CustomAxisChangedArgs);
                     break;
-                case "Radius":
+                case nameof(Radius):
                     if (_styleRadius.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(RadiusChangedArgs);
                     break;
-                case "DeadZone":
+                case nameof(DeadZone):
                     if (_styleDeadZone.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(DeadZoneChangedArgs);
                     break;
-                case "ReturnToCenter":
+                case nameof(ReturnToCenter):
                     if (_styleReturnToCenter.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(ReturnToCenterChangedArgs);
                     break;
-                case "InvertX":
+                case nameof(InvertX):
                     if (_styleInvertX.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(InvertXChangedArgs);
                     break;
-                case "InvertY":
+                case nameof(InvertY):
                     if (_styleInvertY.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(InvertYChangedArgs);
                     break;
-                case "ResponseCurve":
+                case nameof(ResponseCurve):
                     if (_styleResponseCurve.Apply(Converters.Convert<Sachssoft.Engine.Gameplay.Curves.CurveBase?>("Curve", entry.Value)))
                         NotifyPropertyChanged(ResponseCurveChangedArgs);
                     break;
@@ -648,29 +445,30 @@ public class VirtualJoystick : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "ThumbSize":
+            case nameof(ThumbSize):
                 return _styleThumbSize.HasLocalValue;
-            case "MovementMode":
+            case nameof(MovementMode):
                 return _styleMovementMode.HasLocalValue;
-            case "PlacementMode":
+            case nameof(PlacementMode):
                 return _stylePlacementMode.HasLocalValue;
-            case "CustomAxis":
+            case nameof(CustomAxis):
                 return _styleCustomAxis.HasLocalValue;
-            case "Radius":
+            case nameof(Radius):
                 return _styleRadius.HasLocalValue;
-            case "DeadZone":
+            case nameof(DeadZone):
                 return _styleDeadZone.HasLocalValue;
-            case "ReturnToCenter":
+            case nameof(ReturnToCenter):
                 return _styleReturnToCenter.HasLocalValue;
-            case "InvertX":
+            case nameof(InvertX):
                 return _styleInvertX.HasLocalValue;
-            case "InvertY":
+            case nameof(InvertY):
                 return _styleInvertY.HasLocalValue;
-            case "ResponseCurve":
+            case nameof(ResponseCurve):
                 return _styleResponseCurve.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -684,43 +482,43 @@ public class VirtualJoystick : Control
     {
         switch (property)
         {
-            case "ThumbSize":
+            case nameof(ThumbSize):
                 if (_styleThumbSize.ClearLocal())
                     NotifyPropertyChanged(ThumbSizeChangedArgs);
                 return;
-            case "MovementMode":
+            case nameof(MovementMode):
                 if (_styleMovementMode.ClearLocal())
                     NotifyPropertyChanged(MovementModeChangedArgs);
                 return;
-            case "PlacementMode":
+            case nameof(PlacementMode):
                 if (_stylePlacementMode.ClearLocal())
                     NotifyPropertyChanged(PlacementModeChangedArgs);
                 return;
-            case "CustomAxis":
+            case nameof(CustomAxis):
                 if (_styleCustomAxis.ClearLocal())
                     NotifyPropertyChanged(CustomAxisChangedArgs);
                 return;
-            case "Radius":
+            case nameof(Radius):
                 if (_styleRadius.ClearLocal())
                     NotifyPropertyChanged(RadiusChangedArgs);
                 return;
-            case "DeadZone":
+            case nameof(DeadZone):
                 if (_styleDeadZone.ClearLocal())
                     NotifyPropertyChanged(DeadZoneChangedArgs);
                 return;
-            case "ReturnToCenter":
+            case nameof(ReturnToCenter):
                 if (_styleReturnToCenter.ClearLocal())
                     NotifyPropertyChanged(ReturnToCenterChangedArgs);
                 return;
-            case "InvertX":
+            case nameof(InvertX):
                 if (_styleInvertX.ClearLocal())
                     NotifyPropertyChanged(InvertXChangedArgs);
                 return;
-            case "InvertY":
+            case nameof(InvertY):
                 if (_styleInvertY.ClearLocal())
                     NotifyPropertyChanged(InvertYChangedArgs);
                 return;
-            case "ResponseCurve":
+            case nameof(ResponseCurve):
                 if (_styleResponseCurve.ClearLocal())
                     NotifyPropertyChanged(ResponseCurveChangedArgs);
                 return;

@@ -10,6 +10,7 @@ public abstract partial class ToggleButtonBase
     /// <see cref="CheckedChanged"/> when the state changes.
     /// A null value represents an indeterminate state.
     /// </remarks>
+    [StyleProperty(Category = "Interaction")]
     public bool? IsChecked
     {
         get => ConfigIsChecked;

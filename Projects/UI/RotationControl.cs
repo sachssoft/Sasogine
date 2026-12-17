@@ -12,72 +12,115 @@ namespace Sachssoft.Engine.Controls;
 /// Provides an interactive clockwise angle dial with keyboard, pointer, and mouse-wheel input.
 /// </summary>
 /// <remarks>Zero degrees points right, 90 degrees points down, and all values are normalized to [0, 360). Editing supports optional snapping and command execution after completion.</remarks>
-public sealed class RotationControl : Control
+public sealed partial class RotationControl : Control
 {
-    /// <summary>Identifies changes to <see cref="NumberFormat"/>.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberFormatArgs = new(nameof(NumberFormat));
+    /// <summary>Identifies changes to AngleDegrees.</summary>
+    private static readonly PropertyChangedEventArgs AngleDegreesChangedArgs = new(nameof(AngleDegrees));
+
+    /// <summary>Identifies changes to AngleIncrement.</summary>
+    private static readonly PropertyChangedEventArgs AngleIncrementChangedArgs = new(nameof(AngleIncrement));
+
+    /// <summary>Identifies changes to AngleSnap.</summary>
+    private static readonly PropertyChangedEventArgs AngleSnapChangedArgs = new(nameof(AngleSnap));
+
+    /// <summary>Identifies changes to Command.</summary>
+    private static readonly PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
+
+    /// <summary>Identifies changes to CommandParameter.</summary>
+    private static readonly PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
+
+    /// <summary>Identifies changes to IsReadOnly.</summary>
+    private static readonly PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
+
     /// <summary>Identifies changes to <see cref="CultureName"/>.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameArgs = new(nameof(CultureName));
-    /// <summary>Stores the style value and local override for <see cref="NumberFormat"/>.</summary>
-    private StyleProperty<string> _styleNumberFormat = new("0.#°");
+
+    /// <summary>Identifies changes to <see cref="NumberFormat"/>.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberFormatArgs = new(nameof(NumberFormat));
+
+    /// <summary>Stores observed.</summary>
+    private ChangeTracker<float> _observed;
+
+    /// <summary>Stores pointer.</summary>
+    private ControlPointer? _pointer;
+
+    /// <summary>Stores style command.</summary>
+    private StyleProperty<ICommand?> _styleCommand = new(null);
+
+    /// <summary>Stores style is read only.</summary>
+    private StyleProperty<bool> _styleIsReadOnly = new(false);
+
+    /// <summary>Stores style angle degrees.</summary>
+    private StyleProperty<float> _styleAngleDegrees = new(0f);
+
+    /// <summary>Stores style angle increment.</summary>
+    private StyleProperty<float> _styleAngleIncrement = new(1f);
+
+    /// <summary>Stores style angle snap.</summary>
+    private StyleProperty<float> _styleAngleSnap = new(15f);
+
+    /// <summary>Stores style command parameter.</summary>
+    private StyleProperty<object?> _styleCommandParameter = new(null);
+
     /// <summary>Stores the style value and local override for <see cref="CultureName"/>.</summary>
     private StyleProperty<string> _styleCultureName = new(string.Empty);
 
-    /// <summary>Stores the prepared angle label.</summary>
-    private string _numberText = string.Empty;
+    /// <summary>Stores the style value and local override for <see cref="NumberFormat"/>.</summary>
+    private StyleProperty<string> _styleNumberFormat = new("0.#°");
+
+    /// <summary>Stores center.</summary>
+    private Vector2 _center;
+
+    /// <summary>Stores start local.</summary>
+    private bool _startLocal;
+
+    /// <summary>Tracks the last angle written back to the model.</summary>
+    private float _lastWritten;
+
     /// <summary>Stores the angle used by the prepared label.</summary>
     private float _numberValue = float.NaN;
-    /// <summary>Stores the format used by the prepared label.</summary>
-    private string? _numberFormat;
+
+    /// <summary>Stores radius.</summary>
+    private float _radius;
+
+    /// <summary>Stores the angle when dragging began.</summary>
+    private float _startAngle;
+
+    /// <summary>Stores the prepared angle label.</summary>
+    private string _numberText = string.Empty;
+
     /// <summary>Stores the culture used by the prepared label.</summary>
     private string? _numberCulture;
-    private ChangeTracker<float> _observed;
-    private ControlPointer? _pointer;
-    private float _startAngle, _lastWritten;
-    private bool _startLocal;
-    private Vector2 _center;
-    private float _radius;
+
+    /// <summary>Stores the format used by the prepared label.</summary>
+    private string? _numberFormat;
+
+    /// <summary>
+    /// Occurs when the effective angle changes, including changes from styles.
+    /// </summary>
+    public event EventHandler? AngleChanged;
+
+    /// <summary>
+    /// Occurs when a pointer editing session starts, before the first angle change.
+    /// </summary>
+    public event EventHandler? EditStarted;
+
+    /// <summary>
+    /// Occurs when a pointer editing session completes successfully, before the command executes.
+    /// </summary>
+    public event EventHandler? EditCompleted;
+
+    /// <summary>
+    /// Occurs after a pointer editing session is cancelled and any eligible local change is restored.
+    /// </summary>
+    public event EventHandler? EditCancelled;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="RotationControl"/> class.
     /// </summary>
     public RotationControl()
     {
     }
-
-    /// <summary>
-    /// Gets or sets the standard or custom numeric display format. Formatting does not change the stored value.
-    /// </summary>
-    public string NumberFormat
-    {
-        get => _styleNumberFormat.Value;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (value != NumberFormat)
-                _ = 0f.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
-            if (_styleNumberFormat.SetLocal(value))
-                NotifyPropertyChanged(NumberFormatArgs);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the numeric culture name. An empty name selects the invariant culture.
-    /// </summary>
-    public string CultureName
-    {
-        get => _styleCultureName.Value;
-        set
-        {
-            ArgumentNullException.ThrowIfNull(value);
-            if (value != CultureName)
-                _ = System.Globalization.CultureInfo.GetCultureInfo(value);
-            if (_styleCultureName.SetLocal(value))
-                NotifyPropertyChanged(CultureNameArgs);
-        }
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "RotationControl";
 
     /// <summary>
     /// Normalizes a finite angle to the interval [0, 360) degrees.
@@ -94,83 +137,6 @@ public sealed class RotationControl : Control
             angle += 360;
         return angle >= 360 || angle == 0 ? 0 : angle;
     }
-
-    /// <summary>
-    /// Gets or sets the clockwise angle in degrees, normalized to [0, 360).
-    /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The assigned angle is not finite.</exception>
-    public float AngleDegrees
-    {
-        get => ConfigAngleDegrees;
-        set
-        {
-            float next = NormalizeAngle(value), before = AngleDegrees;
-            if (!_observed.WasEnsured)
-                _observed.Set(before);
-            ConfigAngleDegrees = next;
-            Notify();
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the positive angle step used by arrow keys and the mouse wheel.
-    /// </summary>
-    /// <remarks>The default is one degree. Valid values are finite and in (0, 360].</remarks>
-    public float AngleIncrement { get => ConfigAngleIncrement; set => ConfigAngleIncrement = value; }
-    /// <summary>
-    /// Gets or sets the angle interval used for Shift snapping and page-key adjustments.
-    /// </summary>
-    /// <remarks>The default is 15 degrees. Valid values are finite and in (0, 360].</remarks>
-    public float AngleSnap { get => ConfigAngleSnap; set => ConfigAngleSnap = value; }
-    /// <summary>
-    /// Gets or sets whether user input is prevented from changing the angle.
-    /// </summary>
-    public bool IsReadOnly { get => ConfigIsReadOnly; set => ConfigIsReadOnly = value; }
-    /// <summary>
-    /// Gets or sets the command executed after a completed angle change.
-    /// </summary>
-    /// <remarks>When <see cref="CommandParameter"/> is null, the current angle is passed as the command parameter.</remarks>
-    public ICommand? Command { get => ConfigCommand; set => ConfigCommand = value; }
-    /// <summary>
-    /// Gets or sets the parameter passed to the completion command.
-    /// </summary>
-    /// <remarks>A null value uses <see cref="AngleDegrees"/> instead.</remarks>
-    public  object? CommandParameter
-    {
-        get => ConfigCommandParameter;
-        set => ConfigCommandParameter = value;
-    }
-    /// <summary>
-    /// Gets whether a pointer drag is currently active.
-    /// </summary>
-    public bool IsEditing => _pointer is not null;
-    /// <summary>
-    /// Gets the center of the dial in root logical coordinates.
-    /// </summary>
-    public Vector2 DialCenter => _center;
-    /// <summary>
-    /// Gets the dial radius in logical units.
-    /// </summary>
-    public float DialRadius => _radius;
-
-    /// <summary>
-    /// Occurs when the effective angle changes, including changes from styles.
-    /// </summary>
-    public event EventHandler? AngleChanged;
-    /// <summary>
-    /// Occurs when a pointer editing session starts, before the first angle change.
-    /// </summary>
-    public event EventHandler? EditStarted;
-    /// <summary>
-    /// Occurs when a pointer editing session completes successfully, before the command executes.
-    /// </summary>
-    public event EventHandler? EditCompleted;
-    /// <summary>
-    /// Occurs after a pointer editing session is cancelled and any eligible local change is restored.
-    /// </summary>
-    public event EventHandler? EditCancelled;
-    private object Parameter => CommandParameter ?? AngleDegrees;
-    private bool CanEdit => !IsReadOnly && (Command?.CanExecute(Parameter) ?? true);
 
     /// <inheritdoc/>
     internal override void Prepare()
@@ -422,78 +388,6 @@ public sealed class RotationControl : Control
             c.DrawText(font, text, center - new Vector2(size.Width, size.Height) / 2, ink);
     }
 
-    private StyleProperty<bool> _styleIsReadOnly = new(false);
-    private static readonly PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
-    internal bool ConfigIsReadOnly
-    {
-        get => _styleIsReadOnly.Value;
-        set
-        {
-            if (_styleIsReadOnly.SetLocal(value))
-                NotifyPropertyChanged(IsReadOnlyChangedArgs);
-        }
-    }
-
-    private StyleProperty<ICommand?> _styleCommand = new(null);
-    private static readonly PropertyChangedEventArgs CommandChangedArgs = new(nameof(Command));
-    internal ICommand? ConfigCommand
-    {
-        get => _styleCommand.Value;
-        set
-        {
-            if (_styleCommand.SetLocal(value))
-                NotifyPropertyChanged(CommandChangedArgs);
-        }
-    }
-
-    private StyleProperty<object?> _styleCommandParameter = new(null);
-    private static readonly PropertyChangedEventArgs CommandParameterChangedArgs = new(nameof(CommandParameter));
-    internal object? ConfigCommandParameter
-    {
-        get => _styleCommandParameter.Value;
-        set
-        {
-            if (_styleCommandParameter.SetLocal(value))
-                NotifyPropertyChanged(CommandParameterChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleAngleDegrees = new(0f);
-    private static readonly PropertyChangedEventArgs AngleDegreesChangedArgs = new(nameof(AngleDegrees));
-    internal float ConfigAngleDegrees
-    {
-        get => _styleAngleDegrees.Value;
-        set
-        {
-            if (_styleAngleDegrees.SetLocal(value))
-                NotifyPropertyChanged(AngleDegreesChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleAngleIncrement = new(1f);
-    private static readonly PropertyChangedEventArgs AngleIncrementChangedArgs = new(nameof(AngleIncrement));
-    internal float ConfigAngleIncrement
-    {
-        get => _styleAngleIncrement.Value;
-        set
-        {
-            if (_styleAngleIncrement.SetLocal(value))
-                NotifyPropertyChanged(AngleIncrementChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleAngleSnap = new(15f);
-    private static readonly PropertyChangedEventArgs AngleSnapChangedArgs = new(nameof(AngleSnap));
-    internal float ConfigAngleSnap
-    {
-        get => _styleAngleSnap.Value;
-        set
-        {
-            if (_styleAngleSnap.SetLocal(value))
-                NotifyPropertyChanged(AngleSnapChangedArgs);
-        }
-    }
-
     /// <summary>
     /// Applies style values without overriding locally assigned properties.
     /// </summary>
@@ -513,27 +407,27 @@ public sealed class RotationControl : Control
                     if (_styleCultureName.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(CultureNameArgs);
                     break;
-                case "IsReadOnly":
+                case nameof(IsReadOnly):
                     if (_styleIsReadOnly.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(IsReadOnlyChangedArgs);
                     break;
-                case "Command":
+                case nameof(Command):
                     if (_styleCommand.Apply(Converters.Convert<ICommand?>("Command", entry.Value)))
                         NotifyPropertyChanged(CommandChangedArgs);
                     break;
-                case "CommandParameter":
+                case nameof(CommandParameter):
                     if (_styleCommandParameter.Apply(Converters.Convert<object?>("CommandParameter", entry.Value)))
                         NotifyPropertyChanged(CommandParameterChangedArgs);
                     break;
-                case "AngleDegrees":
+                case nameof(AngleDegrees):
                     if (_styleAngleDegrees.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(AngleDegreesChangedArgs);
                     break;
-                case "AngleIncrement":
+                case nameof(AngleIncrement):
                     if (_styleAngleIncrement.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(AngleIncrementChangedArgs);
                     break;
-                case "AngleSnap":
+                case nameof(AngleSnap):
                     if (_styleAngleSnap.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(AngleSnapChangedArgs);
                     break;
@@ -541,6 +435,7 @@ public sealed class RotationControl : Control
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
@@ -549,17 +444,17 @@ public sealed class RotationControl : Control
                 return _styleNumberFormat.HasLocalValue;
             case nameof(CultureName):
                 return _styleCultureName.HasLocalValue;
-            case "IsReadOnly":
+            case nameof(IsReadOnly):
                 return _styleIsReadOnly.HasLocalValue;
-            case "Command":
+            case nameof(Command):
                 return _styleCommand.HasLocalValue;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 return _styleCommandParameter.HasLocalValue;
-            case "AngleDegrees":
+            case nameof(AngleDegrees):
                 return _styleAngleDegrees.HasLocalValue;
-            case "AngleIncrement":
+            case nameof(AngleIncrement):
                 return _styleAngleIncrement.HasLocalValue;
-            case "AngleSnap":
+            case nameof(AngleSnap):
                 return _styleAngleSnap.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -582,27 +477,27 @@ public sealed class RotationControl : Control
                 if (_styleCultureName.ClearLocal())
                     NotifyPropertyChanged(CultureNameArgs);
                 return;
-            case "IsReadOnly":
+            case nameof(IsReadOnly):
                 if (_styleIsReadOnly.ClearLocal())
                     NotifyPropertyChanged(IsReadOnlyChangedArgs);
                 return;
-            case "Command":
+            case nameof(Command):
                 if (_styleCommand.ClearLocal())
                     NotifyPropertyChanged(CommandChangedArgs);
                 return;
-            case "CommandParameter":
+            case nameof(CommandParameter):
                 if (_styleCommandParameter.ClearLocal())
                     NotifyPropertyChanged(CommandParameterChangedArgs);
                 return;
-            case "AngleDegrees":
+            case nameof(AngleDegrees):
                 if (_styleAngleDegrees.ClearLocal())
                     NotifyPropertyChanged(AngleDegreesChangedArgs);
                 return;
-            case "AngleIncrement":
+            case nameof(AngleIncrement):
                 if (_styleAngleIncrement.ClearLocal())
                     NotifyPropertyChanged(AngleIncrementChangedArgs);
                 return;
-            case "AngleSnap":
+            case nameof(AngleSnap):
                 if (_styleAngleSnap.ClearLocal())
                     NotifyPropertyChanged(AngleSnapChangedArgs);
                 return;

@@ -9,24 +9,29 @@ namespace Sachssoft.Engine.Controls;
 
 /// <summary>Edits any supported color model using a two-channel plane, a selected-channel strip, and alpha.</summary>
 /// <remarks>Gradient pixels and textures are updated before drawing and reused until their input channels change.</remarks>
-public sealed class ColorPlane : Control
+public sealed partial class ColorPlane : Control
 {
     /// <summary>Identifies changes to the color representation.</summary>
     private static readonly PropertyChangedEventArgs ColorModelChangedArgs = new(nameof(ColorModel));
+
     /// <summary>Identifies changes to the selected strip channel.</summary>
     private static readonly PropertyChangedEventArgs SelectedChannelChangedArgs = new(nameof(SelectedChannel));
+
     /// <summary>Identifies changes to straight RGBA.</summary>
     private static readonly PropertyChangedEventArgs SelectedColorChangedArgs = new(nameof(SelectedColor));
 
     /// <summary>Defines the cached plane resolution.</summary>
     private const int PlaneResolution = 96;
+
     /// <summary>Defines the one-dimensional gradient resolution.</summary>
     private const int StripResolution = 256;
 
     /// <summary>Stores premultiplied alpha-strip pixels.</summary>
     private readonly Color[] _alphaPixels = new Color[StripResolution];
+
     /// <summary>Stores opaque plane pixels.</summary>
     private readonly Color[] _planePixels = new Color[PlaneResolution * PlaneResolution];
+
     /// <summary>Stores opaque selected-channel pixels.</summary>
     private readonly Color[] _stripPixels = new Color[StripResolution];
 
@@ -35,6 +40,7 @@ public sealed class ColorPlane : Control
 
     /// <summary>Stores the model used to generate cached gradients.</summary>
     private ColorPickerModel _cachedModel = (ColorPickerModel)(-1);
+
     /// <summary>Stores the model represented by the live normalized coordinates.</summary>
     private ColorPickerModel _componentModel = ColorPickerModel.Hsv;
 
@@ -49,8 +55,10 @@ public sealed class ColorPlane : Control
 
     /// <summary>Owns the cached alpha gradient.</summary>
     private Texture2D? _alphaTexture;
+
     /// <summary>Owns the cached two-dimensional gradient.</summary>
     private Texture2D? _planeTexture;
+
     /// <summary>Owns the cached selected-component gradient.</summary>
     private Texture2D? _stripTexture;
 
@@ -65,6 +73,7 @@ public sealed class ColorPlane : Control
 
     /// <summary>Stores the selected channel used by the cache.</summary>
     private int _cachedChannel = -1;
+
     /// <summary>Identifies the captured plane, component, or alpha gesture.</summary>
     private int _drag;
 
@@ -81,75 +90,6 @@ public sealed class ColorPlane : Control
     public ColorPlane()
     {
     }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => nameof(ColorPlane);
-
-    /// <summary>Gets or sets the representation used by the plane and selected-channel strip.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The model is unsupported.</exception>
-    public ColorPickerModel ColorModel
-    {
-        get => _styleColorModel.Value;
-        set
-        {
-            if ((uint)value > (uint)ColorPickerModel.Oklab) throw new ArgumentOutOfRangeException(nameof(value));
-            if (_styleColorModel.SetLocal(value)) NotifyPropertyChanged(ColorModelChangedArgs);
-            if (_componentModel != value) ReadColor(SelectedColor);
-        }
-    }
-
-    /// <summary>Gets or sets the zero-based channel controlled by the vertical strip; alpha remains separate.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">The index is outside zero through two.</exception>
-    public int SelectedChannel
-    {
-        get => _styleSelectedChannel.Value;
-        set
-        {
-            ValidateChannel(value);
-            if (_styleSelectedChannel.SetLocal(value)) NotifyPropertyChanged(SelectedChannelChangedArgs);
-        }
-    }
-
-    /// <summary>Gets or sets straight RGBA without discarding an unchanged pointer gesture's latent hue.</summary>
-    public Color SelectedColor
-    {
-        get => ConfigSelectedColor;
-        set
-        {
-            ConfigSelectedColor = value;
-            bool changed = _observed != value;
-            if (!changed && _componentModel == ColorModel) return;
-            ReadColor(value);
-            _observed = value;
-            InvalidateVisual();
-            if (changed) ColorChanged?.Invoke(this, EventArgs.Empty);
-            CoordinatesChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    /// <summary>Gets or sets straight RGBA for public assignments and the style pipeline.</summary>
-    internal Color ConfigSelectedColor
-    {
-        get => _styleSelectedColor.Value;
-        set
-        {
-            if (_styleSelectedColor.SetLocal(value)) NotifyPropertyChanged(SelectedColorChangedArgs);
-        }
-    }
-
-    /// <summary>Gets the live normalized model coordinates, retaining components lost by an RGBA round trip.</summary>
-    internal Vector4 ModelChannels => _components;
-
-    /// <summary>Gets the two-channel area's local bounds.</summary>
-    private Bounds2 Plane => new(Padding.Left, Padding.Top, MathF.Max(1, ContentBounds.Width - 30), MathF.Max(1, ContentBounds.Height - 30));
-    /// <summary>Gets the selected-channel strip's local bounds.</summary>
-    private Bounds2 ComponentStrip => new(Plane.Right + 8, Plane.Y, 16, Plane.Height);
-    /// <summary>Gets the alpha strip's local bounds.</summary>
-    private Bounds2 Alpha => new(Plane.X, Plane.Bottom + 8, Plane.Width, 16);
-    /// <summary>Gets the horizontal plane channel.</summary>
-    private int HorizontalChannel => SelectedChannel == 0 ? 1 : 0;
-    /// <summary>Gets the vertical plane channel.</summary>
-    private int VerticalChannel => SelectedChannel == 2 ? 1 : 2;
 
     /// <inheritdoc/>
     internal override void Prepare()

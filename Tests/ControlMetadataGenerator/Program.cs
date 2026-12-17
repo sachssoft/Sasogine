@@ -48,6 +48,20 @@ foreach (string name in new[] { nameof(NumericSpinner.Minimum), nameof(NumericSp
     Require(!spinnerProperties.ContainsKey("Numeric" + name), "The obsolete numeric prefix was registered.");
 }
 
+var tableHeader = registry.GetProperties(typeof(DataTable)).Single(p => p.Name == nameof(DataTable.HeaderHeight));
+Require(tableHeader.DefaultValue is float tableHeight && tableHeight == 38f && tableHeader.Converter == "Single",
+    "The configured table header height must be editable.");
+var statusLength = registry.GetProperties(typeof(StatusStrip)).Single(p => p.Name == nameof(StatusStrip.Length));
+Require(statusLength.Converter == "GridLength" && statusLength.HasDefaultValue,
+    "Direct style lookup must register the status-strip length.");
+var inspectorWidth = registry.GetProperties(typeof(Sachssoft.Engine.Controls.Inspection.InspectorView))
+    .Single(p => p.Name == "LabelInlineMinWidth");
+Require(inspectorWidth.Converter == "Single" && !inspectorWidth.IsNullable && !inspectorWidth.HasDefaultValue,
+    "A computed effective getter must resolve its directly assigned style field without inventing a default.");
+Require(registry.GetProperties(typeof(Control)).Any(p => p.Name == nameof(Control.Font)) &&
+    registry.GetProperties(typeof(Control)).Any(p => p.Name == nameof(Control.ToolTipContent)),
+    "Font and tooltip content must be registered.");
+
 const string nativeManifest = """
 <UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
   <Palette><Color name="Accent" value="#81AAE0" /></Palette>

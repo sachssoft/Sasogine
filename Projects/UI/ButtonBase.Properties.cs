@@ -10,6 +10,7 @@ public abstract partial class ButtonBase
     /// including Sasogine Command and Command&lt;T&gt;.
     /// A command that cannot execute makes the button unavailable.
     /// </remarks>
+    [StyleProperty(Category = "Interaction")]
     public ICommand? Command
     {
         get => ConfigCommand;
@@ -20,6 +21,7 @@ public abstract partial class ButtonBase
     /// Gets or sets the parameter passed to the command's
     /// CanExecute and Execute methods.
     /// </summary>
+    [StyleProperty(Category = "Interaction")]
     public object? CommandParameter
     {
         get => ConfigCommandParameter;

@@ -40,6 +40,7 @@ public partial class ContentControl
     /// <summary>
     /// Gets or sets horizontal content alignment.
     /// </summary>
+    [StyleProperty(Category = "Behavior")]
     public LayoutAlignment ContentHorizontalAlignment
     {
         get => ConfigContentHorizontalAlignment;
@@ -49,6 +50,7 @@ public partial class ContentControl
     /// <summary>
     /// Gets or sets vertical content alignment.
     /// </summary>
+    [StyleProperty(Category = "Behavior")]
     public LayoutAlignment ContentVerticalAlignment
     {
         get => ConfigContentVerticalAlignment;

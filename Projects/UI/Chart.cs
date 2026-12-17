@@ -2,8 +2,56 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A fixed-range or automatically scaled line, step or bar chart for live measurements.
 /// </summary>
-public class Chart : Control
+public partial class Chart : Control
 {
+    /// <summary>Identifies changes to AutoScale.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs AutoScaleArgs = new(nameof(AutoScale));
+
+    /// <summary>Identifies changes to Kind.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs KindArgs = new(nameof(Kind));
+
+    /// <summary>Identifies changes to LineThickness.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs LineThicknessArgs = new(nameof(LineThickness));
+
+    /// <summary>Identifies changes to Maximum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumArgs = new(nameof(Maximum));
+
+    /// <summary>Identifies changes to Minimum.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumArgs = new(nameof(Minimum));
+
+    /// <summary>Identifies changes to Series.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SeriesArgs = new(nameof(Series));
+
+    /// <summary>Stores points.</summary>
+    private readonly List<Vector2[]> _points = new();
+
+    /// <summary>Stores counts.</summary>
+    private readonly List<int> _counts = new();
+
+    /// <summary>Stores kind.</summary>
+    private StyleProperty<ChartKind> _Kind = new(ChartKind.Line);
+
+    /// <summary>Stores auto scale.</summary>
+    private StyleProperty<bool> _AutoScale = new(true);
+
+    /// <summary>Stores line thickness.</summary>
+    private StyleProperty<float> _LineThickness = new(2);
+
+    /// <summary>Stores maximum.</summary>
+    private StyleProperty<float> _Maximum = new(100);
+
+    /// <summary>Stores minimum.</summary>
+    private StyleProperty<float> _Minimum = new(0);
+
+    /// <summary>Stores dirty.</summary>
+    private bool _dirty = true;
+
+    /// <summary>Stores the upper plotted chart bound.</summary>
+    private float _high;
+
+    /// <summary>Stores the lower plotted chart bound.</summary>
+    private float _low;
+
     /// <summary>
     /// Creates a chart with an observable series collection.
     /// </summary>
@@ -11,33 +59,6 @@ public class Chart : Control
     {
         Series = new(this, SeriesArgs);
     }
-
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SeriesArgs = new(nameof(Series));
-    /// <summary>
-    /// Gets the chart series; each has a bounded allocation-free sample buffer.
-    /// </summary>
-    public ElementCollection<ChartSeries> Series { get; }
-
-    /// <summary>
-    /// Gets or sets the geometry mode.
-    /// </summary>
-    public ChartKind Kind
-    {
-        get => _Kind.Value;
-        set
-        {
-            if (_Kind.SetLocal(value))
-                NotifyPropertyChanged(KindArgs);
-        }
-    }
-
-    private StyleProperty<ChartKind> _Kind = new(ChartKind.Line);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs KindArgs = new(nameof(Kind));
-    private readonly List<Vector2[]> _points = new();
-    private readonly List<int> _counts = new();
-    private bool _dirty = true;
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Chart";
 
     /// <inheritdoc/>
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs args)
@@ -51,6 +72,7 @@ public class Chart : Control
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => new(260, 140);
+
     /// <inheritdoc/>
     protected override void ArrangeOverride(Bounds2 b)
     {
@@ -65,7 +87,6 @@ public class Chart : Control
         Rebuild();
     }
 
-    private float _low, _high;
     private void Rebuild()
     {
         if (!_dirty)
@@ -120,6 +141,7 @@ public class Chart : Control
     }
 
     private bool EnumValid() => Kind is ChartKind.Line or ChartKind.Bar or ChartKind.Step;
+
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
@@ -167,66 +189,6 @@ public class Chart : Control
             context.StrokeRectangle(LocalBounds, BorderColor, MathF.Max(1, BorderThickness));
     }
 
-    private StyleProperty<bool> _AutoScale = new(true);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs AutoScaleArgs = new(nameof(AutoScale));
-    /// <summary>
-    /// Gets the effective AutoScale value or assigns a local override.
-    /// </summary>
-    public bool AutoScale
-    {
-        get => _AutoScale.Value;
-        set
-        {
-            if (_AutoScale.SetLocal(value))
-                NotifyPropertyChanged(AutoScaleArgs);
-        }
-    }
-
-    private StyleProperty<float> _Minimum = new(0);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MinimumArgs = new(nameof(Minimum));
-    /// <summary>
-    /// Gets the effective Minimum value or assigns a local override.
-    /// </summary>
-    public float Minimum
-    {
-        get => _Minimum.Value;
-        set
-        {
-            if (_Minimum.SetLocal(value))
-                NotifyPropertyChanged(MinimumArgs);
-        }
-    }
-
-    private StyleProperty<float> _Maximum = new(100);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs MaximumArgs = new(nameof(Maximum));
-    /// <summary>
-    /// Gets the effective Maximum value or assigns a local override.
-    /// </summary>
-    public float Maximum
-    {
-        get => _Maximum.Value;
-        set
-        {
-            if (_Maximum.SetLocal(value))
-                NotifyPropertyChanged(MaximumArgs);
-        }
-    }
-
-    private StyleProperty<float> _LineThickness = new(2);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs LineThicknessArgs = new(nameof(LineThickness));
-    /// <summary>
-    /// Gets the effective LineThickness value or assigns a local override.
-    /// </summary>
-    public float LineThickness
-    {
-        get => _LineThickness.Value;
-        set
-        {
-            if (_LineThickness.SetLocal(value))
-                NotifyPropertyChanged(LineThicknessArgs);
-        }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -234,59 +196,61 @@ public class Chart : Control
         foreach (var entry in style.Values)
             switch (entry.Key)
             {
-                case "Kind":
+                case nameof(Kind):
                     if (_Kind.Apply(Converters.Convert<ChartKind>("ChartKind", entry.Value)))
                         NotifyPropertyChanged(KindArgs);
                     break;
-                case "AutoScale":
+                case nameof(AutoScale):
                     if (_AutoScale.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(AutoScaleArgs);
                     break;
-                case "Minimum":
+                case nameof(Minimum):
                     if (_Minimum.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MinimumArgs);
                     break;
-                case "Maximum":
+                case nameof(Maximum):
                     if (_Maximum.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MaximumArgs);
                     break;
-                case "LineThickness":
+                case nameof(LineThickness):
                     if (_LineThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(LineThicknessArgs);
                     break;
             }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        "Kind" => _Kind.HasLocalValue,
-        "AutoScale" => _AutoScale.HasLocalValue,
-        "Minimum" => _Minimum.HasLocalValue,
-        "Maximum" => _Maximum.HasLocalValue,
-        "LineThickness" => _LineThickness.HasLocalValue,
+        nameof(Kind) => _Kind.HasLocalValue,
+        nameof(AutoScale) => _AutoScale.HasLocalValue,
+        nameof(Minimum) => _Minimum.HasLocalValue,
+        nameof(Maximum) => _Maximum.HasLocalValue,
+        nameof(LineThickness) => _LineThickness.HasLocalValue,
         _ => base.IsStyleLocal(property)};
+
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "Kind":
+            case nameof(Kind):
                 if (_Kind.ClearLocal())
                     NotifyPropertyChanged(KindArgs);
                 break;
-            case "AutoScale":
+            case nameof(AutoScale):
                 if (_AutoScale.ClearLocal())
                     NotifyPropertyChanged(AutoScaleArgs);
                 break;
-            case "Minimum":
+            case nameof(Minimum):
                 if (_Minimum.ClearLocal())
                     NotifyPropertyChanged(MinimumArgs);
                 break;
-            case "Maximum":
+            case nameof(Maximum):
                 if (_Maximum.ClearLocal())
                     NotifyPropertyChanged(MaximumArgs);
                 break;
-            case "LineThickness":
+            case nameof(LineThickness):
                 if (_LineThickness.ClearLocal())
                     NotifyPropertyChanged(LineThicknessArgs);
                 break;

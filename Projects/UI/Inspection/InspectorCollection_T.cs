@@ -9,20 +9,44 @@ namespace Sachssoft.Engine.Controls.Inspection;
 /// Edits a tracked collection through its own Add, RemoveAt and Move operations, with selected-item properties below the list.
 /// </summary>
 /// <typeparam name = "T">The reference type stored in the tracked collection.</typeparam>
-public sealed class InspectorCollection<T> : ContentControl where T : class
+public sealed partial class InspectorCollection<T> : ContentControl where T : class
 {
-    private readonly TrackableCollection<T> _source;
-    private readonly Func<T> _create;
-    private readonly Func<T, string> _label;
+    /// <summary>Stores describe.</summary>
     private readonly Action<InspectorView, T> _describe;
+
+    /// <summary>Stores label.</summary>
+    private readonly Func<T, string> _label;
+
+    /// <summary>Stores create.</summary>
+    private readonly Func<T> _create;
+
+    /// <summary>Stores subscribed.</summary>
     private readonly List<T> _subscribed = new();
+
+    /// <summary>Stores list.</summary>
     private readonly ListBox _list = new()
     {
         Height = 104
     };
+
+    /// <summary>Stores details.</summary>
     private readonly ContentControl _details = new();
-    private bool _dirty = true, _syncing;
-    private T? _selected, _displayed;
+
+    /// <summary>Stores source.</summary>
+    private readonly TrackableCollection<T> _source;
+
+    /// <summary>Stores the currently displayed item.</summary>
+    private T? _displayed;
+
+    /// <summary>Stores the selected item.</summary>
+    private T? _selected;
+
+    /// <summary>Indicates that cached content needs refreshing.</summary>
+    private bool _dirty = true;
+
+    /// <summary>Prevents feedback during synchronization.</summary>
+    private bool _syncing;
+
     /// <summary>
     /// Creates a collection editor using an explicit item factory, label getter and property description.
     /// </summary>
@@ -58,19 +82,6 @@ public sealed class InspectorCollection<T> : ContentControl where T : class
             }
         };
     }
-
-    /// <summary>
-    /// Gets the selectable item list.
-    /// </summary>
-    public ListBox List => _list;
-    /// <summary>
-    /// Gets the selected item or null.
-    /// </summary>
-    public T? SelectedItem => _selected;
-    /// <summary>
-    /// Gets the selected item's current collection index.
-    /// </summary>
-    public int SelectedIndex => _selected is null ? -1 : _source.IndexOf(_selected);
 
     /// <summary>
     /// Adds an item through the tracked collection and selects it.
@@ -121,7 +132,9 @@ public sealed class InspectorCollection<T> : ContentControl where T : class
     }
 
     private void Changed(object? sender, NotifyCollectionChangedEventArgs args) => _dirty = true;
+
     private void ItemChanged(object? sender, PropertyChangedEventArgs args) => _dirty = true;
+
     private void UnsubscribeItems()
     {
         foreach (T item in _subscribed)

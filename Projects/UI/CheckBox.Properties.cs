@@ -24,6 +24,7 @@ public partial class CheckBox
     /// <summary>
     /// Gets or sets GlyphSize; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Layout")]
     public Size2 GlyphSize
     {
         get => ConfigGlyphSize;
@@ -44,6 +45,7 @@ public partial class CheckBox
     /// <summary>
     /// Gets or sets TextSpacing; a local assignment overrides the style.
     /// </summary>
+    [StyleProperty(Category = "Layout")]
     public float TextSpacing
     {
         get => ConfigTextSpacing;

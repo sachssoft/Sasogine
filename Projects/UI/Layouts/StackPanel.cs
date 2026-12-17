@@ -6,9 +6,23 @@ namespace Sachssoft.Engine.Controls.Layouts;
 /// <summary>
 /// Stacks controls in insertion order. ZIndex changes painting, not layout.
 /// </summary>
-public class StackPanel : ContainerControl
+public partial class StackPanel : ContainerControl
 {
+    /// <summary>Identifies changes to Orientation.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
+
+    /// <summary>Identifies changes to Spacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
+
+    /// <summary>Stores default orientation.</summary>
     private readonly Orientation _defaultOrientation;
+
+    /// <summary>Stores style orientation.</summary>
+    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Vertical);
+
+    /// <summary>Stores style spacing.</summary>
+    private StyleProperty<float> _styleSpacing = new(0f);
+
     /// <summary>
     /// Initializes a stack panel.
     /// </summary>
@@ -24,20 +38,6 @@ public class StackPanel : ContainerControl
         _defaultOrientation = defaultOrientation;
         _styleOrientation = new(defaultOrientation);
     }
-
-    /// <inheritdoc/>
-    protected override string? DefaultStyleName => null;
-
-    /// <inheritdoc/>
-    protected override bool DrawsDecoration => false;
-    /// <summary>
-    /// Gets the effective Orientation value or sets a local override.
-    /// </summary>
-    public Orientation Orientation { get => ConfigOrientation; set => ConfigOrientation = value; }
-    /// <summary>
-    /// Gets the effective Spacing value or sets a local override.
-    /// </summary>
-    public float Spacing { get => ConfigSpacing; set => ConfigSpacing = value; }
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
@@ -80,30 +80,6 @@ public class StackPanel : ContainerControl
         }
     }
 
-    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Vertical);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs OrientationChangedArgs = new(nameof(Orientation));
-    internal Orientation ConfigOrientation
-    {
-        get => _styleOrientation.Value;
-        set
-        {
-            if (_styleOrientation.SetLocal(value))
-                NotifyPropertyChanged(OrientationChangedArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleSpacing = new(0f);
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SpacingChangedArgs = new(nameof(Spacing));
-    internal float ConfigSpacing
-    {
-        get => _styleSpacing.Value;
-        set
-        {
-            if (_styleSpacing.SetLocal(value))
-                NotifyPropertyChanged(SpacingChangedArgs);
-        }
-    }
-
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.
     /// </summary>
@@ -114,11 +90,11 @@ public class StackPanel : ContainerControl
         {
             switch (entry.Key)
             {
-                case "Orientation":
+                case nameof(Orientation):
                     if (_styleOrientation.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
                         NotifyPropertyChanged(OrientationChangedArgs);
                     break;
-                case "Spacing":
+                case nameof(Spacing):
                     if (_styleSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(SpacingChangedArgs);
                     break;
@@ -126,13 +102,14 @@ public class StackPanel : ContainerControl
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property)
     {
         switch (property)
         {
-            case "Orientation":
+            case nameof(Orientation):
                 return _styleOrientation.HasLocalValue;
-            case "Spacing":
+            case nameof(Spacing):
                 return _styleSpacing.HasLocalValue;
             default:
                 return base.IsStyleLocal(property);
@@ -146,11 +123,11 @@ public class StackPanel : ContainerControl
     {
         switch (property)
         {
-            case "Orientation":
+            case nameof(Orientation):
                 if (_styleOrientation.ClearLocal())
                     NotifyPropertyChanged(OrientationChangedArgs);
                 return;
-            case "Spacing":
+            case nameof(Spacing):
                 if (_styleSpacing.ClearLocal())
                     NotifyPropertyChanged(SpacingChangedArgs);
                 return;

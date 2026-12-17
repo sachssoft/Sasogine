@@ -9,6 +9,7 @@ public partial class RepeatButton
     /// The default value is 0.4 seconds.
     /// The value must be finite and greater than or equal to zero.
     /// </remarks>
+    [StyleProperty(Category = "Animation", Min = 0, Unit = "s")]
     public float RepeatDelay
     {
         get => ConfigRepeatDelay;
@@ -22,6 +23,7 @@ public partial class RepeatButton
     /// The default value is 0.075 seconds.
     /// The value must be finite and at least 0.01 seconds.
     /// </remarks>
+    [StyleProperty(Category = "Animation", Min = 0, Unit = "s")]
     public float RepeatInterval
     {
         get => ConfigRepeatInterval;

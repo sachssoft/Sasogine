@@ -54,3 +54,5 @@ Run the regression checks:
 ```sh
 dotnet run --project Tests/ControlMetadataGenerator/ControlMetadataGenerator.Tests.csproj
 ```
+
+Direct style lookups through `style.Values.TryGetValue` are also recognized when the application branch uniquely identifies its style field. A computed effective getter can be registered when its setter directly references that exact field. Generic control definitions without their own style keys continue to use their non-generic bases; no factory is generated for an open generic type.

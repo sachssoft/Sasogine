@@ -8,112 +8,61 @@ namespace Sachssoft.Engine.Controls;
 /// Renders a scene into a reusable target inside a UI layout slot.
 /// </summary>
 /// <remarks>Textures assigned to <see cref="Source"/> remain caller-owned.</remarks>
-public class SceneViewport : Control, IColorPickSource
+public partial class SceneViewport : Control, IColorPickSource
 {
-    private Action<SceneViewportDrawContext>? _render;
-    private Texture2D? _source;
-    private bool _useDirectRendering;
-    private Color? _compositeBackground;
-    private float _renderScale = 1;
-    private int _multiSampleCount;
-    private Color _clearColor = Color.Transparent;
-    private RenderTarget2D? _target;
-    private RenderTargetColorSource? _colorSource;
-    private int _targetSamples;
-    private bool _targetReady;
-    private static readonly PropertyChangedEventArgs RenderArgs = new(nameof(Render));
-    private static readonly PropertyChangedEventArgs SourceArgs = new(nameof(Source));
-    private static readonly PropertyChangedEventArgs CompositeArgs = new(nameof(CompositeBackground));
-    private static readonly PropertyChangedEventArgs DirectArgs = new(nameof(UseDirectRendering));
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Image";
-    /// <summary>
-    /// Gets or sets the callback that draws the scene.
-    /// </summary>
-    public  Action<SceneViewportDrawContext>? Render
-    {
-        get => _render;
-        set
-        {
-            if (SetNotify(ref _render, value, RenderArgs)) _targetReady = false;
-        }
-    }
-    /// <summary>
-    /// Gets or sets the borrowed fallback texture, stretched to the content area.
-    /// </summary>
-    public Texture2D? Source { get => _source; set => SetNotify(ref _source, value, SourceArgs); }
-    /// <summary>
-    /// Gets or sets whether drawing invokes Render instead of sampling Source.
-    /// </summary>
-    public  bool UseDirectRendering
-    {
-        get => _useDirectRendering;
-        set => SetNotify(ref _useDirectRendering, value, DirectArgs);
-    }
-    /// <summary>
-    /// Gets or sets the uniform opaque UI backdrop used to reproduce premultiplied image compositing.
-    /// </summary>
-    /// <remarks>Null keeps the scene's direct color output. A supplied color must match the underlying UI.</remarks>
-    public  Color? CompositeBackground
-    {
-        get => _compositeBackground;
-        set => SetNotify(ref _compositeBackground, value, CompositeArgs);
-    }
-
-    /// <summary>Gets or sets the positive render resolution multiplier. The default is one.</summary>
-    public float RenderScale
-    {
-        get => _renderScale;
-        set
-        {
-            if (!float.IsFinite(value) || value <= 0 || value > 1)
-                throw new ArgumentOutOfRangeException(nameof(value), "Render scale must be greater than zero and at most one.");
-            SetNotify(ref _renderScale, value, RenderScaleArgs);
-        }
-    }
-
-    /// <summary>Gets or sets the requested offscreen multisample count. Zero disables multisampling.</summary>
-    public int MultiSampleCount
-    {
-        get => _multiSampleCount;
-        set
-        {
-            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
-            if (SetNotify(ref _multiSampleCount, value, SamplesArgs)) _targetReady = false;
-        }
-    }
-
-    /// <summary>Gets or sets the color used to clear the owned render target.</summary>
-    public Color ClearColor
-    {
-        get => _clearColor;
-        set => SetNotify(ref _clearColor, value, ClearColorArgs);
-    }
-
-    private static readonly PropertyChangedEventArgs RenderScaleArgs = new(nameof(RenderScale));
-    private static readonly PropertyChangedEventArgs SamplesArgs = new(nameof(MultiSampleCount));
+    /// <summary>Identifies changes to ClearColor.</summary>
     private static readonly PropertyChangedEventArgs ClearColorArgs = new(nameof(ClearColor));
 
-    /// <summary>Gets the displayed content bounds in physical window pixels.</summary>
-    public Rectangle ScreenBounds
-    {
-        get
-        {
-            Bounds2 bounds = ControlTransforms.TransformBounds(ContentBounds, ControlTransforms.GetVisualTransform(this));
-            float scale = Workspace?.FrameScale ?? 1;
-            Point origin = Workspace?.FrameOrigin ?? Point.Zero;
-            int left = (int)Math.Floor(origin.X + bounds.Left * scale);
-            int top = (int)Math.Floor(origin.Y + bounds.Top * scale);
-            int right = (int)Math.Ceiling(origin.X + bounds.Right * scale);
-            int bottom = (int)Math.Ceiling(origin.Y + bounds.Bottom * scale);
-            return new Rectangle(left, top, bounds.Width > 0 ? right - left : 0, bounds.Height > 0 ? bottom - top : 0);
-        }
-    }
+    /// <summary>Identifies changes to CompositeBackground.</summary>
+    private static readonly PropertyChangedEventArgs CompositeArgs = new(nameof(CompositeBackground));
 
-    /// <summary>Gets the planned scene resolution in pixels using the last processed workspace layout.</summary>
-    public PixelSize2 RenderSize => Source is { } source && !UseDirectRendering
-        ? new PixelSize2(source.Width, source.Height)
-        : GetRenderSize(Workspace?.FrameScale ?? 1, UseDirectRendering ? 1 : RenderScale);
+    /// <summary>Identifies changes to UseDirectRendering.</summary>
+    private static readonly PropertyChangedEventArgs DirectArgs = new(nameof(UseDirectRendering));
+
+    /// <summary>Identifies changes to Render.</summary>
+    private static readonly PropertyChangedEventArgs RenderArgs = new(nameof(Render));
+
+    /// <summary>Identifies changes to RenderScale.</summary>
+    private static readonly PropertyChangedEventArgs RenderScaleArgs = new(nameof(RenderScale));
+
+    /// <summary>Identifies changes to MultiSampleCount.</summary>
+    private static readonly PropertyChangedEventArgs SamplesArgs = new(nameof(MultiSampleCount));
+
+    /// <summary>Identifies changes to Source.</summary>
+    private static readonly PropertyChangedEventArgs SourceArgs = new(nameof(Source));
+
+    /// <summary>Stores render.</summary>
+    private Action<SceneViewportDrawContext>? _render;
+
+    /// <summary>Stores clear color.</summary>
+    private Color _clearColor = Color.Transparent;
+
+    /// <summary>Stores composite background.</summary>
+    private Color? _compositeBackground;
+
+    /// <summary>Stores target.</summary>
+    private RenderTarget2D? _target;
+
+    /// <summary>Stores color source.</summary>
+    private RenderTargetColorSource? _colorSource;
+
+    /// <summary>Stores source.</summary>
+    private Texture2D? _source;
+
+    /// <summary>Stores target ready.</summary>
+    private bool _targetReady;
+
+    /// <summary>Stores use direct rendering.</summary>
+    private bool _useDirectRendering;
+
+    /// <summary>Stores render scale.</summary>
+    private float _renderScale = 1;
+
+    /// <summary>Stores multi sample count.</summary>
+    private int _multiSampleCount;
+
+    /// <summary>Stores target samples.</summary>
+    private int _targetSamples;
 
     /// <summary>Maps a physical window position to a pixel in the displayed scene.</summary>
     /// <param name="screenPosition">The physical window position.</param>
@@ -137,14 +86,8 @@ public class SceneViewport : Control, IColorPickSource
         return _colorSource.TryPick(new Vector2(pixel.X + .5f, pixel.Y + .5f), out color);
     }
 
-    internal RenderTargetColorSource? ColorSource => _colorSource;
-
     internal bool IsWaitingForColor(Vector2 position) =>
         !UseDirectRendering && Source is null && Render is not null && !HasCurrentTarget && TryMap(position, RenderSize, out _);
-
-    private bool HasCurrentTarget => _targetReady && !UseDirectRendering && Source is null && Render is not null &&
-        _target is { IsDisposed: false } target && _targetSamples == MultiSampleCount &&
-        RenderSize.Equals(new PixelSize2(target.Width, target.Height));
 
     private bool TryMap(Vector2 position, PixelSize2 size, out Point pixel)
     {
@@ -177,9 +120,11 @@ public class SceneViewport : Control, IColorPickSource
         return new PixelSize2(Math.Max(1, checked((int)(Math.Ceiling(bounds.Width * dpi) * scale))),
             Math.Max(1, checked((int)(Math.Ceiling(bounds.Height * dpi) * scale))));
     }
+
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
         => Source is { } source ? new Size2(source.Width, source.Height) : Size2.Zero;
+
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
