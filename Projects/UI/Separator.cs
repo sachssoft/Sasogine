@@ -8,18 +8,29 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>Displays a passive horizontal or vertical separator.</summary>
 public sealed class Separator : Control
 {
-    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Horizontal);
+    /// <summary>Cached notification for changes to the separator orientation.</summary>
     private static readonly PropertyChangedEventArgs OrientationArgs = new(nameof(Orientation));
 
+    /// <summary>Stores the separator orientation and its local and styled values.</summary>
+    private StyleProperty<Orientation> _styleOrientation = new(Orientation.Horizontal);
+
     /// <summary>Creates a non-interactive separator.</summary>
-    public Separator() { IsHitTestVisible = false; IsFocusable = false; }
+    public Separator()
+    {
+        IsHitTestVisible = false;
+        IsFocusable = false;
+    }
 
     /// <summary>Gets or sets the direction of the separator line.</summary>
     [StyleProperty(Category = "Layout")]
     public Orientation Orientation
     {
         get => _styleOrientation.Value;
-        set { if (_styleOrientation.SetLocal(value)) NotifyPropertyChanged(OrientationArgs); }
+        set
+        {
+            if (_styleOrientation.SetLocal(value))
+                NotifyPropertyChanged(OrientationArgs);
+        }
     }
 
     /// <inheritdoc/>
@@ -36,24 +47,41 @@ public sealed class Separator : Control
     {
         Bounds2 b = ContentBounds;
         var line = new Bounds2(b.X - Bounds.X, b.Y - Bounds.Y, b.Width, b.Height);
-        if (line.Width > 0 && line.Height > 0 && !context.DrawSkinPart(this, "Line", line)) context.FillRectangle(line, TextColor);
+
+        if (line.Width > 0 && line.Height > 0 && !context.DrawSkinPart(this, "Line", line))
+            context.FillRectangle(line, TextColor);
     }
 
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
+
         foreach (var entry in style.Values)
-            if (entry.Key == nameof(Orientation) && _styleOrientation.Apply(Converters.Convert<Orientation>("Orientation", entry.Value))) NotifyPropertyChanged(OrientationArgs);
+        {
+            switch (entry.Key)
+            {
+                case nameof(Orientation):
+                    if (_styleOrientation.Apply(Converters.Convert<Orientation>("Orientation", entry.Value)))
+                        NotifyPropertyChanged(OrientationArgs);
+                    break;
+            }
+        }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property == nameof(Orientation) ? _styleOrientation.HasLocalValue : base.IsStyleLocal(property);
 
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
-        if (property == nameof(Orientation)) { if (_styleOrientation.ClearLocal()) NotifyPropertyChanged(OrientationArgs); }
-        else base.ResetStyleProperty(property);
+        if (property == nameof(Orientation))
+        {
+            if (_styleOrientation.ClearLocal())
+                NotifyPropertyChanged(OrientationArgs);
+        }
+        else
+            base.ResetStyleProperty(property);
     }
 
     /// <inheritdoc/>
@@ -67,6 +95,8 @@ public sealed class Separator : Control
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
-        if (_styleOrientation.CommitStyle()) NotifyPropertyChanged(OrientationArgs);
+
+        if (_styleOrientation.CommitStyle())
+            NotifyPropertyChanged(OrientationArgs);
     }
 }
