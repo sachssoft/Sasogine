@@ -26,6 +26,15 @@
 		<Compile Update="TreeView.Properties.cs">
 			<DependentUpon>TreeView.cs</DependentUpon>
 		</Compile>
+		<Compile Update="ScrollViewer.Properties.cs">
+			<DependentUpon>ScrollViewer.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ScrollBar.Properties.cs">
+			<DependentUpon>ScrollBar.cs</DependentUpon>
+		</Compile>
+		<Compile Update="Slider.Properties.cs">
+			<DependentUpon>Slider.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ButtonBase.Properties.cs">
 			<DependentUpon>ButtonBase.cs</DependentUpon>
 		</Compile>
