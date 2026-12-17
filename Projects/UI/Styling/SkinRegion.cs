@@ -8,6 +8,9 @@ namespace Sachssoft.Engine.Controls.Styling;
 /// <param name="Slice">The validated nine-patch border extents, when applicable.</param>
 public sealed record SkinRegion(Rectangle Source, string Mode, PixelInsets2 Slice)
 {
+    /// <summary>Gets the optional rendered nine-patch border extents.</summary>
+    public PixelInsets2? DestinationInsets { get; init; }
+
     /// <summary>Gets the natural logical size derived from source pixel dimensions.</summary>
     public Size2 NaturalSize
     {

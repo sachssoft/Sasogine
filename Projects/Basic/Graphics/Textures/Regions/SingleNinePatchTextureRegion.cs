@@ -17,8 +17,9 @@ public sealed class SingleNinePatchTextureRegion : ITextureRegion, ISourceRegion
     /// <param name="sourceBounds">The source rectangle in pixels.</param>
     /// <param name="insets">The fixed border extents in source pixels.</param>
     /// <param name="repeatMode">The initial repetition mode for flexible axes.</param>
+    /// <param name="destinationInsets">Optional rendered border extents in logical units.</param>
     public SingleNinePatchTextureRegion(Texture2D texture, PixelBounds2 sourceBounds,
-        PixelInsets2 insets, RepeatMode repeatMode = RepeatMode.None)
+        PixelInsets2 insets, RepeatMode repeatMode = RepeatMode.None, PixelInsets2? destinationInsets = null)
     {
         TextureRegion.ValidateSource(texture, sourceBounds);
         TextureRegion.ValidateRepeatMode(repeatMode);
@@ -28,6 +29,10 @@ public sealed class SingleNinePatchTextureRegion : ITextureRegion, ISourceRegion
             (long)insets.Top + insets.Bottom >= sourceBounds.Height)
             throw new ArgumentOutOfRangeException(nameof(insets));
 
+        if (destinationInsets is { } d && (d.Left < 0 || d.Top < 0 || d.Right < 0 || d.Bottom < 0))
+            throw new ArgumentOutOfRangeException(nameof(destinationInsets));
+
+        DestinationInsets = destinationInsets;
         Texture = texture;
         SourceBounds = sourceBounds;
         Insets = insets;
@@ -52,6 +57,9 @@ public sealed class SingleNinePatchTextureRegion : ITextureRegion, ISourceRegion
         get;
     }
 
+    /// <summary>Gets the optional rendered border extents, independent of source slicing.</summary>
+    public PixelInsets2? DestinationInsets { get; }
+
     /// <summary>Gets or sets repetition along flexible patch axes.</summary>
     public RepeatMode RepeatMode
     {
@@ -71,8 +79,9 @@ public sealed class SingleNinePatchTextureRegion : ITextureRegion, ISourceRegion
         PixelBounds2 source = SourceBounds;
         Span<int> sourceX = stackalloc int[4] { source.Left, source.Left + Insets.Left, source.Right - Insets.Right, source.Right };
         Span<int> sourceY = stackalloc int[4] { source.Top, source.Top + Insets.Top, source.Bottom - Insets.Bottom, source.Bottom };
-        var (left, right) = TextureRegion.FitEdges(destination.Width, Insets.Left, Insets.Right);
-        var (top, bottom) = TextureRegion.FitEdges(destination.Height, Insets.Top, Insets.Bottom);
+        PixelInsets2 edges = DestinationInsets ?? Insets;
+        var (left, right) = TextureRegion.FitEdges(destination.Width, edges.Left, edges.Right);
+        var (top, bottom) = TextureRegion.FitEdges(destination.Height, edges.Top, edges.Bottom);
         Span<float> targetX = stackalloc float[4] { 0f, left, destination.Width - right, destination.Width };
         Span<float> targetY = stackalloc float[4] { 0f, top, destination.Height - bottom, destination.Height };
         bool repeatX = RepeatMode is RepeatMode.RepeatX or RepeatMode.RepeatXY;
@@ -87,7 +96,7 @@ public sealed class SingleNinePatchTextureRegion : ITextureRegion, ISourceRegion
                 Bounds2 target = new(destination.X + targetX[x], destination.Y + targetY[y],
                     targetX[x + 1] - targetX[x], targetY[y + 1] - targetY[y]);
                 TextureRegion.DrawSection(batch, Texture, part, target,
-                    x == 1 && repeatX, y == 1 && repeatY, x != 1, y != 1,
+                    x == 1 && repeatX, y == 1 && repeatY, x != 1 && !DestinationInsets.HasValue, y != 1 && !DestinationInsets.HasValue,
                     x == 2, y == 2, color, layerDepth);
             }
         }

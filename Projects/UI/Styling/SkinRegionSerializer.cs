@@ -35,6 +35,7 @@ internal static class SkinRegionSerializer
 
         var source = ReadSource(element, frames, atlases);
         PixelInsets2 insets = PixelInsets2.Zero;
+        PixelInsets2? destinationInsets = null;
         StretchMode stretch = StretchMode.Fill;
         RepeatMode repeat = RepeatMode.None;
         Orientation orientation = Orientation.Horizontal;
@@ -78,6 +79,8 @@ internal static class SkinRegionSerializer
 
             case nameof(SingleNinePatchTextureRegion):
                 insets = ReadInsets(Required(element, "insets"), source.Bounds);
+                if ((string?)element.Attribute("destinationInsets") is string target)
+                    destinationInsets = ReadDestinationInsets(target);
                 repeat = ReadRepeat(element);
                 break;
 
@@ -85,7 +88,7 @@ internal static class SkinRegionSerializer
                 throw new InvalidDataException($"Unknown skin region type '{type}'.");
         }
 
-        return (new SkinRegion(source.Bounds, mode, insets), textures =>
+        return (new SkinRegion(source.Bounds, mode, insets) { DestinationInsets = destinationInsets }, textures =>
         {
             Texture2D texture = textures[source.Atlas];
             PixelBounds2 bounds = source.Bounds;
@@ -99,7 +102,7 @@ internal static class SkinRegionSerializer
                 nameof(StretchTextureRegion) => new StretchTextureRegion(texture, bounds, stretch),
                 nameof(TileTextureRegion) => new TileTextureRegion(texture, bounds, repeat),
                 nameof(SingleThreePatchTextureRegion) => new SingleThreePatchTextureRegion(texture, bounds, orientation, start, end, repeat),
-                nameof(SingleNinePatchTextureRegion) => new SingleNinePatchTextureRegion(texture, bounds, insets, repeat),
+                nameof(SingleNinePatchTextureRegion) => new SingleNinePatchTextureRegion(texture, bounds, insets, repeat, destinationInsets),
                 _ => throw new InvalidDataException("Unknown skin region type.")
             };
         });
@@ -143,6 +146,8 @@ internal static class SkinRegionSerializer
                 result = Single(nameof(SingleNinePatchTextureRegion), nine.Texture, nine.SourceBounds);
                 PixelInsets2 p = nine.Insets;
                 result.SetAttributeValue("insets", FormattableString.Invariant($"{p.Left},{p.Top},{p.Right},{p.Bottom}"));
+                if (nine.DestinationInsets is { } d)
+                    result.SetAttributeValue("destinationInsets", FormattableString.Invariant($"{d.Left},{d.Top},{d.Right},{d.Bottom}"));
                 result.SetAttributeValue("repeatMode", nine.RepeatMode.ToString());
                 break;
 
@@ -415,6 +420,18 @@ internal static class SkinRegionSerializer
             (long)left + right >= bounds.Width || (long)top + bottom >= bounds.Height)
             throw new InvalidDataException("Insets must leave a positive source center.");
 
+        return new PixelInsets2(left, top, right, bottom);
+    }
+
+    /// <summary>Reads four nonnegative rendered border extents.</summary>
+    private static PixelInsets2 ReadDestinationInsets(string value)
+    {
+        string[] pieces = value.Split(',');
+        if (pieces.Length != 4)
+            throw new InvalidDataException("destinationInsets requires four values.");
+        int left = ReadInt(pieces[0]), top = ReadInt(pieces[1]), right = ReadInt(pieces[2]), bottom = ReadInt(pieces[3]);
+        if (left < 0 || top < 0 || right < 0 || bottom < 0)
+            throw new InvalidDataException("Destination insets must be nonnegative.");
         return new PixelInsets2(left, top, right, bottom);
     }
 
