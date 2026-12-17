@@ -1071,10 +1071,12 @@ public sealed partial class TimelineControl : ContainerControl
 
         if (input.Type == ControlInputEventType.PointerWheel && Contains(ContentBounds, input.Position.X, input.Position.Y))
         {
+            double previousStart = ViewStart;
+            float previousVertical = VerticalOffset, previousScale = PixelsPerSecond;
             if (input.Control) ZoomAt(input.Position, MathF.Pow(1.15f, Math.Clamp(input.WheelDelta / 120f, -16, 16)));
             else if (input.Shift) ViewStart -= input.WheelDelta / 120d * 60 / PixelsPerSecond;
             else VerticalOffset -= input.WheelDelta / 120f * TrackHeight * 3;
-            args.Handled = true;
+            args.Handled = ViewStart != previousStart || VerticalOffset != previousVertical || PixelsPerSecond != previousScale;
             return;
         }
         if (input.Type == ControlInputEventType.PointerDown && Contains(ContentBounds, input.Position.X, input.Position.Y))
@@ -1132,7 +1134,10 @@ public sealed partial class TimelineControl : ContainerControl
             return;
         }
         if (input.Type != ControlInputEventType.KeyDown) return;
-        if (input.Key == Keys.Space) IsPlaying = !IsPlaying;
+        if (input.Key == Keys.Space)
+        {
+            if (!input.IsRepeat) IsPlaying = !IsPlaying;
+        }
         else if (input.Key == Keys.Home) Time = 0;
         else if (input.Key == Keys.End) Time = Duration;
         else if (input.Key is Keys.Add or Keys.OemPlus) ZoomAt(new Vector2(_plot.X + _plot.Width / 2, _plot.Y), 1.25f);

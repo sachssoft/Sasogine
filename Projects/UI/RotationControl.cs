@@ -434,6 +434,12 @@ public sealed partial class RotationControl : Control
             return;
         }
 
+        if (IsEditing && (!CanEdit || AngleDegrees != _lastWritten))
+        {
+            Stop(true, AngleDegrees == _lastWritten);
+            args.Handled = true;
+            return;
+        }
         if (!CanEdit)
             return;
 
@@ -448,8 +454,10 @@ public sealed partial class RotationControl : Control
             _pointer = i.Pointer;
             context.CapturePointer(this);
             EditStarted?.Invoke(this, EventArgs.Empty);
-            if (IsEditing)
+            if (IsEditing && CanEdit && AngleDegrees == _lastWritten)
                 Position(i.Position, i.Shift);
+            if (IsEditing && (!CanEdit || AngleDegrees != _lastWritten))
+                Stop(true, AngleDegrees == _lastWritten);
             args.Handled = true;
         }
         else if (IsEditing && i.Pointer == _pointer)
@@ -462,7 +470,7 @@ public sealed partial class RotationControl : Control
             else if (i.Type == ControlInputEventType.PointerUp && i.Button == MouseButton.Left)
             {
                 Position(i.Position, i.Shift);
-                Stop(false);
+                Stop(!CanEdit || AngleDegrees != _lastWritten, AngleDegrees == _lastWritten);
                 args.Handled = true;
             }
         }

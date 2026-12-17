@@ -36,6 +36,12 @@ public partial class Canvas : ContainerControl, IControlAdornment
     /// <summary>Stores the initial pointer in canvas layout coordinates.</summary>
     private Vector2 _startPointer;
 
+    /// <summary>Stores the last processed pointer position for the active gesture.</summary>
+    private Vector2 _lastPointer;
+
+    /// <summary>Stores the last processed Shift modifier for the active gesture.</summary>
+    private bool _lastShift;
+
     /// <summary>Stores whether an editor gesture is active.</summary>
     private bool _dragging;
 
@@ -169,7 +175,6 @@ public partial class Canvas : ContainerControl, IControlAdornment
         if (_dragging && input.Type == ControlInputEventType.KeyDown && input.Key == Keys.Escape)
         {
             FinishGesture(true);
-            context.ReleasePointer(this, _pointer);
             args.Handled = true;
             return;
         }
@@ -177,24 +182,20 @@ public partial class Canvas : ContainerControl, IControlAdornment
         {
             if (input.Type == ControlInputEventType.PointerMove)
             {
-                if (!IsEditingEnabled || _selectedItem is not CanvasItem active || active.IsLocked || !ReferenceEquals(active.Parent, this))
-                    FinishGesture(true);
-                else
-                    UpdateGesture(input);
+                UpdateActiveGesture(input);
                 args.Handled = true;
                 return;
             }
             if (input.Type == ControlInputEventType.PointerUp && input.Button == MouseButton.Left)
             {
+                UpdateActiveGesture(input);
                 FinishGesture(false);
-                context.ReleasePointer(this, _pointer);
                 args.Handled = true;
                 return;
             }
             if (input.Type == ControlInputEventType.PointerCancel)
             {
                 FinishGesture(true);
-                context.ReleasePointer(this, _pointer);
                 args.Handled = true;
                 return;
             }
@@ -213,14 +214,15 @@ public partial class Canvas : ContainerControl, IControlAdornment
             SelectedItem = hit;
             operation = hit is { IsLocked: false, AllowMove: true } ? CanvasEditOperation.Move : CanvasEditOperation.None;
         }
-        if (_selectedItem is not CanvasItem selected || selected.IsLocked || operation == CanvasEditOperation.None)
+        if (_selectedItem is not CanvasItem selected || !CanTransform(selected, operation) || selected.Size.Width <= 0 || selected.Size.Height <= 0)
             return;
 
         _operation = operation;
         _handle = handle;
         _pointer = input.Pointer;
         _start = new Transform2State(selected);
-        _startPointer = input.Position;
+        _startPointer = _lastPointer = input.Position;
+        _lastShift = input.Shift;
         _startInverse = Matrix.Invert(selected.VisualTransform);
         Vector2 pivot = PivotPosition(selected) + new Vector2(Bounds.X, Bounds.Y);
         _lastAngle = MathF.Atan2(input.Position.Y - pivot.Y, input.Position.X - pivot.X);
@@ -245,6 +247,8 @@ public partial class Canvas : ContainerControl, IControlAdornment
         base.Prepare();
         if (_selectedItem is not null && !ReferenceEquals(_selectedItem.Parent, this))
             SelectedItem = null;
+        else if (_dragging && (_selectedItem is not CanvasItem item || !CanTransform(item, _operation)))
+            FinishGesture(true);
     }
 
     /// <summary>Gets a resize handle position after the item's visual transformation.</summary>
@@ -307,6 +311,38 @@ public partial class Canvas : ContainerControl, IControlAdornment
             return scale ? CanvasEditOperation.Scale : CanvasEditOperation.Resize;
         }
         return CanvasEditOperation.None;
+    }
+
+    /// <summary>Checks whether the selected item still permits the requested operation.</summary>
+    /// <param name="item">The selected item.</param>
+    /// <param name="operation">The active transformation.</param>
+    /// <returns>Whether the operation is available.</returns>
+    private bool CanTransform(CanvasItem item, CanvasEditOperation operation) =>
+        IsEditingEnabled && ReferenceEquals(item.Parent, this) && item.IsVisible && item.IsEnabled && !item.IsLocked &&
+        (operation switch
+        {
+            CanvasEditOperation.Move => item.AllowMove,
+            CanvasEditOperation.Resize => item.AllowResize,
+            CanvasEditOperation.Scale => item.AllowScale,
+            CanvasEditOperation.Rotate => item.AllowRotate,
+            CanvasEditOperation.Pivot => item.AllowPivot,
+            _ => false
+        });
+
+    /// <summary>Validates an active gesture and applies its latest pointer position.</summary>
+    /// <param name="input">The captured input event.</param>
+    private void UpdateActiveGesture(ControlInputEvent input)
+    {
+        if (_selectedItem is not CanvasItem item || !CanTransform(item, _operation))
+        {
+            FinishGesture(true);
+            return;
+        }
+        if (_lastPointer == input.Position && _lastShift == input.Shift)
+            return;
+        _lastPointer = input.Position;
+        _lastShift = input.Shift;
+        UpdateGesture(input);
     }
 
     /// <summary>Applies a captured pointer change relative to the original transform.</summary>
@@ -394,7 +430,11 @@ public partial class Canvas : ContainerControl, IControlAdornment
     {
         if (!_dragging || _selectedItem is not CanvasItem item || _start is not Transform2State start)
             return;
+        CanvasEditOperation operation = _operation;
+        ControlPointer pointer = _pointer;
         _dragging = false;
+        _start = null;
+        _operation = CanvasEditOperation.None;
         if (cancel)
         {
             item.Position = start.Position;
@@ -403,10 +443,9 @@ public partial class Canvas : ContainerControl, IControlAdornment
             item.Rotation = start.Rotation;
             item.RotationPivot = start.RotationPivot;
         }
-        RaiseTransform(cancel ? SelectionTransformState.Cancelled : SelectionTransformState.Completed);
-        _start = null;
-        _operation = CanvasEditOperation.None;
-        Workspace?.ReleasePointer(this, _pointer);
+        Workspace?.ReleasePointer(this, pointer);
+        TransformChanged?.Invoke(this, new CanvasTransformEventArgs(item, operation,
+            cancel ? SelectionTransformState.Cancelled : SelectionTransformState.Completed, start));
     }
 
     /// <summary>Raises a gesture lifecycle notification with its original transform.</summary>

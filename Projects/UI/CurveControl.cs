@@ -171,6 +171,9 @@ public partial class CurveControl : Control
     /// <summary>Indicates an active drag operation.</summary>
     private bool _dragging;
 
+    /// <summary>Stores the source point index captured by the active edit.</summary>
+    private int _editIndex = -1;
+
     /// <summary>Indicates an active pan operation.</summary>
     private bool _panning;
 
@@ -301,6 +304,8 @@ public partial class CurveControl : Control
         {
             if (value < -1 || value >= (EditableCurve?.Points.Count ?? 0))
                 throw new ArgumentOutOfRangeException(nameof(value));
+            if (_dragging && value != _editIndex)
+                EndInteraction(true, true);
             ConfigSelectedIndex = value;
             NotifySelection();
         }
@@ -672,7 +677,7 @@ public partial class CurveControl : Control
         else
             ConfigSelectedIndex = -1;
         _readOnly.EnsureChange(IsReadOnly);
-        if (_dragging && _readOnly.NewValue)
+        if (_dragging && (_readOnly.NewValue || SelectedIndex != _editIndex))
             EndInteraction(true, true);
         bool viewReady = _viewMinimum.WasEnsured && _viewMaximum.WasEnsured;
         bool viewChanged = _viewMinimum.EnsureChange(ConfigCurveViewMinimum) | _viewMaximum.EnsureChange(ConfigCurveViewMaximum);
@@ -1008,6 +1013,12 @@ public partial class CurveControl : Control
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
         var e = args.Input;
+        if (_dragging && !IsActivePointEditValid())
+        {
+            EndInteraction(true, true);
+            args.Handled = true;
+            return;
+        }
         if (e.Type == ControlInputEventType.KeyDown && e.Key == Keys.Escape && (_dragging || _panning))
         {
             EndInteraction(true, true);
@@ -1017,37 +1028,33 @@ public partial class CurveControl : Control
 
         if ((_dragging || _panning) && e.Pointer == _pointer)
         {
-            if (e.Type == ControlInputEventType.PointerMove)
+            if (e.Type == ControlInputEventType.PointerCancel)
             {
-                if (_panning)
-                {
-                    Pan(e.Position - _lastPosition);
-                    _lastPosition = e.Position;
-                }
-                else if (_editModel is EditableCurve model && SelectedIndex >= 0)
-                {
-                    var next = ConstrainPoint(model, SelectedIndex, FromScreen(e.Position - _grabOffset), e.Shift);
-                    int revision = model.Revision;
-                    model.SetPoint(SelectedIndex, next);
-                    if (revision != model.Revision)
-                        Changed(model);
-                }
-
+                EndInteraction(true, true);
                 args.Handled = true;
                 return;
             }
-
-            if (e.Type == ControlInputEventType.PointerUp && e.Button == _button)
+            if (e.Type == ControlInputEventType.PointerMove || e.Type == ControlInputEventType.PointerUp && e.Button == _button)
             {
-                if (_dragging && _editModel is EditableCurve model && SelectedIndex >= 0)
+                if (_panning)
                 {
+                    if (e.Position != _lastPosition)
+                        Pan(e.Position - _lastPosition);
+                    _lastPosition = e.Position;
+                }
+                else if (_editModel is EditableCurve model && _editIndex >= 0)
+                {
+                    var next = ConstrainPoint(model, _editIndex, FromScreen(e.Position - _grabOffset), e.Shift);
                     int revision = model.Revision;
-                    model.SetPoint(SelectedIndex, ConstrainPoint(model, SelectedIndex, FromScreen(e.Position - _grabOffset), e.Shift));
+                    model.SetPoint(_editIndex, next);
                     if (revision != model.Revision)
                         Changed(model);
                 }
 
-                EndInteraction(false, true);
+                if (_dragging && !IsActivePointEditValid())
+                    EndInteraction(true, true);
+                else if (e.Type == ControlInputEventType.PointerUp)
+                    EndInteraction(false, true);
                 args.Handled = true;
                 return;
             }
@@ -1075,13 +1082,14 @@ public partial class CurveControl : Control
                 return;
             }
 
+            EditableCurve? clickedModel = EditableCurve;
             int hit = HitPoint(e.Position);
             if (hit < 0 && !Contains(_plot, e.Position.X, e.Position.Y))
                 return;
             if (e.Button == MouseButton.Right && hit >= 0)
             {
                 SelectedIndex = hit;
-                if (!IsReadOnly)
+                if (!IsReadOnly && SelectedIndex == hit && ReferenceEquals(EditableCurve, clickedModel))
                     RemoveSelectedPoint();
                 args.Handled = true;
                 return;
@@ -1092,9 +1100,10 @@ public partial class CurveControl : Control
             if (hit >= 0)
             {
                 SelectedIndex = hit;
-                if (!IsReadOnly)
+                if (!IsReadOnly && SelectedIndex == hit && clickedModel is { } selectedModel && ReferenceEquals(EditableCurve, selectedModel) && hit < selectedModel.Points.Count)
                 {
-                    _editModel = EditableCurve!;
+                    _editModel = selectedModel;
+                    _editIndex = hit;
                     _before = Snapshot(_editModel);
                     _grabOffset = e.Position - ToScreen(_editModel.Points[hit]);
                     _pointer = e.Pointer;
@@ -1108,7 +1117,7 @@ public partial class CurveControl : Control
             {
                 SelectedIndex = -1;
                 bool doubleClick = _time - _lastClickTime <= .35 && Vector2.DistanceSquared(e.Position, _backgroundClick) <= 64;
-                if (!IsReadOnly && (e.Control || doubleClick))
+                if (!IsReadOnly && ReferenceEquals(EditableCurve, clickedModel) && (e.Control || doubleClick))
                 {
                     var point = FromScreen(e.Position);
                     if (point.X > 0 && point.X < 1 && EditableCurve!.Points.All(p => Math.Abs((double)p.X - point.X) >= EditableCurve.MinimumSpacing))
@@ -1183,6 +1192,11 @@ public partial class CurveControl : Control
         }
     }
 
+    /// <summary>Checks whether the captured point still belongs to the unchanged editable source.</summary>
+    /// <returns>Whether the current point edit can safely continue.</returns>
+    private bool IsActivePointEditValid() => !IsReadOnly && SelectedIndex == _editIndex &&
+        ReferenceEquals(Curve, _editModel) && _editModel?.Revision == _observedRevision;
+
     private void EndInteraction(bool cancelled, bool restore)
     {
         if (!_dragging && !_panning)
@@ -1216,6 +1230,7 @@ public partial class CurveControl : Control
         }
 
         _editModel = null;
+        _editIndex = -1;
         _before = null;
     }
 

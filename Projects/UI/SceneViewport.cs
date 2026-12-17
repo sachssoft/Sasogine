@@ -75,7 +75,7 @@ public partial class SceneViewport : Control, IColorPickSource
         get => _render;
         set
         {
-            if (SetNotify(ref _render, value, RenderArgs)) _targetReady = false;
+            SetNotify(ref _render, value, RenderArgs);
         }
     }
 
@@ -122,7 +122,7 @@ public partial class SceneViewport : Control, IColorPickSource
         set
         {
             if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
-            if (SetNotify(ref _multiSampleCount, value, SamplesArgs)) _targetReady = false;
+            SetNotify(ref _multiSampleCount, value, SamplesArgs);
         }
     }
 
@@ -150,9 +150,12 @@ public partial class SceneViewport : Control, IColorPickSource
     }
 
     /// <summary>Gets the planned scene resolution in pixels using the last processed workspace layout.</summary>
-    public PixelSize2 RenderSize => Source is { } source && !UseDirectRendering
+    public PixelSize2 RenderSize => Source is { } source && !UsesDirectScene
         ? new PixelSize2(source.Width, source.Height)
-        : GetRenderSize(Workspace?.FrameScale ?? 1, UseDirectRendering ? 1 : RenderScale);
+        : GetRenderSize(Workspace?.FrameScale ?? 1, UsesDirectScene ? 1 : RenderScale);
+
+    /// <summary>Gets whether direct rendering has an actual scene callback.</summary>
+    private bool UsesDirectScene => UseDirectRendering && Render is not null;
 
     internal RenderTargetColorSource? ColorSource => _colorSource;
 
@@ -213,8 +216,16 @@ public partial class SceneViewport : Control, IColorPickSource
     {
         Bounds2 bounds = ContentBounds;
         if (bounds.Width <= 0 || bounds.Height <= 0) return PixelSize2.Zero;
-        return new PixelSize2(Math.Max(1, checked((int)(Math.Ceiling(bounds.Width * dpi) * scale))),
-            Math.Max(1, checked((int)(Math.Ceiling(bounds.Height * dpi) * scale))));
+        return new PixelSize2(Math.Max(1, checked((int)(Math.Ceiling((double)bounds.Width * dpi * scale)))),
+            Math.Max(1, checked((int)(Math.Ceiling((double)bounds.Height * dpi * scale)))));
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs notification)
+    {
+        if (notification.PropertyName is nameof(Render) or nameof(Source) or nameof(UseDirectRendering) or nameof(RenderScale) or nameof(MultiSampleCount) or nameof(ClearColor))
+            _targetReady = false;
+        base.OnPropertyChanged(notification);
     }
 
     /// <inheritdoc/>

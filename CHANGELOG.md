@@ -99,6 +99,9 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed tile slot constraints, hidden tile bounds, virtual extents and scroll anchoring during resizing.
 * [Bug] Unified adaptive tile sizing and enforced minimum virtual tile dimensions.
 * [Bug] Cancelled stale interactions when recycled presentations move to a different source index.
+* [Bug] Fixed Canvas final pointer updates and cancelled unavailable Canvas, CurveControl and RotationControl edits.
+* [Bug] Prevented repeated timeline playback toggles and allowed wheel input to bubble at navigation limits.
+* [Bug] Invalidated outdated SceneViewport render targets and corrected fallback texture resolution.
 
 
 ### Platforms
