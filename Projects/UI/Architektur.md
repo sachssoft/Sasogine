@@ -45,6 +45,10 @@ if (_button.IsPressed)
 
 Im Draw folgt `_workspace.Draw(_draw)`. Layout und Zeichnen verwenden denselben Font, Viewport und Scale. Draw verändert keine Properties, Eingaben oder Styles.
 
+## Toggle-Hierarchie
+
+`ToggleButtonBase` ist abstrakt und besitzt `bool? IsChecked`, `CheckedChanged` und gemeinsame Aktivierung. `ToggleButton` ergänzt `IsThreeState`; `CheckBox` und `ToggleSwitch` spezialisieren seine Darstellung. `SelectorButton` ergänzt die exklusive Gruppenauswahl; `RadioButton` verwendet dieselbe Gruppenauswahl mit einem Glyph. `null` ist programmatisch bei allen auswählbaren Buttons möglich; Selector- und Radio-Buttons setzen bei Aktivierung ausschließlich `true`.
+
 ## Button-Zustände
 
 `IsPressed` bedeutet: in diesem Update erfolgreich aktiviert. `IsHeld` beschreibt den gehaltenen Zustand; `IsReleased` die Freigabe im aktuellen Update. `IsHovered` beschreibt den aktuellen Hover-Zustand. Frame-Pulse werden beim nächsten Workspace-Update zurückgesetzt. Events und ICommand mit CommandParameter bleiben verfügbar; Eingabe wird ohne versteckte Timer übergeben.

@@ -41,6 +41,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] **Controls**: Exposed individual file and color dialog action buttons and added a typed message box button factory.
 * [Change] Breaking change: Renamed the ShapeBatch brush API to `ShapePaint` and the `Graphics.Paints` types; use `Pen.Paint` and update brush-named arguments.
 * [Change] **Controls**: Pure layout containers no longer apply implicit styles; explicit layout styles and existing spacing defaults remain supported.
+* [Change] **Controls**: Breaking change: introduced `ToggleButtonBase` with nullable `IsChecked`; `RadioButton` now derives from `SelectorButton`, and `Switch` and its skin key are renamed to `ToggleSwitch`.
 * [Improve] **Controls**: Made `ButtonBase` abstract and separated its properties into a nested project file; instantiate `Button` instead.
 * [Improve] **Controls**: Separated container, content and items properties into nested project files and removed redundant container style overrides.
 * [Improve] **Controls**: Separated base control and header content properties into nested project files and organized their fields.

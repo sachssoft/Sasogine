@@ -139,7 +139,7 @@ internal sealed class EditorView
             Width = 72
         };
         viewTools.Children.Add(grid);
-        grid.CheckedChanged += (_, _) => Canvas.ShowGrid = grid.IsChecked;
+        grid.CheckedChanged += (_, _) => Canvas.ShowGrid = grid.IsChecked == true;
         var snap = new ToggleButton()
         {
             Content = new TextBlock
@@ -150,7 +150,7 @@ internal sealed class EditorView
             Width = 115
         };
         viewTools.Children.Add(snap);
-        snap.CheckedChanged += (_, _) => Canvas.Snap = snap.IsChecked;
+        snap.CheckedChanged += (_, _) => Canvas.Snap = snap.IsChecked == true;
         var body = new Grid()
         {
             Spacing = 12

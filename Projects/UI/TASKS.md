@@ -43,7 +43,7 @@ Nur implementieren, wenn kein geeignetes vorhandenes Control existiert:
 | `PageIndicator` | Seitenanzeige für Carousel und paginierte Ansichten |
 | `SegmentedControl` | Auswahl zwischen wenigen Optionen |
 | `BottomSheet` | Touchfreundliches Panel vom unteren Bildschirmrand |
-| `Switch` | Touchfreundlicher Ein-/Aus-Schalter |
+| `ToggleSwitch` | Touchfreundlicher Ein-/Aus-Schalter |
 | `RangeSlider` | Auswahl eines Wertebereichs |
 | `SwipeView` | Kontextaktionen durch Wischgesten |
 | `RefreshView` | Optionales Pull-to-Refresh |

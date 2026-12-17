@@ -853,7 +853,7 @@
       <Value property="ContentHorizontalAlignment" value="Start" />
       <Value property="ContentVerticalAlignment" value="Center" />
     </Style>
-    <Style key="Switch" basedOn="Control">
+    <Style key="ToggleSwitch" basedOn="Control">
       <Value property="Padding" value="0,0,0,0" />
       <Value property="MinWidth" value="52" />
       <Value property="MinHeight" value="44" />

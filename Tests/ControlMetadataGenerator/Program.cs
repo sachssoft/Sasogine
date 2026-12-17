@@ -5,23 +5,27 @@ using Sachssoft.Engine.Controls.Styling;
 using Sachssoft.Sasogine.Analyzers;
 
 var registry = new UIRegistry().Metadata;
-var properties = registry.GetProperties(typeof(Switch)).ToDictionary(p => p.Name);
+var properties = registry.GetProperties(typeof(ToggleSwitch)).ToDictionary(p => p.Name);
 Require(properties.ContainsKey(nameof(Control.Padding)), "Forwarded inherited property was not generated.");
 Require(properties.ContainsKey(nameof(Control.FontSize)), "Inherited font property was not generated.");
-Require(properties[nameof(Switch.ThumbSize)].DefaultValue is float size && size == 24f, "Wrong thumb fallback.");
-Require(properties[nameof(Switch.ThumbSize)].Converter == "Single", "Wrong persisted converter.");
-Require(properties[nameof(Switch.ThumbSize)].Category == "Appearance", "Explicit category was lost.");
-Require(properties[nameof(Switch.ThumbColor)].HasDefaultValue, "Known color fallback was not generated.");
+Require(properties[nameof(ToggleSwitch.ThumbSize)].DefaultValue is float size && size == 24f, "Wrong thumb fallback.");
+Require(properties[nameof(ToggleSwitch.ThumbSize)].Converter == "Single", "Wrong persisted converter.");
+Require(properties[nameof(ToggleSwitch.ThumbSize)].Category == "Appearance", "Explicit category was lost.");
+Require(properties[nameof(ToggleSwitch.ThumbColor)].HasDefaultValue, "Known color fallback was not generated.");
 Require(properties[nameof(Control.Width)].IsNullable, "Nullable style value was not detected.");
-Require(registry.Find(typeof(Switch))?.Factory?.Invoke() is Switch, "Concrete factory was not generated.");
+Require(registry.Find(typeof(ToggleSwitch))?.Factory?.Invoke() is ToggleSwitch, "Concrete factory was not generated.");
 Require(registry.Find(typeof(Control))?.Factory is null, "Root control should not have a factory.");
+Require(registry.Find(typeof(ToggleButtonBase))?.Factory is null, "The shared toggle base must remain abstract.");
+Require(properties[nameof(ToggleButtonBase.IsChecked)].IsNullable, "The shared checked state must be nullable.");
+Require(registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(SelectorButton.GroupName)), "RadioButton must inherit selector metadata.");
+Require(!registry.GetProperties(typeof(RadioButton)).Any(p => p.Name == nameof(ToggleButton.IsThreeState)), "RadioButton must not inherit three-state activation.");
 
 const string nativeManifest = """
 <UiSkin name="MetadataTest" atlas="metadata.atlas.xml">
   <Palette><Color name="Accent" value="#81AAE0" /></Palette>
   <Regions/>
   <Styles>
-    <Style key="Switch">
+    <Style key="ToggleSwitch">
       <Value property="TrackSize" value="60,32"/>
       <Value property="ThumbSize" value="20"/>
       <Value property="ThumbColor" value="{Color Accent}"/>
@@ -40,8 +44,8 @@ using var atlasStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(nati
 using var skin = ControlSkin.Read(manifestStream, atlasStream);
 var nativeRegistry = new UIRegistry();
 skin.Apply(nativeRegistry);
-var authored = nativeRegistry.Styles["Switch"];
-var nativeSwitch = (Switch)nativeRegistry.Create("Switch");
+var authored = nativeRegistry.Styles["ToggleSwitch"];
+var nativeSwitch = (ToggleSwitch)nativeRegistry.Create("ToggleSwitch");
 nativeSwitch.ApplyStyle(authored);
 Require(nativeSwitch.ThumbSize == 20f && nativeSwitch.TrackSize.Width == 60 &&
     nativeSwitch.Opacity == 0.6f && nativeSwitch.ThumbColor.R == 129, "Registered native values were filtered out.");

@@ -13,7 +13,7 @@ public class Expander : GroupBox
     private Expander(ExpanderHeaderButton toggle) : base(toggle)
     {
         _toggle = toggle;
-        _toggle.Clicked += (_, _) => IsExpanded = _toggle.IsChecked;
+        _toggle.Clicked += (_, _) => IsExpanded = _toggle.IsChecked == true;
     }
 
     /// <inheritdoc/>

@@ -1,37 +1,44 @@
-using System.ComponentModel;
-
 namespace Sachssoft.Engine.Controls;
-/// <summary>A two-state mobile-style switch with an optional content label and a skinnable track and thumb.</summary>
-/// <remarks>Touch taps, mouse clicks, Space, Enter and commands use the existing ToggleButton activation contract.
-/// The default style reserves a 44-pixel logical touch target. IsChecked and IsPressed remain deterministic update state.</remarks>
-public class Switch : ToggleButton
+
+/// <summary>
+/// A switch with a skinnable track and thumb; an indeterminate state displays only the track.
+/// </summary>
+public partial class ToggleSwitch : ToggleButton
 {
+    /// <summary>Identifies changes to TextSpacing.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TextSpacingArgs = new(nameof(TextSpacing));
+
+    /// <summary>Identifies changes to ThumbColor.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbColorArgs = new(nameof(ThumbColor));
+
+    /// <summary>Identifies changes to ThumbSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeArgs = new(nameof(ThumbSize));
+
+    /// <summary>Identifies changes to TrackSize.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TrackSizeArgs = new(nameof(TrackSize));
+
+    /// <summary>Stores the styled or locally assigned thumb color.</summary>
+    private StyleProperty<Color> _styleThumbColor = new(Color.White);
+
+    /// <summary>Stores the styled or locally assigned track size.</summary>
+    private StyleProperty<Size2> _styleTrackSize = new(new Size2(52, 28));
+
+    /// <summary>Stores the styled or locally assigned text spacing.</summary>
+    private StyleProperty<float> _styleTextSpacing = new(10f);
+
+    /// <summary>Stores the styled or locally assigned thumb size.</summary>
+    private StyleProperty<float> _styleThumbSize = new(24f);
+
     /// <summary>Creates an unchecked switch with a horizontal track.</summary>
-    public Switch()
+    public ToggleSwitch()
     {
-    }
-
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "Switch";
-    /// <summary>Gets the track bounds in workspace coordinates.</summary>
-    public Bounds2 TrackBounds => new(ContentBounds.X, ContentBounds.Y + (ContentBounds.Height - TrackSize.Height) / 2, TrackSize.Width, TrackSize.Height);
-
-    /// <summary>Gets the thumb bounds in workspace coordinates; checked places the thumb on the right.</summary>
-    public Bounds2 ThumbBounds
-    {
-        get
-        {
-            Bounds2 track = TrackBounds;
-            float inset = (track.Height - ThumbSize) / 2;
-            return new Bounds2(IsChecked ? track.Right - inset - ThumbSize : track.X + inset, track.Y + inset, ThumbSize, ThumbSize);
-        }
     }
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available)
     {
         if (!float.IsFinite(TrackSize.Width) || !float.IsFinite(TrackSize.Height) || TrackSize.Height <= 0 || TrackSize.Width < TrackSize.Height || !float.IsFinite(ThumbSize) || ThumbSize <= 0 || ThumbSize > TrackSize.Height || !float.IsFinite(TextSpacing) || TextSpacing < 0)
-            throw new InvalidOperationException("Switch dimensions must be finite and nonnegative, with a positive thumb fitting inside a horizontal track.");
+            throw new InvalidOperationException("ToggleSwitch dimensions must be finite and nonnegative, with a positive thumb fitting inside a horizontal track.");
         float offset = TrackSize.Width + (ContentPresenter is null ? 0 : TextSpacing);
         Size2 content = base.MeasureOverride(context, new Size2(MathF.Max(0, available.Width - offset), available.Height));
         return new Size2(offset + content.Width, MathF.Max(TrackSize.Height, content.Height));
@@ -45,14 +52,13 @@ public class Switch : ToggleButton
     }
 
     // Literal states avoid ToggleButton.SelectionState's concatenation in the draw loop.
-    private string SwitchState => IsChecked ? !IsAvailable() ? "Checked.Disabled" : IsHeld ? "Checked.Pressed" : IsPointerOver ? "Checked.Hover" : "Checked.Normal" : !IsAvailable() ? "Unchecked.Disabled" : IsHeld ? "Unchecked.Pressed" : IsPointerOver ? "Unchecked.Hover" : "Unchecked.Normal";
 
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
         string state = SwitchState;
         bool enabled = IsAvailable();
-        Color trackColor = !enabled ? DisabledBackground : IsChecked ? PressedBackground : Background;
+        Color trackColor = !enabled ? DisabledBackground : IsChecked == true ? PressedBackground : Background;
         if (enabled && IsPointerOver)
             trackColor = Color.Lerp(trackColor, Color.White, IsHeld ? .16f : .08f);
         Bounds2 track = TrackBounds, thumb = ThumbBounds;
@@ -60,11 +66,18 @@ public class Switch : ToggleButton
         thumb = new Bounds2(thumb.X - Bounds.X, thumb.Y - Bounds.Y, thumb.Width, thumb.Height);
         if (!context.DrawSkinPart(this, "Track", track, state, trackColor))
             DrawCapsule(context, track, trackColor);
+        if (IsChecked is null)
+            return;
+
         Color thumbColor = enabled ? ThumbColor : DisabledTextColor;
         if (!context.DrawSkinPart(this, "Thumb", thumb, state, thumbColor))
             DrawCapsule(context, thumb, thumbColor);
     }
 
+    /// <summary>Draws a rounded track or thumb using horizontal bands.</summary>
+    /// <param name="context">The drawing context.</param>
+    /// <param name="bounds">The local logical bounds.</param>
+    /// <param name="color">The fill color.</param>
     private static void DrawCapsule(ControlDrawContext context, Bounds2 bounds, Color color)
     {
         float radius = bounds.Height / 2;
@@ -78,66 +91,6 @@ public class Switch : ToggleButton
         }
     }
 
-    private StyleProperty<Size2> _styleTrackSize = new(new Size2(52, 28));
-    private static readonly PropertyChangedEventArgs TrackSizeArgs = new(nameof(TrackSize));
-    /// <summary>Gets or sets the logical track size. Width must be at least its height; both dimensions must be positive.</summary>
-    [StyleProperty(Category = "Appearance", Unit = "px")]
-    public Size2 TrackSize
-    {
-        get => _styleTrackSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleTrackSize.SetLocal(value))
-                NotifyPropertyChanged(TrackSizeArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleThumbSize = new(24f);
-    private static readonly PropertyChangedEventArgs ThumbSizeArgs = new(nameof(ThumbSize));
-    /// <summary>Gets or sets the logical thumb diameter. It must be positive and fit inside the track.</summary>
-    [StyleProperty(Category = "Appearance", Step = 1, Unit = "px")]
-    public float ThumbSize
-    {
-        get => _styleThumbSize.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleThumbSize.SetLocal(value))
-                NotifyPropertyChanged(ThumbSizeArgs);
-        }
-    }
-
-    private StyleProperty<float> _styleTextSpacing = new(10f);
-    private static readonly PropertyChangedEventArgs TextSpacingArgs = new(nameof(TextSpacing));
-    /// <summary>Gets or sets the nonnegative logical gap between the track and optional content.</summary>
-    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
-    public float TextSpacing
-    {
-        get => _styleTextSpacing.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleTextSpacing.SetLocal(value))
-                NotifyPropertyChanged(TextSpacingArgs);
-        }
-    }
-
-    private StyleProperty<Color> _styleThumbColor = new(Color.White);
-    private static readonly PropertyChangedEventArgs ThumbColorArgs = new(nameof(ThumbColor));
-    /// <summary>Gets or sets the enabled thumb tint. DisabledTextColor is used when the switch is unavailable.</summary>
-    [StyleProperty(Category = "Appearance")]
-    public Color ThumbColor
-    {
-        get => _styleThumbColor.Value;
-        set
-        {
-            VerifyTreeMutation();
-            if (_styleThumbColor.SetLocal(value))
-                NotifyPropertyChanged(ThumbColorArgs);
-        }
-    }
-
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -146,19 +99,19 @@ public class Switch : ToggleButton
         {
             switch (entry.Key)
             {
-                case "TrackSize":
+                case nameof(TrackSize):
                     if (_styleTrackSize.Apply(Converters.Convert<Size2>("Size2", entry.Value)))
                         NotifyPropertyChanged(TrackSizeArgs);
                     break;
-                case "ThumbSize":
+                case nameof(ThumbSize):
                     if (_styleThumbSize.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(ThumbSizeArgs);
                     break;
-                case "TextSpacing":
+                case nameof(TextSpacing):
                     if (_styleTextSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(TextSpacingArgs);
                     break;
-                case "ThumbColor":
+                case nameof(ThumbColor):
                     if (_styleThumbColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(ThumbColorArgs);
                     break;
@@ -166,31 +119,34 @@ public class Switch : ToggleButton
         }
     }
 
+    /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        "TrackSize" => _styleTrackSize.HasLocalValue,
-        "ThumbSize" => _styleThumbSize.HasLocalValue,
-        "TextSpacing" => _styleTextSpacing.HasLocalValue,
-        "ThumbColor" => _styleThumbColor.HasLocalValue,
-        _ => base.IsStyleLocal(property)};
+        nameof(TrackSize) => _styleTrackSize.HasLocalValue,
+        nameof(ThumbSize) => _styleThumbSize.HasLocalValue,
+        nameof(TextSpacing) => _styleTextSpacing.HasLocalValue,
+        nameof(ThumbColor) => _styleThumbColor.HasLocalValue,
+        _ => base.IsStyleLocal(property)
+    };
+
     /// <inheritdoc/>
     public override void ResetStyleProperty(string property)
     {
         switch (property)
         {
-            case "TrackSize":
+            case nameof(TrackSize):
                 if (_styleTrackSize.ClearLocal())
                     NotifyPropertyChanged(TrackSizeArgs);
                 break;
-            case "ThumbSize":
+            case nameof(ThumbSize):
                 if (_styleThumbSize.ClearLocal())
                     NotifyPropertyChanged(ThumbSizeArgs);
                 break;
-            case "TextSpacing":
+            case nameof(TextSpacing):
                 if (_styleTextSpacing.ClearLocal())
                     NotifyPropertyChanged(TextSpacingArgs);
                 break;
-            case "ThumbColor":
+            case nameof(ThumbColor):
                 if (_styleThumbColor.ClearLocal())
                     NotifyPropertyChanged(ThumbColorArgs);
                 break;

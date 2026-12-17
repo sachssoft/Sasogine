@@ -23,7 +23,7 @@ public float TextSpacing
 ```
 
 Tools can request `registry.Metadata` from an existing `UIRegistry` to initialize
-the built-in metadata lazily, then call `GetProperties(typeof(Switch))` to
+the built-in metadata lazily, then call `GetProperties(typeof(ToggleSwitch))` to
 enumerate declared and inherited entries. `HasDefaultValue` distinguishes a known
 null fallback from an unknown fallback. The effective skin value must still be
 resolved from the active style chain; metadata is not the skin itself.

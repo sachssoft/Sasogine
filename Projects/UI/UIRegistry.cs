@@ -195,7 +195,7 @@ public sealed class UIRegistry
         Register(nameof(Border), static () => new Border());
         Register("Image", static () => new Image());
         Register("ToggleButton", static () => new ToggleButton());
-        Register("Switch", static () => new Switch());
+        Register(nameof(ToggleSwitch), static () => new ToggleSwitch());
         Register("CheckBox", static () => new CheckBox());
         Register("RadioButton", static () => new RadioButton());
         Register("SelectorButton", static () => new SelectorButton());
@@ -283,11 +283,12 @@ public sealed class UIRegistry
         styles.Register("InspectorView", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Start });
         styles.Register("Image", new Style { BasedOn = "Control" });
         styles["Control"].FocusColor = new Color(65, 199, 223);
-        styles.Register("ToggleButton", new Style { BasedOn = "Button" });
-        styles.Register("Switch", new Style { BasedOn = "ToggleButton", IsFocusable = true, MinWidth = 52, MinHeight = 44, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start, Background = new Color(75, 85, 100), PressedBackground = new Color(65, 199, 223), DisabledBackground = new Color(50, 57, 67) });
+        styles.Register(nameof(ToggleButtonBase), new Style { BasedOn = "Button" });
+        styles.Register(nameof(ToggleButton), new Style { BasedOn = nameof(ToggleButtonBase) });
+        styles.Register(nameof(ToggleSwitch), new Style { BasedOn = "ToggleButton", IsFocusable = true, MinWidth = 52, MinHeight = 44, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start, Background = new Color(75, 85, 100), PressedBackground = new Color(65, 199, 223), DisabledBackground = new Color(50, 57, 67) });
         styles.Register("CheckBox", new Style { BasedOn = "ToggleButton", IsFocusable = true, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start });
-        styles.Register("RadioButton", new Style { BasedOn = "CheckBox", IsFocusable = true, ContentHorizontalAlignment = LayoutAlignment.Start });
-        styles.Register("SelectorButton", new Style { BasedOn = "ToggleButton" });
+        styles.Register(nameof(SelectorButton), new Style { BasedOn = nameof(ToggleButtonBase) });
+        styles.Register(nameof(RadioButton), new Style { BasedOn = nameof(SelectorButton), IsFocusable = true, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start });
         styles.Register("Slider.Horizontal", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Axis = Orientation.Horizontal, MinHeight = 24 });
         styles.Register("Slider.Vertical", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Axis = Orientation.Vertical, MinWidth = 24 });
         styles.Register("RotationControl", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(8), MinWidth = 100, MinHeight = 100, Background = new Color(17, 24, 35), BorderColor = new Color(65, 83, 105), TextColor = new Color(65, 199, 223) });

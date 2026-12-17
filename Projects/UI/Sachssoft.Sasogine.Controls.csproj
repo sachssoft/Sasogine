@@ -35,6 +35,12 @@
 		<Compile Update="ItemsControl.Properties.cs">
 			<DependentUpon>ItemsControl.cs</DependentUpon>
 		</Compile>
+		<Compile Update="ToggleButtonBase.Properties.cs">
+			<DependentUpon>ToggleButtonBase.cs</DependentUpon>
+		</Compile>
+		<Compile Update="ToggleSwitch.Properties.cs">
+			<DependentUpon>ToggleSwitch.cs</DependentUpon>
+		</Compile>
 		<Compile Update="ToggleButton.Properties.cs">
 			<DependentUpon>ToggleButton.cs</DependentUpon>
 		</Compile>

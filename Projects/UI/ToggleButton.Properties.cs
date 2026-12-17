@@ -2,43 +2,26 @@ namespace Sachssoft.Engine.Controls;
 
 public partial class ToggleButton
 {
+    /// <inheritdoc/>
+    protected override string DefaultStyleName => nameof(ToggleButton);
+
     /// <summary>
-    /// Gets or sets whether the button is checked.
+    /// Gets or sets whether activation cycles through checked, mixed and unchecked states.
     /// </summary>
-    /// <remarks>
-    /// Setting this property updates the checked state and raises
-    /// <see cref="CheckedChanged"/> when the state changes.
-    /// An internal mixed state is exposed as <see langword="false"/>.
-    /// </remarks>
-    public bool IsChecked
+    public bool IsThreeState
     {
-        get => ConfigIsChecked == true;
-        set => SetChecked(value);
+        get => ConfigIsThreeState;
+        set => ConfigIsThreeState = value;
     }
 
-    /// <inheritdoc/>
-    protected override string DefaultStyleName => "ToggleButton";
-
-    /// <summary>
-    /// Gets the visual state identifier combining the selection
-    /// state with the current interaction state.
-    /// </summary>
-    /// <remarks>
-    /// Selection states are Checked, Unchecked, and Mixed.
-    /// Interaction states are Normal, Hover, Pressed, and Disabled.
-    /// </remarks>
-    protected string SelectionState =>
-        (ConfigIsChecked is null ? "Mixed" : IsChecked ? "Checked" : "Unchecked") + "." +
-        (!IsAvailable() ? "Disabled" : IsHeld ? "Pressed" : IsPointerOver ? "Hover" : "Normal");
-
-    /// <summary>Gets or locally assigns the nullable checked state and reports effective changes.</summary>
-    internal bool? ConfigIsChecked
+    /// <summary>Gets or locally assigns whether activation supports the mixed state.</summary>
+    internal bool ConfigIsThreeState
     {
-        get => _styleIsChecked.Value;
+        get => _styleIsThreeState.Value;
         set
         {
-            if (_styleIsChecked.SetLocal(value))
-                NotifyPropertyChanged(IsCheckedChangedArgs);
+            if (_styleIsThreeState.SetLocal(value))
+                NotifyPropertyChanged(IsThreeStateChangedArgs);
         }
     }
 }
