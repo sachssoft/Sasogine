@@ -8,9 +8,9 @@
 		<Title>Sasogine Controls</Title>
 		<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
 		<CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)generated/$(Configuration)/$(TargetFramework)</CompilerGeneratedFilesOutputPath>
-		<ControlMetadataViewFramework>$(TargetFramework)</ControlMetadataViewFramework>
-		<ControlMetadataViewFramework Condition="'$(ControlMetadataViewFramework)' == ''">net8.0</ControlMetadataViewFramework>
-		<ControlMetadataViewPath>$(BaseIntermediateOutputPath)generated/$(Configuration)/$(ControlMetadataViewFramework)/Sachssoft.Sasogine.Analyzers/Sachssoft.Sasogine.Analyzers.ControlMetadataGenerator</ControlMetadataViewPath>
+		<ControlMetadataOutputPath>$(CompilerGeneratedFilesOutputPath)/Sachssoft.Sasogine.Analyzers/Sachssoft.Sasogine.Analyzers.ControlMetadataGenerator</ControlMetadataOutputPath>
+		<ControlMetadataViewPath>$(MSBuildProjectDirectory)/Generated</ControlMetadataViewPath>
+		<DefaultItemExcludes>$(DefaultItemExcludes);Generated/**</DefaultItemExcludes>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -28,10 +28,31 @@
 			<DependentUpon>$([System.String]::Copy('%(Filename)').Replace('.properties.g', '.cs'))</DependentUpon>
 			<Visible>true</Visible>
 		</None>
-		<None Include="$(ControlMetadataViewPath)/ControlMetadataRegistration.g.cs" Condition="Exists('$(ControlMetadataViewPath)/ControlMetadataRegistration.g.cs')">
+		<None Include="$(ControlMetadataViewPath)/**/ControlMetadataRegistration.g.cs">
 			<Link>ControlMetadataRegistration.g.cs</Link>
 			<Visible>true</Visible>
 		</None>
 	</ItemGroup>
+
+	<!-- Mirror only this generator's compiler output for the project explorer. -->
+	<Target Name="RefreshControlMetadataView" AfterTargets="CoreCompile"
+	        Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(ControlMetadataOutputPath)/ControlMetadataRegistration.g.cs')">
+		<ItemGroup>
+			<GeneratedControlMetadata Include="$(ControlMetadataOutputPath)/**/*.properties.g.cs;$(ControlMetadataOutputPath)/ControlMetadataRegistration.g.cs" />
+			<ObsoleteControlMetadata Include="$(ControlMetadataViewPath)/**/*.properties.g.cs;$(ControlMetadataViewPath)/ControlMetadataRegistration.g.cs" />
+			<ObsoleteControlMetadata Remove="@(GeneratedControlMetadata->'$(ControlMetadataViewPath)/%(RecursiveDir)%(Filename)%(Extension)')" />
+		</ItemGroup>
+		<Copy SourceFiles="@(GeneratedControlMetadata)"
+		      DestinationFiles="@(GeneratedControlMetadata->'$(ControlMetadataViewPath)/%(RecursiveDir)%(Filename)%(Extension)')"
+		      SkipUnchangedFiles="true" Retries="3" RetryDelayMilliseconds="100" />
+		<Delete Files="@(ObsoleteControlMetadata)" />
+	</Target>
+
+	<Target Name="CleanControlMetadataView" AfterTargets="Clean">
+		<ItemGroup>
+			<GeneratedControlMetadataView Include="$(ControlMetadataViewPath)/**/*.properties.g.cs;$(ControlMetadataViewPath)/ControlMetadataRegistration.g.cs" />
+		</ItemGroup>
+		<Delete Files="@(GeneratedControlMetadataView)" />
+	</Target>
 
 </Project>
