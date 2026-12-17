@@ -64,7 +64,7 @@ public partial class Grid : ContainerControl
     /// <summary>
     /// Gets or sets the gap between adjacent rows and columns.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float Spacing
     {
         get => _styleSpacing.Value;
@@ -137,8 +137,8 @@ public partial class Grid : ContainerControl
             foreach (Control child in Children)
             {
                 GridCell cell = GetCell(child);
-                float width = !float.IsFinite(available.Width) || _columns.HasAuto(cell.Column, cell.ColumnSpan) ? float.PositiveInfinity : _columns.Span(cell.Column, cell.ColumnSpan, gap);
-                float height = !float.IsFinite(available.Height) || _rows.HasAuto(cell.Row, cell.RowSpan) ? float.PositiveInfinity : _rows.Span(cell.Row, cell.RowSpan, gap);
+                float width = _columns.NeedsNaturalMeasure(cell.Column, cell.ColumnSpan, !float.IsFinite(available.Width)) ? float.PositiveInfinity : _columns.Span(cell.Column, cell.ColumnSpan, gap);
+                float height = _rows.NeedsNaturalMeasure(cell.Row, cell.RowSpan, !float.IsFinite(available.Height)) ? float.PositiveInfinity : _rows.Span(cell.Row, cell.RowSpan, gap);
                 child.Measure(context, new Size2(width, height));
                 _columns.Grow(cell.Column, cell.ColumnSpan, child.DesiredSize.Width, gap, !float.IsFinite(available.Width));
                 _rows.Grow(cell.Row, cell.RowSpan, child.DesiredSize.Height, gap, !float.IsFinite(available.Height));
@@ -196,7 +196,7 @@ public partial class Grid : ContainerControl
 
     /// <summary>
     /// Places a control in the grid at the specified column and row,
-    /// optionally spanning multiple columns and rows.
+    /// optionally spanning multiple columns and rows. An existing child is repositioned without duplication.
     /// </summary>
     /// <param name="control">The control to place in the grid.</param>
     /// <param name="column">The zero-based column index.</param>
@@ -211,7 +211,8 @@ public partial class Grid : ContainerControl
         int rowSpan = 1)
     {
         Cells.Put(control, row: row, column: column, columnSpan: columnSpan, rowSpan: rowSpan);
-        Children.Add(control);
+        if (!ReferenceEquals(control.Parent, this))
+            Children.Add(control);
     }
 
     /// <inheritdoc/>

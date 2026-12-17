@@ -60,10 +60,10 @@ internal sealed class GridAxisLayout
         return total;
     }
 
-    internal bool HasAuto(int start, int span)
+    internal bool NeedsNaturalMeasure(int start, int span, bool unbounded)
     {
         for (int i = start; i < start + span; i++)
-            if (_lengths[i].Unit == GridUnitType.Auto)
+            if (_lengths[i].Unit == GridUnitType.Auto || unbounded && _lengths[i].Unit == GridUnitType.Proportion)
                 return true;
         return false;
     }
@@ -72,10 +72,12 @@ internal sealed class GridAxisLayout
     {
         if (!float.IsFinite(available))
             return;
-        double remaining = Math.Max(0, available - gap * Math.Max(0, Count - 1));
+        double remaining = Math.Max(0, (double)available - (double)gap * Math.Max(0, Count - 1));
         for (int i = 0; i < Count; i++)
         {
-            _fixed[i] = _lengths[i].Unit != GridUnitType.Proportion;
+            _fixed[i] = _lengths[i].Unit != GridUnitType.Proportion || _lengths[i].Value == 0;
+            if (_lengths[i].Unit == GridUnitType.Proportion && _fixed[i])
+                Sizes[i] = _minimum[i];
             if (_fixed[i])
                 remaining -= Sizes[i];
         }
@@ -86,13 +88,21 @@ internal sealed class GridAxisLayout
             for (int i = 0; i < Count; i++)
                 if (!_fixed[i])
                     weight += _lengths[i].Value;
-            bool clamped = false;
-            double budget = remaining;
+            if (weight == 0)
+                break;
+
+            double scale = Math.Max(0, remaining) / weight, total = 0;
+            for (int i = 0; i < Count; i++)
+                if (!_fixed[i])
+                    total += Math.Clamp(scale * _lengths[i].Value, _minimum[i], _maximum[i]);
+
+            // Freeze only the limits that remain binding as the proportional scale moves.
+            bool reduce = total > remaining, clamped = false;
             for (int i = 0; i < Count; i++)
                 if (!_fixed[i])
                 {
-                    double target = weight > 0 ? Math.Max(0, budget) * _lengths[i].Value / weight : 0;
-                    if (target < _minimum[i] || target > _maximum[i])
+                    double target = scale * _lengths[i].Value;
+                    if (reduce ? target < _minimum[i] : target > _maximum[i])
                     {
                         Sizes[i] = (float)Math.Clamp(target, _minimum[i], _maximum[i]);
                         remaining -= Sizes[i];
@@ -105,7 +115,7 @@ internal sealed class GridAxisLayout
                 continue;
             for (int i = 0; i < Count; i++)
                 if (!_fixed[i])
-                    Sizes[i] = (float)(weight > 0 ? Math.Max(0, remaining) * _lengths[i].Value / weight : 0);
+                    Sizes[i] = (float)Math.Clamp(scale * _lengths[i].Value, _minimum[i], _maximum[i]);
             break;
         }
     }

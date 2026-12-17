@@ -348,19 +348,9 @@ public sealed partial class ScrollViewer : ContainerControl
         }
 
         _layoutCacheReady = false;
-        _content?.Measure(context, new Size2(HorizontalScrollBarVisibility == ScrollBarVisibility.Hidden ? available.Width : float.PositiveInfinity, VerticalScrollBarVisibility == ScrollBarVisibility.Hidden ? available.Height : float.PositiveInfinity));
-        _extent = _content?.DesiredSize ?? Size2.Zero;
         float reservedWidth = VerticalScrollBar.UsesHoverOverlay ? 0 : thickness;
         float reservedHeight = HorizontalScrollBar.UsesHoverOverlay ? 0 : thickness;
-        _horizontal = HorizontalScrollBarVisibility == ScrollBarVisibility.Always;
-        _vertical = VerticalScrollBarVisibility == ScrollBarVisibility.Always;
-        for (int i = 0; i < 3; i++)
-        {
-            if (HorizontalScrollBarVisibility == ScrollBarVisibility.Auto)
-                _horizontal = _extent.Width > MathF.Max(0, available.Width - (_vertical ? reservedWidth : 0));
-            if (VerticalScrollBarVisibility == ScrollBarVisibility.Auto)
-                _vertical = _extent.Height > MathF.Max(0, available.Height - (_horizontal ? reservedHeight : 0));
-        }
+        MeasureContent(context, available, reservedWidth, reservedHeight);
 
         // Measurement can be unbounded; publish visibility only for the arranged viewport.
         HorizontalScrollBar.Measure(context, available);
@@ -370,6 +360,34 @@ public sealed partial class ScrollViewer : ContainerControl
         _cachedContent = _content;
         _cachedDesiredSize = MeasuredViewport(available, reservedWidth, reservedHeight);
         return _cachedDesiredSize;
+    }
+
+    /// <summary>Measures content and resolves automatic bars against the same available viewport.</summary>
+    /// <param name="context">The layout context, when available.</param>
+    /// <param name="available">The available content size.</param>
+    /// <param name="reservedWidth">The width reserved by a visible vertical bar.</param>
+    /// <param name="reservedHeight">The height reserved by a visible horizontal bar.</param>
+    private void MeasureContent(ControlLayoutContext? context, Size2 available, float reservedWidth, float reservedHeight)
+    {
+        _horizontal = HorizontalScrollBarVisibility == ScrollBarVisibility.Always;
+        _vertical = VerticalScrollBarVisibility == ScrollBarVisibility.Always;
+        for (int i = 0; i < 3; i++)
+        {
+            bool previousHorizontal = _horizontal, previousVertical = _vertical;
+            float width = MathF.Max(0, available.Width - (_vertical ? reservedWidth : 0));
+            float height = MathF.Max(0, available.Height - (_horizontal ? reservedHeight : 0));
+            if (context is not null)
+                _content?.Measure(context, new Size2(HorizontalScrollBarVisibility == ScrollBarVisibility.Hidden ? width : float.PositiveInfinity,
+                    VerticalScrollBarVisibility == ScrollBarVisibility.Hidden ? height : float.PositiveInfinity));
+            _extent = _content?.DesiredSize ?? Size2.Zero;
+
+            if (HorizontalScrollBarVisibility == ScrollBarVisibility.Auto)
+                _horizontal |= _extent.Width > width;
+            if (VerticalScrollBarVisibility == ScrollBarVisibility.Auto)
+                _vertical |= _extent.Height > height;
+            if (_horizontal == previousHorizontal && _vertical == previousVertical && (_content?.HasValidMeasure ?? true))
+                break;
+        }
     }
 
     /// <inheritdoc/>
@@ -385,31 +403,7 @@ public sealed partial class ScrollViewer : ContainerControl
         bool reuse = CanReuseGeometry && _lastArrangedSize.Width == contentBounds.Width && _lastArrangedSize.Height == contentBounds.Height;
         _layoutCacheReady = false;
         if (!reuse)
-        {
-            _horizontal = HorizontalScrollBarVisibility == ScrollBarVisibility.Always;
-            _vertical = VerticalScrollBarVisibility == ScrollBarVisibility.Always;
-            for (int i = 0; i < 3; i++)
-            {
-                bool previousHorizontal = _horizontal;
-                bool previousVertical = _vertical;
-                if (_layout is not null && _content is not null)
-                {
-                    _content.Measure(_layout, new Size2(
-                        HorizontalScrollBarVisibility == ScrollBarVisibility.Hidden ? contentBounds.Width - (_vertical ? reservedWidth : 0) : float.PositiveInfinity,
-                        VerticalScrollBarVisibility == ScrollBarVisibility.Hidden ? contentBounds.Height - (_horizontal ? reservedHeight : 0) : float.PositiveInfinity));
-                    _extent = _content.DesiredSize;
-                }
-
-                if (HorizontalScrollBarVisibility == ScrollBarVisibility.Auto)
-                    _horizontal = _extent.Width > contentBounds.Width - (_vertical ? reservedWidth : 0);
-                if (VerticalScrollBarVisibility == ScrollBarVisibility.Auto)
-                    _vertical = _extent.Height > contentBounds.Height - (_horizontal ? reservedHeight : 0);
-
-                if (_horizontal == previousHorizontal && _vertical == previousVertical &&
-                    (_content?.HasValidMeasure ?? true))
-                    break;
-            }
-        }
+            MeasureContent(_layout, contentBounds.Size, reservedWidth, reservedHeight);
 
         HorizontalScrollBar.IsVisible = _horizontal;
         VerticalScrollBar.IsVisible = _vertical;
@@ -422,11 +416,16 @@ public sealed partial class ScrollViewer : ContainerControl
         _viewport = new Bounds2(contentBounds.X, contentBounds.Y,
             contentBounds.Width - (_vertical ? reservedWidth : 0),
             contentBounds.Height - (_horizontal ? reservedHeight : 0));
+        float oldHorizontal = HorizontalScrollBar.Value, oldVertical = VerticalScrollBar.Value;
         HorizontalScrollBar.Maximum = MathF.Max(0, _extent.Width - _viewport.Width);
+        if (oldHorizontal > HorizontalScrollBar.Maximum)
+            HorizontalScrollBar.Value = HorizontalScrollBar.Maximum;
         HorizontalScrollBar.ViewportSize = _viewport.Width;
         HorizontalScrollBar.LargeChange = _viewport.Width;
         HorizontalScrollBar.SmallChange = 24;
         VerticalScrollBar.Maximum = MathF.Max(0, _extent.Height - _viewport.Height);
+        if (oldVertical > VerticalScrollBar.Maximum)
+            VerticalScrollBar.Value = VerticalScrollBar.Maximum;
         VerticalScrollBar.ViewportSize = _viewport.Height;
         VerticalScrollBar.LargeChange = _viewport.Height;
         VerticalScrollBar.SmallChange = 24;
@@ -472,13 +471,14 @@ public sealed partial class ScrollViewer : ContainerControl
         var e = args.Input;
         if (e.Type != ControlInputEventType.PointerWheel)
             return;
-        ScrollBar bar = e.Shift && _horizontal ? HorizontalScrollBar : VerticalScrollBar;
+        ScrollBar bar = _horizontal && (e.Shift || !_vertical) ? HorizontalScrollBar : VerticalScrollBar;
         if (!bar.IsVisible)
             return;
         float old = bar.Value;
-        bar.Value -= e.WheelDelta / 120f * bar.SmallChange;
-        if (old != bar.Value)
-            args.Handled = true;
+        float next = (float)Math.Clamp((double)old - e.WheelDelta / 120d * MathF.Max(bar.SmallChange, bar.Step), bar.Minimum, bar.Maximum);
+        if (old != next)
+            bar.Value = next;
+        args.Handled = old != bar.Value;
     }
 
     /// <inheritdoc/>

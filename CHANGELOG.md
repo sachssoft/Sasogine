@@ -75,6 +75,7 @@ All notable changes to this project will be documented in this file.
 * [Improve] Completed native style metadata, including direct lookups and computed properties.
 * [Improve] Migrated built-in skins and their generator to typed resource references.
 * [Improve] Integrated named texture regions into Image.Region and existing skin parts.
+* [Improve] Added minimum and unit metadata to Grid and StackPanel spacing.
 * [Bug] Preserved styled tab selection and NumericSpinner values without unintended local overrides.
 * [Bug] Preserved decimal precision during NumericSpinner style conversion.
 * [Bug] Fixed style metadata defaults and registration for alignment, range values and Separator.Orientation.
@@ -93,6 +94,8 @@ All notable changes to this project will be documented in this file.
 * [Bug] Fixed NumericSpinner read-only commits and preserved valid typed input during increments.
 * [Bug] Preserved ValueTextBox style values during range normalization and guarded numeric edit sessions.
 * [Bug] Fixed text selection, Unicode insertion limits, undo history, password initialization and read-only Tab navigation.
+* [Bug] Fixed Grid proportional allocation, fixed-cell measurement and repositioning of existing children.
+* [Bug] Fixed WrapPanel cross-axis alignment and ScrollViewer viewport measurement and wheel scrolling.
 
 
 ### Platforms

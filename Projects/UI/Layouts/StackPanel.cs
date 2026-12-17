@@ -54,7 +54,7 @@ public partial class StackPanel : ContainerControl
     /// <summary>
     /// Gets the effective Spacing value or sets a local override.
     /// </summary>
-    [StyleProperty(Category = "Layout")]
+    [StyleProperty(Category = "Layout", Min = 0, Step = 1, Unit = "px")]
     public float Spacing { get => ConfigSpacing; set => ConfigSpacing = value; }
 
     internal Orientation ConfigOrientation

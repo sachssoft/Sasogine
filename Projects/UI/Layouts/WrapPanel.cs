@@ -108,14 +108,16 @@ public partial class WrapPanel : ContainerControl
     /// <returns>The total extent required by visible wrapped children.</returns>
     private Size2 LayoutChildren(Size2 size, Bounds2? bounds)
     {
-        if (!float.IsFinite(Spacing) || Spacing < 0 || !float.IsFinite(LineSpacing) || LineSpacing < 0)
-            throw new InvalidOperationException("Invalid wrapping spacing.");
+        if (!float.IsFinite(Spacing) || Spacing < 0 || !float.IsFinite(LineSpacing) || LineSpacing < 0 || Orientation is not (Orientation.Horizontal or Orientation.Vertical))
+            throw new InvalidOperationException("Invalid wrap configuration.");
         bool horizontal = Orientation == Orientation.Horizontal;
         float limit = horizontal ? size.Width : size.Height;
         float main = 0, cross = 0, lineCross = 0, max = 0;
         bool occupied = false;
-        foreach (Control child in Children)
+        int lineStart = 0;
+        for (int i = 0; i < Children.Count; i++)
         {
+            Control child = Children[i];
             if (!child.IsVisible)
             {
                 if (bounds.HasValue)
@@ -125,6 +127,9 @@ public partial class WrapPanel : ContainerControl
             float childMain = horizontal ? child.DesiredSize.Width : child.DesiredSize.Height, childCross = horizontal ? child.DesiredSize.Height : child.DesiredSize.Width;
             if (occupied && main + Spacing + childMain > limit)
             {
+                if (bounds is Bounds2 lineBounds)
+                    ArrangeLine(lineBounds, lineStart, i, cross, lineCross, horizontal);
+                lineStart = i;
                 max = MathF.Max(max, main);
                 cross += lineCross + LineSpacing;
                 main = 0;
@@ -134,16 +139,38 @@ public partial class WrapPanel : ContainerControl
 
             if (occupied)
                 main += Spacing;
-            if (bounds is Bounds2 b)
-                child.Arrange(horizontal ? new Bounds2(b.X + main, b.Y + cross, childMain, childCross) : new Bounds2(b.X + cross, b.Y + main, childCross, childMain));
             main += childMain;
             lineCross = MathF.Max(lineCross, childCross);
             occupied = true;
         }
 
+        if (occupied && bounds is Bounds2 lastBounds)
+            ArrangeLine(lastBounds, lineStart, Children.Count, cross, lineCross, horizontal);
         max = MathF.Max(max, main);
         cross += lineCross;
         return horizontal ? new Size2(max, cross) : new Size2(cross, max);
+    }
+
+    /// <summary>Arranges a completed line using its shared cross-axis extent.</summary>
+    /// <param name="bounds">The panel content bounds.</param>
+    /// <param name="start">The first child index in the line.</param>
+    /// <param name="end">The exclusive last child index in the line.</param>
+    /// <param name="cross">The cross-axis offset of the line.</param>
+    /// <param name="lineCross">The line height or column width.</param>
+    /// <param name="horizontal">Whether children are arranged in rows.</param>
+    private void ArrangeLine(Bounds2 bounds, int start, int end, float cross, float lineCross, bool horizontal)
+    {
+        float main = 0;
+        for (int i = start; i < end; i++)
+        {
+            Control child = Children[i];
+            if (!child.IsVisible)
+                continue;
+            float extent = horizontal ? child.DesiredSize.Width : child.DesiredSize.Height;
+            child.Arrange(horizontal ? new Bounds2(bounds.X + main, bounds.Y + cross, extent, lineCross) :
+                new Bounds2(bounds.X + cross, bounds.Y + main, lineCross, extent));
+            main += extent + Spacing;
+        }
     }
 
     /// <inheritdoc/>
