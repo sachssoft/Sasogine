@@ -53,6 +53,8 @@ public sealed class ControlsToolsPage : Grid
             Maximum = 50
         };
         line.Series.Add(_frameTimes);
+        line.ReferenceBands.Add(new ChartReferenceBand { Minimum = 0, Maximum = 16.7f });
+        line.ReferenceLines.Add(new ChartReferenceLine { Value = 16.7f, Color = Color.Green, Label = "60 FPS", LineStyle = ChartLineStyle.Dashed });
         left.Add(line);
         left.Add(new TextBlock { Text = "FPS / latest samples, 0–200", Height = 24 });
         var bars = new Chart

@@ -58,6 +58,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] Text alignment, window title bars, close button visibility and skin-based shadows are configurable.
 * [Feature] File and color dialog buttons are accessible. MessageBox offers a typed button factory and fallback icons.
 * [Feature] Tree indentation and table header height are style properties.
+* [Feature] Chart supports labeled reference lines, line patterns and shaded value bands.
 * [Change] Layout containers require explicit styles and retain their existing spacing defaults.
 * [Change] `ButtonBase` is abstract. Use `Button`. `ToggleButtonBase` has nullable IsChecked. RadioButton derives from SelectorButton.
 * [Change] `Switch` and its skin key are now `ToggleSwitch`.

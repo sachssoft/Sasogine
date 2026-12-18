@@ -22,6 +22,12 @@ public partial class Chart : Control
     /// <summary>Identifies changes to Series.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs SeriesArgs = new(nameof(Series));
 
+    /// <summary>Identifies changes to the reference lines.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ReferenceLinesArgs = new(nameof(ReferenceLines));
+
+    /// <summary>Identifies changes to the reference bands.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ReferenceBandsArgs = new(nameof(ReferenceBands));
+
     /// <summary>Stores the color associated with each cached geometry buffer.</summary>
     private readonly List<Color> _colors = new();
 
@@ -67,12 +73,20 @@ public partial class Chart : Control
     public Chart()
     {
         Series = new(this, SeriesArgs);
+        ReferenceLines = new(this, ReferenceLinesArgs);
+        ReferenceBands = new(this, ReferenceBandsArgs);
     }
 
     /// <summary>
     /// Gets the chart series; each has a bounded allocation-free sample buffer.
     /// </summary>
     public ElementCollection<ChartSeries> Series { get; }
+
+    /// <summary>Gets the horizontal reference markers included in automatic scaling.</summary>
+    public ElementCollection<ChartReferenceLine> ReferenceLines { get; }
+
+    /// <summary>Gets the shaded reference intervals included in automatic scaling.</summary>
+    public ElementCollection<ChartReferenceBand> ReferenceBands { get; }
 
     /// <summary>
     /// Gets or sets the geometry mode.
@@ -151,7 +165,7 @@ public partial class Chart : Control
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs args)
     {
         _dirty = true;
-        if (args.PropertyName != nameof(Series))
+        if (args.PropertyName is not (nameof(Series) or nameof(ReferenceLines) or nameof(ReferenceBands)))
             base.OnPropertyChanged(args);
         else
             InvalidateVisual();
@@ -196,6 +210,20 @@ public partial class Chart : Control
                     _high = MathF.Max(_high, s[i]);
                 }
             }
+
+            foreach (var line in ReferenceLines)
+                if (float.IsFinite(line.Value))
+                {
+                    _low = MathF.Min(_low, line.Value);
+                    _high = MathF.Max(_high, line.Value);
+                }
+
+            foreach (var band in ReferenceBands)
+                if (float.IsFinite(band.Minimum) && float.IsFinite(band.Maximum) && band.Maximum > band.Minimum)
+                {
+                    _low = MathF.Min(_low, band.Minimum);
+                    _high = MathF.Max(_high, band.Maximum);
+                }
 
             if (_high <= _low)
                 _high = _low + 1;
@@ -244,12 +272,14 @@ public partial class Chart : Control
         float w = MathF.Max(0, Bounds.Width - Padding.Left - Padding.Right), h = MathF.Max(0, Bounds.Height - Padding.Top - Padding.Bottom);
         using (context.PushClipScope(new(Padding.Left, Padding.Top, w, h)))
         {
+            DrawReferenceBands(context, w, h);
             for (int j = 0; j <= 4; j++)
             {
                 float y = Padding.Top + j * h / 4;
                 context.DrawLine(new(Padding.Left, y), new(Padding.Left + w, y), BorderColor);
             }
 
+            DrawReferenceLines(context, w, h);
             float zero = Padding.Top + h - (float)((Math.Clamp(0d, _low, _high) - _low) / ((double)_high - _low)) * h;
             for (int s = 0; s < _points.Count; s++)
             {
@@ -280,6 +310,62 @@ public partial class Chart : Control
 
         if (!skinned)
             context.StrokeRectangle(LocalBounds, BorderColor, MathF.Max(1, BorderThickness));
+    }
+
+    /// <summary>Maps a chart value to the local vertical plot coordinate.</summary>
+    /// <param name="value">The chart value.</param>
+    /// <param name="height">The plot height.</param>
+    /// <returns>The local vertical coordinate.</returns>
+    private float ReferenceY(float value, float height) => Padding.Top + height - (float)(((double)value - _low) / ((double)_high - _low)) * height;
+
+    /// <summary>Draws visible reference intervals behind the grid and samples.</summary>
+    /// <param name="context">The drawing context.</param>
+    /// <param name="width">The plot width.</param>
+    /// <param name="height">The plot height.</param>
+    private void DrawReferenceBands(ControlDrawContext context, float width, float height)
+    {
+        foreach (var band in ReferenceBands)
+        {
+            if (!float.IsFinite(band.Minimum) || !float.IsFinite(band.Maximum) || band.Maximum <= band.Minimum || band.Maximum <= _low || band.Minimum >= _high)
+                continue;
+            float top = ReferenceY(MathF.Min(band.Maximum, _high), height);
+            float bottom = ReferenceY(MathF.Max(band.Minimum, _low), height);
+            context.FillRectangle(new(Padding.Left, top, width, bottom - top), band.Color);
+        }
+    }
+
+    /// <summary>Draws visible reference markers and their optional captions.</summary>
+    /// <param name="context">The drawing context.</param>
+    /// <param name="width">The plot width.</param>
+    /// <param name="height">The plot height.</param>
+    private void DrawReferenceLines(ControlDrawContext context, float width, float height)
+    {
+        if (width <= 0 || height <= 0)
+            return;
+        foreach (var line in ReferenceLines)
+        {
+            if (!float.IsFinite(line.Value) || line.Value < _low || line.Value > _high || !float.IsFinite(line.Thickness) || line.Thickness <= 0)
+                continue;
+            float y = ReferenceY(line.Value, height);
+            float right = Padding.Left + width;
+            if (line.LineStyle == ChartLineStyle.Solid)
+                context.DrawLine(new(Padding.Left, y), new(right, y), line.Color, line.Thickness);
+            else
+            {
+                float length = line.LineStyle == ChartLineStyle.Dotted ? MathF.Max(1, line.Thickness) : MathF.Max(6, line.Thickness * 3);
+                float gap = MathF.Max(3, line.Thickness);
+                for (float x = Padding.Left; x < right; x += length + gap)
+                    context.DrawLine(new(x, y), new(MathF.Min(x + length, right), y), line.Color, line.Thickness);
+            }
+            if (!string.IsNullOrEmpty(line.Label))
+            {
+                var font = GetFont(context);
+                var size = font.Measure(line.Label);
+                float x = MathF.Max(Padding.Left, right - size.Width - 3);
+                float labelY = Math.Clamp(y - size.Height - 2, Padding.Top, MathF.Max(Padding.Top, Padding.Top + height - size.Height));
+                context.DrawText(font, line.Label, new(x, labelY), line.Color);
+            }
+        }
     }
 
     /// <inheritdoc/>
