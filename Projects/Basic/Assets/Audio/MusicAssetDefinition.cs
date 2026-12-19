@@ -1,6 +1,5 @@
 ﻿using Sachssoft.Engine.Components.Definitions;
 using System;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine.Assets.Audio;
 
@@ -17,8 +16,7 @@ public class MusicAssetDefinition : AssetDefinitionBase
     /// When set to <see cref="MusicFormatType.Auto"/>, the format is detected
     /// from the audio stream when the asset is loaded.
     /// </remarks>
-    [Category(Categories.Common)]
-    [DisplayName("Format")]
+    [DefinitionMember(Title = "Format", Category = Categories.Common)]
     public MusicFormatType FormatType { get; set; }
 
     /// <summary>
@@ -28,16 +26,14 @@ public class MusicAssetDefinition : AssetDefinitionBase
     /// A value of <c>0</c> represents silence and <c>1</c> represents
     /// the default full volume.
     /// </remarks>
-    [Category(Categories.Common)]
-    [DisplayName("Volume")]
+    [DefinitionMember(Title = "Volume", Category = Categories.Common)]
     public float Volume { get; set; }
 
     /// <summary>
     /// Gets or sets a value indicating whether playback repeats
     /// after reaching the end of the music.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Looping")]
+    [DefinitionMember(Title = "Looping", Category = Categories.Common)]
     public bool IsLooping { get; set; }
 
     /// <summary>
@@ -46,21 +42,18 @@ public class MusicAssetDefinition : AssetDefinitionBase
     /// <remarks>
     /// A value of <c>1</c> represents the normal playback pitch.
     /// </remarks>
-    [Category(Categories.Common)]
-    [DisplayName("Pitch")]
+    [DefinitionMember(Title = "Pitch", Category = Categories.Common)]
     public float Pitch { get; set; }
 
     /// <summary>
     /// Gets or sets the playback position from which the music starts.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Start Offset")]
+    [DefinitionMember(Title = "Start Offset", Category = Categories.Common)]
     public TimeSpan StartOffset { get; set; }
 
     /// <summary>
     /// Gets or sets the category associated with the music asset.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Category")]
+    [DefinitionMember(Title = "Category", Category = Categories.Common)]
     public MusicCategory Category { get; set; }
 }
