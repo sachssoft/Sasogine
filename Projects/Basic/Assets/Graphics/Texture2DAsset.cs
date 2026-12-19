@@ -17,6 +17,11 @@ namespace Sachssoft.Engine.Assets.Graphics
     /// </remarks>
     public class Texture2DAsset : AssetBase<Texture2D, Texture2DAssetDefinition>
     {
+        /// <summary>Attempts to reload the locally sourced resource while retaining the current instance on failure.</summary>
+        /// <returns>True when the resource was replaced, otherwise false.</returns>
+        /// <remarks>Call on the graphics thread at a safe frame boundary. Borrowed instances must be refreshed on InstanceChanged.</remarks>
+        public bool TryReload() => LoaderSource is Sachssoft.Engine.Resources.Sources.LocalFileSource && TryReloadInstance();
+
         private ITransform2? _transform;
         private Texture2DFilterMode _filterMode;
         private Texture2DAddressMode _addressMode;
