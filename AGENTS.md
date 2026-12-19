@@ -503,6 +503,12 @@ A task is complete only when all applicable conditions are satisfied:
 - Preserve semicolons required by code, command syntax, literal values, URLs, and markup entities. Never alter technical examples or identifiers to satisfy this prose rule.
 - Check all added or edited documentation before committing. Correct any prose semicolon violations before completing the task.
 
+### CLI Project Architecture
+- Place the standalone Sasogine CLI project under `Projects/CLI/`, alongside Basic, Toolkit and other first-class projects. Do not place the CLI project under `Tools/` or inside Basic or Toolkit.
+- Keep command handling separate from reusable engine and tool functionality. Reuse existing APIs and avoid duplicate implementations or GUI dependencies.
+- Preserve Native AOT compatibility and shared validation rules. Use the approved short command conventions from #102 and #106.
+- Record CLI implementation changes under the dedicated CLI changelog group.
+
 ### Changelog
 - Every implementation change must include a matching entry in the active version file under `Changelog/` in the same change set.
 - Maintain one Markdown file per version in `Changelog/`.
@@ -512,9 +518,9 @@ A task is complete only when all applicable conditions are satisfied:
 - When preparing a release, rename the planned version file to the exact release version, finalize its heading and update the version index.
 - Never duplicate version contents across multiple files.
 - Read and validate the entire affected version file before committing changes.
-- Group entries within each version under level-three Markdown headings in this exact order: Basic, Templates, Toolkit, Controls, Platforms, Misc.
-- These six headings are the only permitted project groups. Omit empty groups. Do not introduce additional headings or bold subsystem labels within entries.
-- Map Projects/Basic to Basic, Projects/Templates to Templates, Projects/Toolkit to Toolkit, Projects/UI to Controls, and Projects/Platforms to Platforms. Assign all other projects and repository-wide changes to Misc.
+- Group entries within each version under level-three Markdown headings in this exact order: Basic, Templates, Toolkit, Controls, Platforms, CLI, Misc.
+- These seven headings are the only permitted project groups. Omit empty groups. Do not introduce additional headings or bold subsystem labels within entries.
+- Map Projects/Basic to Basic, Projects/Templates to Templates, Projects/Toolkit to Toolkit, Projects/UI to Controls, Projects/Platforms to Platforms, and Projects/CLI to CLI. Assign all other projects and repository-wide changes to Misc.
 - Within each group, use contiguous categories in this exact order: [Feature], [Change], [Improve], [Bug]. Insert entries into their matching group and category, never blindly at the top.
 - Write concise English entries describing concrete results. Consolidate overlapping entries. Omit intermediate implementation history.
 - Begin each entry with the affected feature, type, subsystem or behavior. The category tag already identifies the kind of change. Do not start entries with generic boilerplate such as Add, Added, Fix, Fixed, Improve, Improved, Change, Changed, Update, Updated, Implement or Implemented. Use natural result-focused wording and avoid replacing repeated verbs with equally repetitive synonyms. Specific migration verbs remain permitted when they make the migration clearer.
