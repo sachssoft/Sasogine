@@ -129,7 +129,7 @@ public sealed class LocalizationGenerator : IIncrementalGenerator
             output.AppendLine("#nullable enable");
             output.Append("namespace ").Append(ns).AppendLine(";").AppendLine();
             AppendClass(output, tree, 0, true);
-            string hintName = Path.GetFileName(template.Input.Path) + ".cs";
+            string hintName = Path.GetFileName(template.Input.Path) + ".g.cs";
             if (!generatedFileNames.Add(hintName))
             {
                 hintName = generatedFileNames.Count.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + className + "/" + hintName;
