@@ -22,6 +22,7 @@ Ein typisches Spiel-Repository kann folgende Bereiche enthalten:
 | `tools/` | Projektspezifische Entwicklungs- und Inhaltswerkzeuge, wenn benötigt. |
 | `licenses/` | Erforderliche Lizenzhinweise von Drittanbietern. |
 | `AGENTS.md`, `README.md`, `CHANGELOG.md` | Entwicklungsregeln, Projektdokumentation und Änderungshistorie. |
+| `Changelog/` | Einzelne Markdown-Dateien für geplante und veröffentlichte Versionen. |
 
 Projektmappenordner wie `src`, `lib/Sasogine`, `doc` und `info` können Projekte und Dokumente gruppieren, ohne sie auf dem Datenträger zu verschieben. Ein kleines Spiel mit nur einem Projekt benötigt keine separaten Zielprojekte. Nutze das vorhandene Sasogine-Template und dessen unterstützte Zielkonfiguration als Ausgangspunkt.
 

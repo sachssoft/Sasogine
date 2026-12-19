@@ -22,6 +22,7 @@ A typical game repository may contain:
 | `tools/` | Project-specific development and content tools, when needed. |
 | `licenses/` | Required third-party license notices. |
 | `AGENTS.md`, `README.md`, `CHANGELOG.md` | Development rules, project documentation and change history. |
+| `Changelog/` | Individual Markdown files for planned and released versions. |
 
 Solution folders such as `src`, `lib/Sasogine`, `doc` and `info` may group related projects or documents without moving them on disk. A small single-project game does not need separate target projects. Use the existing Sasogine template and its supported target configuration as the starting point.
 

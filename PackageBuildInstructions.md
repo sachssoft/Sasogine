@@ -16,7 +16,15 @@ The version is defined in `Sachssoft.Sasogine.Package.props`. Example for the up
 
 Result: `0.15.0-alpha`
 
-Before a new release, update the version and `CHANGELOG.md`.
+Before a new release:
+
+- Update the package version.
+- Finalize the active version file in `Changelog/`.
+- Rename the planned version file to the exact release version.
+- Set the release date in the version heading.
+- Update the version table and file link in the root `CHANGELOG.md`.
+- Validate the version file against the changelog rules in `AGENTS.md`.
+- Preserve all previously released version files.
 
 ## 2. Delete old packages
 

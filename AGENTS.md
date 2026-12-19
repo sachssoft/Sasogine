@@ -504,7 +504,14 @@ A task is complete only when all applicable conditions are satisfied:
 - Check all added or edited documentation before committing. Correct any prose semicolon violations before completing the task.
 
 ### Changelog
-- Every implementation change must include a matching entry in `CHANGELOG.md` in the same change set.
+- Every implementation change must include a matching entry in the active version file under `Changelog/` in the same change set.
+- Maintain one Markdown file per version in `Changelog/`.
+- Use `Changelog/<version>.md` for released versions and `Changelog/<version-series>.md` for planned versions.
+- Keep the root `CHANGELOG.md` as the central version index with the tag legend, project-group legend, release dates and links to version files.
+- Do not place individual change entries in the root `CHANGELOG.md`.
+- When preparing a release, rename the planned version file to the exact release version, finalize its heading and update the version index.
+- Never duplicate version contents across multiple files.
+- Read and validate the entire affected version file before committing changes.
 - Group entries within each version under level-three Markdown headings in this exact order: Basic, Templates, Toolkit, Controls, Platforms, Misc.
 - These six headings are the only permitted project groups. Omit empty groups. Do not introduce additional headings or bold subsystem labels within entries.
 - Map Projects/Basic to Basic, Projects/Templates to Templates, Projects/Toolkit to Toolkit, Projects/UI to Controls, and Projects/Platforms to Platforms. Assign all other projects and repository-wide changes to Misc.

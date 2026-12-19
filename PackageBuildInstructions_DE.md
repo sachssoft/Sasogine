@@ -16,7 +16,15 @@ Die Version steht in `Sachssoft.Sasogine.Package.props`. Beispiel für das näch
 
 Ergebnis: `0.15.0-alpha`
 
-Vor einem neuen Release die Version anpassen und `CHANGELOG.md` aktualisieren.
+Vor einem neuen Release:
+
+- Paketversion anpassen.
+- Aktive Versionsdatei unter `Changelog/` finalisieren.
+- Geplante Versionsdatei auf die genaue Release-Version umbenennen.
+- Veröffentlichungsdatum eintragen.
+- Versionsübersicht und Dateilink in `CHANGELOG.md` aktualisieren.
+- Changelog-Regeln aus `AGENTS.md` prüfen.
+- Bereits veröffentlichte Versionsdateien unverändert lassen.
 
 ## 2. Alte Pakete löschen
 
