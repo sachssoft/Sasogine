@@ -1,6 +1,5 @@
 ﻿using Sachssoft.Engine;
 using Sachssoft.Engine.Components.Definitions;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine.Assets
 {
@@ -16,8 +15,7 @@ namespace Sachssoft.Engine.Assets
         /// <summary>
         /// Gets or sets the file from which the asset is loaded.
         /// </summary>
-        [Category(Categories.Common)]
-        [DisplayName("File")]
+        [DefinitionMember(Title = "File", Category = Categories.Common)]
         public IAssetFile? File { get; set; }
     }
 }
