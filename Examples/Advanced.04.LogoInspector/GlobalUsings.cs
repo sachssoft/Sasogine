@@ -10,3 +10,5 @@ global using Sachssoft.Engine.Services.Platform;
 global using Sachssoft.Engine.Controls.Inspection;
 global using Sachssoft.Engine.Collections;
 global using System.ComponentModel;
+global using Microsoft.Xna.Framework;
+global using Sachssoft.Engine.Graphics.Text;
