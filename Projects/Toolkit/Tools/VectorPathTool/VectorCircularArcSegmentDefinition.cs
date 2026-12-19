@@ -14,8 +14,7 @@ public class VectorCircularArcSegmentDefinition : VectorArcSegmentDefinitionBase
     /// <value>
     /// The control node that influences the shape and curvature of the arc.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Control Node")]
+    [DefinitionMember(Title = "Control Node", Category = Categories.Design)]
     public VectorNodeDefinition ControlNode
     {
         get;
