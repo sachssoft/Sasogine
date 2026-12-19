@@ -573,3 +573,8 @@ Before implementing a subsystem, inspect the current Sasogine source, its public
 - Reuse existing AOT-compatible infrastructure. No speculative interfaces, duplicate serializers, resource managers or rendering frameworks.
 - When the documented mapping conflicts with the actual API, report the discrepancy and correct the documentation before relying on it. Do not invent APIs.
 - Keep project-specific rules and engine boundaries intact. Validate the affected behavior and report any untested backend or build.
+
+## Generated C# files
+
+- All source-generated C# files must use the `.g.cs` suffix, including localization output such as `editor.xdlt.g.cs`.
+- Preserve the existing generated metadata naming conventions such as `*.properties.g.cs`. Never edit generated output manually.
