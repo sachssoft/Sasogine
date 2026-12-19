@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Assets.Graphics;
+using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Resources.Sources;
 
 namespace Sachssoft.Engine.Examples.Assets;
@@ -10,12 +11,12 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
-        using var app = new AssetExample(args.Contains("--self-test"), !args.Contains("--no-reload"));
+        using var app = new AssetExample(args.Contains("--self-test"), !args.Contains("--no-reload"), args.FirstOrDefault(arg => arg.EndsWith(".mgfxo", StringComparison.OrdinalIgnoreCase)));
         app.Run();
     }
 }
 
-internal sealed class AssetExample(bool selfTest, bool reload) : GameApplicationBase
+internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPath) : GameApplicationBase
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"sasogine-reload-{Guid.NewGuid():N}.png");
     private Texture2DAsset _asset = null!;
@@ -55,6 +56,7 @@ internal sealed class AssetExample(bool selfTest, bool reload) : GameApplication
                 ReferenceEquals(_left, _asset.Instance) && previous.IsDisposed, "Shared replacement and disposal");
             Console.WriteLine("PASS: failed reload, shared replacement, recovery and disposal.");
             _previous = _asset.Instance;
+            if (shaderPath is not null) VerifyShader(shaderPath);
         }
     }
 
@@ -94,6 +96,35 @@ internal sealed class AssetExample(bool selfTest, bool reload) : GameApplication
                 Exit();
             }
         }
+    }
+
+    private void VerifyShader(string source)
+    {
+        string path = Path.ChangeExtension(_path, ".mgfxo");
+        byte[] bytes = File.ReadAllBytes(source);
+        File.WriteAllBytes(path, bytes);
+        try
+        {
+            var asset = new ShaderAsset("reload-shader", new LocalFileSource(path), context => new ProbeShader(context.RawEffect));
+            IntegratedAssets.AddAndLoad(asset);
+            IShader previous = asset.Instance;
+            Effect effect = previous.Effect;
+            int changes = 0;
+            asset.InstanceChanged += (_, _) => changes++;
+            File.WriteAllBytes(path, new byte[] { 0, 1, 2 });
+            Require(!asset.TryReload() && ReferenceEquals(previous, asset.Instance) && !effect.IsDisposed, "Failed shader reload");
+            File.WriteAllBytes(path, bytes);
+            Require(asset.TryReload() && changes == 1 && !ReferenceEquals(previous, asset.Instance) &&
+                effect.IsDisposed && !asset.Instance.Effect.IsDisposed, "Shader recovery and disposal");
+            Console.WriteLine("PASS: shader failure, recovery and effect disposal.");
+        }
+        finally { File.Delete(path); }
+    }
+
+    private sealed class ProbeShader(Effect effect) : ShaderBase(effect)
+    {
+        /// <inheritdoc/>
+        public override ShaderBase Clone() => new ProbeShader(Effect.Clone()) { GraphicsDevice = GraphicsDevice };
     }
 
     private void OnChanged(object? sender, EventArgs args)
