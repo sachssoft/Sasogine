@@ -22,6 +22,9 @@ internal sealed class AssetExample(bool selfTest, bool reload) : GameApplication
     private SpriteBatch _batch = null!;
     private Texture2D _left = null!, _right = null!;
     private int _changes;
+    private int _phase;
+    private TimeSpan _phaseStart;
+    private Texture2D? _previous;
 
     /// <inheritdoc/>
     protected override void ConfigureApplication(ApplicationConfiguration configuration)
@@ -51,7 +54,45 @@ internal sealed class AssetExample(bool selfTest, bool reload) : GameApplication
             Require(_asset.TryReload() && _changes == 1 && ReferenceEquals(_left, _right) &&
                 ReferenceEquals(_left, _asset.Instance) && previous.IsDisposed, "Shared replacement and disposal");
             Console.WriteLine("PASS: failed reload, shared replacement, recovery and disposal.");
-            Exit();
+            _previous = _asset.Instance;
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void Update(GameTime gameTime)
+    {
+        base.Update(gameTime);
+        if (!selfTest) return;
+
+        TimeSpan now = gameTime.TotalGameTime;
+        if (_phase == 0)
+        {
+            _phaseStart = now;
+            _phase = 1;
+        }
+        else if (_phase == 1 && now - _phaseStart >= TimeSpan.FromMilliseconds(400))
+        {
+            WriteTexture(Color.Green);
+            File.SetLastWriteTimeUtc(_path, DateTime.UtcNow.AddSeconds(2));
+            _phaseStart = now;
+            _phase = 2;
+        }
+        else if (_phase == 2)
+        {
+            if (reload && _changes == 2)
+            {
+                Require(ReferenceEquals(_left, _right) && ReferenceEquals(_left, _asset.Instance) &&
+                    _previous!.IsDisposed, "Automatic shared replacement and disposal");
+                Console.WriteLine("PASS: automatic polling and shared replacement.");
+                Exit();
+            }
+            else if (now - _phaseStart >= TimeSpan.FromSeconds(3))
+            {
+                Require(!reload && _changes == 1 && ReferenceEquals(_previous, _asset.Instance),
+                    "Automatic reload timed out or disabled reload changed the instance");
+                Console.WriteLine("PASS: disabled automatic reload.");
+                Exit();
+            }
         }
     }
 
