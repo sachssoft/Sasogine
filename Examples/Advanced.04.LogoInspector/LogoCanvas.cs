@@ -5,11 +5,11 @@ namespace Sachssoft.Engine.Controls.Examples;
 internal sealed class LogoCanvas : Control
 {
     private readonly LogoEntity _entity;
-    private IControlFont? _defaultFont, _measuredTitleFont;
+    private IFont? _defaultFont, _measuredTitleFont;
     private string? _measuredTitle, _measuredSubtitle;
     private Size2 _titleSize, _subtitleSize;
     internal int MetricsRevision { get; private set; }
-    internal IControlFont? TitleFont { get; set; }
+    internal IFont? TitleFont { get; set; }
 
     internal LogoCanvas(LogoEntity entity)
     {
@@ -33,7 +33,7 @@ internal sealed class LogoCanvas : Control
     {
         if (_defaultFont is null)
             return;
-        IControlFont font = TitleFont ?? _defaultFont;
+        IFont font = TitleFont ?? _defaultFont;
         if (_measuredTitle != _entity.Title || !ReferenceEquals(_measuredTitleFont, font))
         {
             _measuredTitle = _entity.Title;
