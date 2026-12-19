@@ -155,9 +155,27 @@ public class ShaderAsset : AssetBase<IShader, ShaderAssetDefinition>
         var rawEffect = new Effect(context.GraphicsDevice, memoryStream.ToArray());
         var shaderContext = new ShaderAssetContext(rawEffect);
 
-        IShader shader = template.Create(shaderContext);
-        shader.GraphicsDevice = context.GraphicsDevice;
-
-        return shader;
+        IShader? shader = null;
+        try
+        {
+            shader = template.Create(shaderContext);
+            shader.GraphicsDevice = context.GraphicsDevice;
+            if (!ReferenceEquals(shader.Effect, rawEffect))
+                rawEffect.Dispose();
+            return shader;
+        }
+        catch
+        {
+            try
+            {
+                shader?.Dispose();
+            }
+            finally
+            {
+                if (!rawEffect.IsDisposed)
+                    rawEffect.Dispose();
+            }
+            throw;
+        }
     }
 }
