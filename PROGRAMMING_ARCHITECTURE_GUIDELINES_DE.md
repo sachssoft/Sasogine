@@ -567,3 +567,33 @@ Diese Regel gilt für sämtliche Sachssoft-C#-Projekte einschließlich Spiele, A
 - Inspector, Laufzeitlogik und Rendering bleiben von der Persistierung getrennt. Bestehende AOT-kompatible Infrastruktur ohne unnötige Abstraktionen wiederverwenden.
 - Vor Änderungen Architektur und Aufrufer prüfen. Dateiformate, Standardwerte, Assets, Abwärtskompatibilität und Laufzeitverhalten erhalten. Roundtrip und Laden älterer Dateien testen.
 - Verstöße sind blockierende Architekturfehler. Keine neuen Verstöße einführen oder bestehende erweitern. Betroffenen Altcode vor weiteren Funktionen im Subsystem gezielt refaktorieren. Keine ungefragte Umstrukturierung anderer Projekte.
+
+## Verbindliche Technologieauswahl für Sasogine-basierte Projekte
+
+Vor der Implementierung eines Subsystems den aktuellen Sasogine-Quellcode, die öffentliche API, relevante Beispiele und vorhandene Aufrufer prüfen. Variety Golf dient als Referenz für Shader- und Serialisierungsstruktur, nicht als Vorlage für inkompatible Rendering-Pfade. Folgende Zuordnungen sind verbindlich, soweit anwendbar.
+
+| Zuständigkeit | Vorhandene Technologie und Projektstruktur |
+| --- | --- |
+| Serialisierung | Sasodoc mit `SerializationBase<T>`, `FormatReaderBase` und `FormatWriterBase` unter `Serialization/`. Definitionen bleiben unabhängig. XML-, JSON- oder Binary-Formatter an der Persistierungsgrenze auswählen, nicht in einzelnen Mapping-Klassen. |
+| Eigene Shader | `Sachssoft.Engine.Graphics.Rendering.ShaderBase` unter `Graphics/Shaders/`. HLSL-Quellen unter `assets/shaders/`. |
+| Rendering | Vorhandene Engine-Rendering-APIs und spielspezifische Renderer unter `Graphics/Rendering/`. Für Controls `ControlDrawContext` und dessen nativen Batch verwenden. |
+| Ressourcen | Vorhandene `ResourceSourceBase`, `AssemblyResource` und geeignete Ressourcenloader. Eigentümerschaft und Lebensdauer erhalten. |
+| Texturatlanten | `KeyedFrameSet` für benannte Atlasframes und `GetTexture(frame)` für die richtige Atlasseite. `TextureRegionRegistry` für benannte UI-Skin-Regionen, nicht als Ersatz für Gameplay-Atlanten. |
+| UI | Native Sasogine Controls und Skin-Infrastruktur. Kein Myra und kein paralleles Control-Framework. |
+| Styled Properties | Vorhandene Style-Property-Quellcodegenerierung mit C# Partial Properties und `StylePropertyAttribute` für Editor-Metadaten. Generierte Dateien nicht manuell bearbeiten. |
+| Szenen | `IScene` und vorhandener Lebenszyklus von `ISceneManager`. Keine parallele Szenenverwaltung. |
+
+### Shader- und Rendering-Vorgaben
+
+- Effektparameter in typisierten, von `ShaderBase` abgeleiteten Shader-Klassen verwalten. Zustand in Properties speichern, in `Apply()` übertragen, `Clone()` korrekt implementieren und Eigentümerschaft sowie Freigabe des Effekts beachten.
+- .fx-Quellen mit kompatiblem MGFXC oder Sasogine Shader Generator kompilieren. Für unterstützte Backends `gl/*_gl.mgfxo`, `dx/*_dx.mgfxo`, `dx12/*_dx12.mgfxo` und `vk/*_vk.mgfxo` verwenden. Zur Laufzeit das passende Backend auswählen. Keine nicht unterstützten Backends erzwingen oder ungeprüfte Validierung behaupten.
+- Spielspezifische Effekte bleiben im Spiel. Renderer verantworten Zeichenablauf und Grafikzustand, Shader die Effektparameter und Gameplay den Simulationszustand.
+- Tatsächlichen Rendering-Pfad auf Effektunterstützung prüfen. `ShaderBase` allein ermöglicht keine eigenen Effekte in `ControlDrawContext` oder `ControlFrameBatch`. Batching, Clipping, Transformationen, Alpha-Modus und Ressourcenlebensdauer beachten. Kontext-eigene Batches nicht eigenmächtig beginnen oder beenden und Grafikzustand in Custom Controls nicht entgegen deren Vertrag ändern.
+- Reicht keine vorhandene unterstützte Integration aus, die konkret fehlende Fähigkeit benennen und vor Sasogine-Änderungen oder einem parallelen Rendering-Pfad ausdrückliche Freigabe einholen.
+
+### Verbindliche Implementierungsprüfung
+
+- Vor Änderungen passende API, Quellpfad, Referenzimplementierung und Zuständigkeitsgrenze ermitteln.
+- Vorhandene AOT-kompatible Infrastruktur wiederverwenden. Keine spekulativen Interfaces, doppelten Serializer, Ressourcenmanager oder Rendering-Frameworks.
+- Widerspricht die dokumentierte Zuordnung der tatsächlichen API, Abweichung melden und Dokumentation vor deren Anwendung korrigieren. Keine APIs erfinden.
+- Projektspezifische Regeln und Engine-Grenzen erhalten. Betroffenes Verhalten validieren und ungeprüfte Backends oder Builds ausdrücklich melden.
