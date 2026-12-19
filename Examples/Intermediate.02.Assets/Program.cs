@@ -26,6 +26,9 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
     private int _phase;
     private TimeSpan _phaseStart;
     private Texture2D? _previous;
+    private ShaderAsset? _shader;
+    private Effect? _previousEffect;
+    private int _shaderChanges;
 
     /// <inheritdoc/>
     protected override void ConfigureApplication(ApplicationConfiguration configuration)
@@ -76,21 +79,33 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
         {
             WriteTexture(Color.Green);
             File.SetLastWriteTimeUtc(_path, DateTime.UtcNow.AddSeconds(2));
+            if (_shader is not null)
+            {
+                string path = Path.ChangeExtension(_path, ".mgfxo");
+                File.WriteAllBytes(path, File.ReadAllBytes(shaderPath!));
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddSeconds(2));
+            }
             _phaseStart = now;
             _phase = 2;
         }
         else if (_phase == 2)
         {
-            if (reload && _changes == 2)
+            if (reload && _changes == 2 && (_shader is null || _shaderChanges == 2))
             {
                 Require(ReferenceEquals(_left, _right) && ReferenceEquals(_left, _asset.Instance) &&
                     _previous!.IsDisposed, "Automatic shared replacement and disposal");
                 Console.WriteLine("PASS: automatic polling and shared replacement.");
+                if (_shader is not null)
+                {
+                    Require(_previousEffect!.IsDisposed && !_shader.Instance.Effect.IsDisposed, "Automatic shader disposal");
+                    Console.WriteLine("PASS: automatic shader polling and disposal.");
+                }
                 Exit();
             }
             else if (now - _phaseStart >= TimeSpan.FromSeconds(3))
             {
-                Require(!reload && _changes == 1 && ReferenceEquals(_previous, _asset.Instance),
+                Require(!reload && _changes == 1 && ReferenceEquals(_previous, _asset.Instance) &&
+                    (_shader is null || (_shaderChanges == 1 && ReferenceEquals(_previousEffect, _shader.Instance.Effect))),
                     "Automatic reload timed out or disabled reload changed the instance");
                 Console.WriteLine("PASS: disabled automatic reload.");
                 Exit();
@@ -103,7 +118,6 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
         string path = Path.ChangeExtension(_path, ".mgfxo");
         byte[] bytes = File.ReadAllBytes(source);
         File.WriteAllBytes(path, bytes);
-        try
         {
             var asset = new ShaderAsset("reload-shader", new LocalFileSource(path), context => new ProbeShader(context.RawEffect));
             IntegratedAssets.AddAndLoad(asset);
@@ -116,9 +130,12 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
             File.WriteAllBytes(path, bytes);
             Require(asset.TryReload() && changes == 1 && !ReferenceEquals(previous, asset.Instance) &&
                 effect.IsDisposed && !asset.Instance.Effect.IsDisposed, "Shader recovery and disposal");
+            _shader = asset;
+            _previousEffect = asset.Instance.Effect;
+            _shaderChanges = changes;
+            asset.InstanceChanged += (_, _) => _shaderChanges++;
             Console.WriteLine("PASS: shader failure, recovery and effect disposal.");
         }
-        finally { File.Delete(path); }
     }
 
     private sealed class ProbeShader(Effect effect) : ShaderBase(effect)
@@ -163,6 +180,7 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
         if (_asset is not null) _asset.InstanceChanged -= OnChanged;
         _batch?.Dispose();
         File.Delete(_path);
+        File.Delete(Path.ChangeExtension(_path, ".mgfxo"));
         base.UnloadContent();
     }
 }
