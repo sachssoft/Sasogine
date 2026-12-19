@@ -431,6 +431,49 @@ public abstract class AssetBase<T, TDefinition> :
         }
     }
 
+    /// <summary>Attempts to replace a loaded asset without discarding the previous instance on a build failure.</summary>
+    /// <returns>True when a replacement was built and installed, otherwise false.</returns>
+    /// <remarks>Call on the owning graphics thread at a safe frame boundary. Consumers must refresh borrowed instances on InstanceChanged.</remarks>
+    protected bool TryReloadInstance()
+    {
+        EnsureInitialized();
+        if (!IsLoaded || _instance is null)
+            return false;
+
+        T replacement;
+        try
+        {
+            using Stream stream = (_loaderSource ?? throw new InvalidOperationException("LoaderSource is not set.")).GetStream();
+            replacement = Build(stream) ?? throw new InvalidOperationException("The asset builder returned a null instance.");
+        }
+        catch (Exception exception)
+        {
+            Exception = exception;
+            ReportException(exception);
+            Error?.Invoke(this, new AssetErrorEventArgs(exception));
+            return false;
+        }
+
+        T? previous;
+        lock (_sync)
+        {
+            previous = _instance;
+            _instance = replacement;
+            Exception = null;
+        }
+
+        try
+        {
+            OnInstanceChanged();
+        }
+        finally
+        {
+            if (previous is not null && !ReferenceEquals(previous, replacement))
+                DisposeInstance(previous);
+        }
+        return true;
+    }
+
     private void LoadCore()
     {
         EnsureInitialized();
