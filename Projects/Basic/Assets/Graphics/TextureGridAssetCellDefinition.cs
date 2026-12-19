@@ -1,5 +1,4 @@
 using Sachssoft.Engine.Components.Definitions;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine.Assets.Graphics;
 
@@ -11,15 +10,13 @@ public class TextureGridAssetCellDefinition
     /// <summary>
     /// Gets or sets the column index of the cell.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Column")]
+    [DefinitionMember(Title = "Column", Category = Categories.Common)]
     public int Column { get; set; }
 
     /// <summary>
     /// Gets or sets the row index of the cell.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Row")]
+    [DefinitionMember(Title = "Row", Category = Categories.Common)]
     public int Row { get; set; }
 
     /// <summary>
@@ -30,7 +27,6 @@ public class TextureGridAssetCellDefinition
     /// It may represent an asset identifier, resource key, path, or
     /// another reference supported by the asset system.
     /// </remarks>
-    [Category(Categories.Common)]
-    [DisplayName("Reference")]
+    [DefinitionMember(Title = "Reference", Category = Categories.Common)]
     public string? Reference { get; set; }
 }
