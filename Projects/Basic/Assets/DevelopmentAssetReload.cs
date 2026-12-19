@@ -14,6 +14,8 @@ public sealed class DevelopmentAssetReload : IDisposable
     private readonly Dictionary<IAsset, FileState> _states = new();
     private readonly int _threadId = Environment.CurrentManagedThreadId;
     private bool _disposed;
+    private TimeSpan _nextPoll;
+    private readonly List<IAsset> _removed = new();
 
     private sealed class FileState
     {
@@ -21,6 +23,7 @@ public sealed class DevelopmentAssetReload : IDisposable
         internal (DateTime Time, long Length) Stamp;
         internal TimeSpan StableSince;
         internal bool Pending;
+        internal int Attempts;
     }
 
     /// <summary>Initializes an explicitly enabled development reload service.</summary>
@@ -33,6 +36,9 @@ public sealed class DevelopmentAssetReload : IDisposable
     /// <summary>Gets the minimum period during which a changed file must remain stable.</summary>
     public TimeSpan Debounce { get; init; } = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>Gets the interval between file checks.</summary>
+    public TimeSpan PollInterval { get; init; } = TimeSpan.FromMilliseconds(100);
+
     /// <summary>Checks local assets and reloads stable changes on the calling graphics thread.</summary>
     /// <param name="elapsed">Monotonically increasing elapsed application time.</param>
     /// <exception cref="InvalidOperationException">Called from a different thread.</exception>
@@ -42,6 +48,9 @@ public sealed class DevelopmentAssetReload : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (Environment.CurrentManagedThreadId != _threadId)
             throw new InvalidOperationException("Asset reload must run on its owning graphics thread.");
+
+        if (elapsed < _nextPoll) return;
+        _nextPoll = elapsed + PollInterval;
 
         foreach (IAsset asset in _store.Assets)
         {
@@ -70,19 +79,25 @@ public sealed class DevelopmentAssetReload : IDisposable
                 state.Stamp = stamp;
                 state.StableSince = elapsed;
                 state.Pending = true;
+                state.Attempts = 0;
             }
 
             if (!state.Pending || elapsed - state.StableSince < Debounce)
                 continue;
 
-            state.Pending = false;
-            if (asset is Texture2DAsset texture) texture.TryReload();
-            else if (asset is ShaderAsset shader) shader.TryReload();
+            if (!asset.IsLoaded) continue;
+            bool success = asset is Texture2DAsset texture ? texture.TryReload() : ((ShaderAsset)asset).TryReload();
+            state.Pending = !success && ++state.Attempts < 3;
+            state.StableSince = elapsed;
         }
 
-        foreach (IAsset asset in new List<IAsset>(_states.Keys))
+        _removed.Clear();
+        foreach (IAsset asset in _states.Keys)
             if (!System.Linq.Enumerable.Contains(_store.Assets, asset))
-                _states.Remove(asset);
+                _removed.Add(asset);
+        foreach (IAsset asset in _removed)
+            _states.Remove(asset);
+        _removed.Clear();
     }
 
     /// <summary>Releases tracked asset references and stops reload processing.</summary>
