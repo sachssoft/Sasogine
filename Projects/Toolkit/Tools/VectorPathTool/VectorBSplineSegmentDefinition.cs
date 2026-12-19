@@ -23,7 +23,6 @@ public sealed class VectorBSplineSegmentDefinition : VectorVariableSegmentDefini
     /// points that can influence each section of the curve. A B-spline of
     /// degree <c>p</c> requires at least <c>p + 1</c> control points.
     /// </remarks>
-    [Category(Categories.Design)]
-    [DisplayName("Degree")]
+    [DefinitionMember(Title = "Degree", Category = Categories.Design)]
     public int Degree { get; set; } = 3;
 }
