@@ -14,8 +14,7 @@ public class VectorCubicBezierSegmentDefinition : VectorSegmentDefinition
     /// <value>
     /// The first control node influencing the curve from its starting point.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Control Node 0")]
+    [DefinitionMember(Title = "Control Node 0", Category = Categories.Design)]
     public VectorNodeDefinition ControlNode0 { get; } = new();
 
     /// <summary>
@@ -24,7 +23,6 @@ public class VectorCubicBezierSegmentDefinition : VectorSegmentDefinition
     /// <value>
     /// The second control node influencing the curve toward its end point.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Control Node 1")]
+    [DefinitionMember(Title = "Control Node 1", Category = Categories.Design)]
     public VectorNodeDefinition ControlNode1 { get; } = new();
 }
