@@ -102,7 +102,7 @@ public sealed class LocalizationGenerator : IIncrementalGenerator
         }
 
         string defaultNamespace = NormalizeNamespace(rootNamespace, compilation.AssemblyName ?? "Sasogine");
-        var sourceTypes = templates.Values.Any(static document => document.Entries.Values.Any(static entry => entry.IsAsset))
+        var sourceTypes = documents.Any(static document => document.Entries.Values.Any(static entry => entry.IsAsset))
             ? FindResourceSources(compilation, context.CancellationToken)
             : new List<SourceType>();
         var generatedTypeNames = new HashSet<string>(StringComparer.Ordinal);
@@ -129,6 +129,16 @@ public sealed class LocalizationGenerator : IIncrementalGenerator
             output.AppendLine("#nullable enable");
             output.Append("namespace ").Append(ns).AppendLine(";").AppendLine();
             AppendClass(output, tree, 0, true);
+            var assetDocuments = documents.Where(doc => doc.Name == template.Name);
+            var resolvedSources = new List<SourceType>();
+            foreach (var doc in assetDocuments)
+            foreach (var entry in doc.Entries.Values.Where(static entry => entry.IsAsset))
+            {
+                var source = ResolveResourceSource(context, doc, entry.Element, sourceTypes);
+                if (source is not null) resolvedSources.Add(source);
+            }
+            if (resolvedSources.Count > 0)
+                AppendSourceFactory(output, className, resolvedSources);
             string hintName = Path.GetFileName(template.Input.Path) + ".g.cs";
             if (!generatedFileNames.Add(hintName))
             {
@@ -417,6 +427,33 @@ public sealed class LocalizationGenerator : IIncrementalGenerator
             foreach (INamedTypeSymbol type in EnumeratePublicTypes(child, cancellationToken))
                 yield return type;
         }
+    }
+
+    private static void AppendSourceFactory(StringBuilder output, string className, List<SourceType> sources)
+    {
+        output.AppendLine();
+        output.AppendLine("/// <summary>Resolves resource sources declared by this localization dictionary.</summary>");
+        output.Append("public static class ").Append(className).AppendLine("ResourceSources");
+        output.AppendLine("{");
+        output.AppendLine("    /// <summary>Creates a resource source from its declared alias and provider.</summary>");
+        output.AppendLine("    /// <param name=\"source\">The resource source alias.</param>");
+        output.AppendLine("    /// <param name=\"provider\">The optional provider assembly name.</param>");
+        output.AppendLine("    /// <param name=\"value\">The resource identifier.</param>");
+        output.AppendLine("    /// <returns>The concrete resource source.</returns>");
+        output.AppendLine("    /// <exception cref=\"global::System.InvalidOperationException\">The source is not registered.</exception>");
+        output.AppendLine("    public static global::Sachssoft.Engine.Resources.ResourceSourceBase Resolve(string source, string? provider, string value)");
+        output.AppendLine("    {");
+        foreach (var item in sources.GroupBy(static s => s.Name + "\\u0000" + s.AssemblyName, StringComparer.OrdinalIgnoreCase).Select(static g => g.First()))
+        {
+            output.Append("        if (global::System.String.Equals(source, ").Append(CSharpString(item.Name))
+                .Append(", global::System.StringComparison.OrdinalIgnoreCase) && (");
+            if (item.IsBuiltIn) output.Append("provider is null || ");
+            output.Append("global::System.String.Equals(provider, ").Append(CSharpString(item.AssemblyName))
+                .Append(", global::System.StringComparison.OrdinalIgnoreCase))) return new ").Append(item.TypeName).AppendLine("(value);");
+        }
+        output.AppendLine("        throw new global::System.InvalidOperationException($\"Unknown resource source '{source}' from '{provider}'.\");");
+        output.AppendLine("    }");
+        output.AppendLine("}");
     }
 
     private static void AppendClass(StringBuilder output, ClassNode node, int depth, bool root)
