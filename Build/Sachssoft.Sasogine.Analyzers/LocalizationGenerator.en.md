@@ -76,7 +76,7 @@ For third-party sources, set `provider` to the provider's assembly name without 
 
 ## Inspect the generated code
 
-The generator names each output after its input file. For example, `editor.xdlt` produces `editor.xdlt.cs`. With `<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>`, the .NET SDK writes it to the generator's output directory under `obj`.
+The generator names each output after its input file. For example, `editor.xdlt` produces `editor.xdlt.g.cs`. With `<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>`, the .NET SDK writes it to the generator's output directory under `obj`.
 
 A separate build step can copy the output next to `editor.xdlt`. If that project also runs the generator, exclude the copy from its `Compile` items so the class is compiled once.
 
