@@ -556,3 +556,14 @@ Das grundlegende Prinzip lautet:
 >
 > **Bei Applied erfolgt die Übertragung aus der `Definition` über
 > `ConfigureFromDefinition()`.**
+
+## Verbindliche Trennung von Definitionen und Serialisierung
+
+Diese Regel gilt für sämtliche Sachssoft-C#-Projekte einschließlich Spiele, Anwendungen, Bibliotheken, Werkzeuge, Beispiele, Tests und Vorlagen, unabhängig von einer Sasogine-Abhängigkeit.
+
+- Definitionen gehören nach `Definitions/`, Persistierungsimplementierungen in einen separaten Ordner `Serialization/` mit entsprechendem Namespace. Die bestehende Architektur von Variety Golf dient als Referenz.
+- Definitionen enthalten Daten, Standardwerte, fachliche Validierung und Kopierlogik. Formatabhängiges Lesen, Schreiben, Laden, Speichern, Migrationen, Datei- und Streamzugriffe sowie Abhängigkeiten von Serialisierungstypen oder formatspezifischen Attributen sind verboten.
+- Serialisierung übernimmt Formatabbildung, Reader, Writer, Persistierung und Kompatibilitätsmigrationen. Abhängigkeiten verlaufen ausschließlich von Serialisierung zu Definitionen. Partial-Klassen, Erweiterungsmethoden oder Weiterleitungen dürfen diese Grenze nicht umgehen.
+- Inspector, Laufzeitlogik und Rendering bleiben von der Persistierung getrennt. Bestehende AOT-kompatible Infrastruktur ohne unnötige Abstraktionen wiederverwenden.
+- Vor Änderungen Architektur und Aufrufer prüfen. Dateiformate, Standardwerte, Assets, Abwärtskompatibilität und Laufzeitverhalten erhalten. Roundtrip und Laden älterer Dateien testen.
+- Verstöße sind blockierende Architekturfehler. Keine neuen Verstöße einführen oder bestehende erweitern. Betroffenen Altcode vor weiteren Funktionen im Subsystem gezielt refaktorieren. Keine ungefragte Umstrukturierung anderer Projekte.
