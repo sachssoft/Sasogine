@@ -11,9 +11,9 @@ internal sealed class LogoInspectorApplication : GameApplicationBase
     private readonly ExampleOptions _options;
     private InspectorResizeChecks? _resizeChecks;
     private readonly ControlInputSampler _input = new();
-    private FontFaceControlFont? _font;
+    private IFont? _font;
     private ControlSkin? _skin;
-    private FontFaceControlFont? _titleFont;
+    private IFont? _titleFont;
     private ControlLayoutContext? _layout;
     private ControlDrawContext? _draw;
     private LogoInspectorView? _view;
@@ -23,19 +23,22 @@ internal sealed class LogoInspectorApplication : GameApplicationBase
     private RenderTargetColorSource? _pickSource;
     private bool _frameReady;
     private int _snapshotFrames;
-    internal LogoInspectorApplication(ExampleOptions options) => _options = options;
-    /// <inheritdoc/>
-    protected override GraphicsDeviceManager ConfigureGraphicsDevice() => new(this)
+    internal LogoInspectorApplication(ExampleOptions options) : base(new GameConfiguration
     {
-        PreferredBackBufferWidth = 1360,
-        PreferredBackBufferHeight = 900,
-        IsFullScreen = false,
-        GraphicsProfile = GraphicsProfile.Reach,
-        PreferredDepthStencilFormat = DepthFormat.None,
-        SynchronizeWithVerticalRetrace = true
-    };
+        Graphics = new GraphicsConfiguration
+        {
+            Width = 1360, Height = 900, FullScreen = false,
+            Profile = GraphicsProfile.Reach, DepthStencilFormat = DepthFormat.None,
+            SynchronizeWithVerticalRetrace = true
+        }
+    }) => _options = options;
+
     /// <inheritdoc/>
-    protected override ISceneManager CreateScenes(GameConfiguration configuration) => new SceneManager(this, new LogoInspectorScene());
+    protected override void ConfigureApplication(ApplicationConfiguration configuration)
+    {
+        base.ConfigureApplication(configuration);
+        configuration.StartScene = _ => new LogoInspectorScene();
+    }
     /// <inheritdoc/>
     protected override void Initialize()
     {
@@ -54,12 +57,12 @@ internal sealed class LogoInspectorApplication : GameApplicationBase
     {
         base.LoadContent();
         var face = new FontFace(File.ReadAllBytes(_options.FontPath), Path.GetFileNameWithoutExtension(_options.FontPath));
-        _font = new FontFaceControlFont(face, 20);
+        _font = face.GetFont(20);
         _layout = new ControlLayoutContext(_font);
         _draw = new ControlDrawContext(this, _font, GraphicsDevice.Viewport.Bounds);
         _skin = ControlSkin.LoadEmbedded(GraphicsDevice, _options.Skin);
         _workspace!.SetSkin(_skin);
-        _titleFont = new FontFaceControlFont(new FontFace(File.ReadAllBytes(_options.FontPath), "Logo title"), 48);
+        _titleFont = new FontFace(File.ReadAllBytes(_options.FontPath), "Logo title").GetFont(48);
         _view!.Canvas.TitleFont = _titleFont;
         _view.AssetGallery.SetGraphicsDevice(GraphicsDevice);
         _present = new SpriteBatch(GraphicsDevice);
@@ -155,9 +158,7 @@ internal sealed class LogoInspectorApplication : GameApplicationBase
     {
         Window.TextInput -= OnTextInput;
         _view?.Dispose();
-        _titleFont?.Dispose();
         _draw?.Dispose();
-        _font?.Dispose();
         _skin?.Dispose();
         _renderTarget?.Dispose();
         _present?.Dispose();
