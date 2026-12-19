@@ -1356,14 +1356,7 @@ public sealed class Workspace : Element, IDisposable
             {
                 if (!input.IsRepeat)
                 {
-                    bool reverse = input.Shift;
-                    ClosePopup(list);
-                    Mutate(() =>
-                    {
-                        if (combo.Workspace == this && combo.IsAvailable() && combo.IsFocusable && IsInActiveScope(combo))
-                            Focus(combo);
-                        MoveFocus(reverse);
-                    });
+                    CloseComboAndMoveFocus(list, combo, input.Shift);
                 }
                 return;
             }
@@ -1447,6 +1440,17 @@ public sealed class Workspace : Element, IDisposable
             control.CancelInteraction();
         _hasPointer = false;
         RefreshHover();
+    }
+
+    private void CloseComboAndMoveFocus(ListBox list, ComboBox combo, bool reverse)
+    {
+        ClosePopup(list);
+        Mutate(() =>
+        {
+            if (combo.Workspace == this && combo.IsAvailable() && combo.IsFocusable && IsInActiveScope(combo))
+                Focus(combo);
+            MoveFocus(reverse);
+        });
     }
 
     private void MoveFocus(bool reverse)
