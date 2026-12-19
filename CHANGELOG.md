@@ -38,6 +38,7 @@ All notable changes to this project will be documented in this file.
 * [Feature] `ITextureRegion` supports rectangular, stretch, tiled, three- and nine-patch regions.
 * [Change] Breaking change: ShapeBatch brushes are now `ShapePaint` and `Graphics.Paints`. Use `Pen.Paint`.
 * [Bug] PackageContextService compiles and uses typed PackageChangedEventArgs.
+* [Change] Definition metadata uses `DefinitionMemberAttribute` consistently across core assets and toolkit vector definitions instead of legacy component-model attributes.
 
 ### Templates
 * [Change] All six templates share consistent source, platform target, solution and version settings.
@@ -77,7 +78,7 @@ All notable changes to this project will be documented in this file.
 * [Bug] TextBox Cut preserves text without clipboard support. Hyperlink underline and hand cursor display correctly.
 * [Bug] Lists, trees and tabs navigate and activate correctly around disabled items and empty selections.
 * [Bug] Tabs retain styled selection, align captions and frame only the selected page.
-* [Bug] ComboBox and DatePicker honor popup placement, owner lifetime, shortcuts and read-only date editing.
+* [Bug] ComboBox and DatePicker honor popup placement, owner lifetime, shortcuts and read-only date editing. Ordinary input routing avoids unnecessary focus-handler allocations.
 * [Bug] DataTable remaps row selection and guards cell edits against source changes.
 * [Bug] Range snapping, input increments, thumb dragging and RangeSlider thumb switching work consistently.
 * [Bug] NumericSpinner retains style values, decimal precision and typed input, and respects read-only commits.
