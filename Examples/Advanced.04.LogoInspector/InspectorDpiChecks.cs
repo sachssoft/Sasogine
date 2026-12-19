@@ -118,6 +118,23 @@ internal static class InspectorDpiChecks
             Frame();
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Check(probe.Measures == measured, "Stable DPI and viewport do not rebuild layout on subsequent frames");
+        if (allocated != 0)
+        {
+            for (int i = 0; i < 100; i++)
+                sampler.SampleReusable(default, default, default, viewport, 1, TimeSpan.Zero);
+            long sampleBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++)
+                sampler.SampleReusable(default, default, default, viewport, 1, TimeSpan.Zero);
+            long sampleAllocated = GC.GetAllocatedBytesForCurrentThread() - sampleBefore;
+            var emptyFrame = new ControlInputFrame(workspace.Size, TimeSpan.Zero);
+            for (int i = 0; i < 100; i++)
+                workspace.Update(emptyFrame, layout);
+            long updateBefore = GC.GetAllocatedBytesForCurrentThread();
+            for (int i = 0; i < 1000; i++)
+                workspace.Update(emptyFrame, layout);
+            long updateAllocated = GC.GetAllocatedBytesForCurrentThread() - updateBefore;
+            Console.WriteLine($"DIAGNOSTIC: sampler={sampleAllocated} bytes, workspace without events={updateAllocated} bytes.");
+        }
         Check(allocated == 0, "Reusable physical input and DPI processing must not allocate: " + allocated);
         Console.WriteLine($"BENCHMARK: 1000 steady DPI/viewport updates: {allocated} bytes.");
         return checks;
