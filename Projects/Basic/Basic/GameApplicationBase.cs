@@ -35,6 +35,7 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     private LocalizationManager? _localization;
     private IGameActivator? _activator;
     private AssetStore? _integratedAssets;
+    private DevelopmentAssetReload? _developmentAssetReload;
     private ISceneManager? _scenes;
     private IGameSettings? _settings;
     private bool _initializationStarted;
@@ -205,6 +206,8 @@ public abstract class GameApplicationBase : Game, IServiceProvider
 
             Configuration.Services.ForEachOnce<IPlatformInitializable>(service => service.Initialize(this));
             IntegratedAssets.Initialize(Context);
+            if (configuration.EnableDevelopmentAssetReload)
+                _developmentAssetReload = Own(new DevelopmentAssetReload(IntegratedAssets));
             localizationManager.Close();
             _scenes = Own(configuration.Scenes is { } scenes
                 ? CreateComponent(scenes, nameof(configuration.Scenes))
@@ -392,6 +395,7 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// <param name="gameTime">Provides timing information for the current update.</param>
     protected override void Update(GameTime gameTime)
     {
+        _developmentAssetReload?.Update(gameTime.TotalGameTime);
         base.Update(gameTime);
 
         if (_scenes is { IsLoaded: true } scenes)
