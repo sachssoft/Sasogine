@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
+using Sachssoft.Engine.Components.Definitions;
+using Sachssoft.Engine.Assets.Graphics;
 
 namespace Sachssoft.Engine.Controls.Examples;
 /// <summary>Checks two-way editing, nested groups, tracked mutations, cache stability and binding lifetime.</summary>
@@ -14,6 +16,22 @@ internal static class InspectorChecks
             throw new InvalidOperationException(message);
     }
 
+    private static void VerifyDefinitionMetadata()
+    {
+        var property = new DefinitionProperty<Texture2DAssetDefinition, float>(
+            nameof(Texture2DAssetDefinition.Opacity), static d => d.Opacity, static (d, v) => d.Opacity = v,
+            new Attribute[] { new DefinitionMemberAttribute { Title = "Texture Opacity", Category = Categories.Appearance, Description = "Texture opacity." } });
+        Check(property.GetLabel() == "Texture Opacity", "Definition member title");
+        Check(property.GetCategory() == Categories.Appearance, "Definition member category");
+        Check(property.GetAttribute<DefinitionMemberAttribute>()?.Description == "Texture opacity.", "Definition member description");
+        Check(property.IsBrowsable(), "Visible definition member");
+        var hidden = new DefinitionProperty<Texture2DAssetDefinition, float>("Hidden", static d => d.Opacity,
+            attributes: new Attribute[] { new DefinitionMemberAttribute { Title = "Hidden", Visibility = DefinitionMemberVisibility.Never } });
+        Check(!hidden.IsBrowsable(), "Hidden definition member");
+        var plain = new DefinitionProperty<Texture2DAssetDefinition, float>("Plain", static d => d.Opacity);
+        Check(plain.GetLabel() == "Plain" && plain.GetCategory() is null && plain.IsBrowsable(), "Definition member defaults");
+    }
+
     internal static void Run()
     {
         using var view = new LogoInspectorView();
@@ -23,6 +41,7 @@ internal static class InspectorChecks
     internal static void Verify(LogoInspectorView view, ControlLayoutContext layout)
     {
         _checks = 0;
+        VerifyDefinitionMetadata();
         void Frame(params ControlInputEvent[] events)
         {
             view.Workspace.Update(new ControlInputFrame(new Size2(1360, 900), TimeSpan.FromSeconds(.016), events), layout);
