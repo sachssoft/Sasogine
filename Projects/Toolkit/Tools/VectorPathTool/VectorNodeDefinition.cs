@@ -14,8 +14,7 @@ public sealed class VectorNodeDefinition : IDefinition
     /// <value>
     /// The two-dimensional position of the node.
     /// </value>
-    [Category(Categories.Transform)]
-    [DisplayName("Position")]
+    [DefinitionMember(Title = "Position", Category = Categories.Transform)]
     public Point2 Position { get; set; }
 
     /// <summary>
@@ -25,7 +24,6 @@ public sealed class VectorNodeDefinition : IDefinition
     /// <see langword="true"/> if the node is selected; otherwise,
     /// <see langword="false"/>.
     /// </value>
-    [Category(Categories.Edit)]
-    [DisplayName("Selected")]
+    [DefinitionMember(Title = "Selected", Category = Categories.Edit)]
     public bool IsSelected { get; set; }
 }
