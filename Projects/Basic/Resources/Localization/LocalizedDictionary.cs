@@ -56,6 +56,8 @@ public class LocalizedDictionary
         });
 
         var root = XDocument.Load(reader, LoadOptions.PreserveWhitespace).Root;
+        if (root?.Name == "dictionary")
+            return ReadDictionary(root);
         if (root is null || root.Name != "localization")
             throw new InvalidDataException("Expected a localization root element.");
 
@@ -83,6 +85,46 @@ public class LocalizedDictionary
 
         dictionary.Close();
         return dictionary;
+    }
+
+    private static LocalizedDictionary ReadDictionary(XElement root)
+    {
+        if (string.IsNullOrWhiteSpace((string?)root.Attribute("name")) ||
+            string.IsNullOrWhiteSpace((string?)root.Attribute("language")))
+            throw new InvalidDataException("Dictionary requires name and language attributes.");
+
+        var dictionary = new LocalizedDictionary();
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        ReadSection(root);
+        dictionary.Close();
+        return dictionary;
+
+        void ReadSection(XElement section)
+        {
+            RejectMixedContent(section);
+            foreach (XElement element in section.Elements())
+            {
+                string? name = ((string?)element.Attribute("name"))?.Trim();
+                if (string.IsNullOrEmpty(name))
+                    throw new InvalidDataException("Dictionary elements require a name.");
+
+                if (element.Name == "section")
+                {
+                    ReadSection(element);
+                    continue;
+                }
+
+                if (element.Name != "item" && element.Name != "asset")
+                    throw new InvalidDataException($"Unknown dictionary element '{element.Name}'.");
+                if (!keys.Add(name))
+                    throw new InvalidDataException($"Duplicate localization key '{name}'.");
+
+                string value = ReadText(element);
+                if (element.Name == "item")
+                    dictionary.AddEntry(name, value);
+                // Asset entries are resolved separately from the text dictionary.
+            }
+        }
     }
 
     /// <summary>
