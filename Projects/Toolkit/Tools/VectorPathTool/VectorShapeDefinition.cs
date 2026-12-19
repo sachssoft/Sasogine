@@ -27,7 +27,6 @@ public class VectorShapeDefinition : IDefinition
     /// through editing operations; otherwise, <see langword="false"/>.
     /// The default value is <see langword="false"/>.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Is Locked")]
+    [DefinitionMember(Title = "Is Locked", Category = Categories.Design)]
     public bool IsLocked { get; set; }
 }
