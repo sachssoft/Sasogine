@@ -554,3 +554,33 @@ This rule applies to every Sachssoft C# project, including games, applications, 
 - Keep inspectors, runtime logic and rendering separate from persistence. Reuse existing AOT-compatible serialization infrastructure without unnecessary abstractions.
 - Before editing a definition or serializer, inspect the existing architecture and relevant callers. Preserve serialized contracts, defaults, existing assets, backward compatibility and runtime behavior. Test round trips and legacy loading.
 - Treat violations as blocking architecture defects. Do not introduce new violations or extend existing ones. Correct affected legacy code in a dedicated refactoring task before adding further features to that subsystem. Do not silently reorganize unrelated projects.
+
+## Mandatory technology selection for Sasogine-based projects
+
+Before implementing a subsystem, inspect the current Sasogine source, its public API, relevant examples and the project's existing callers. Use Variety Golf as a reference for shader and serialization organization, not as a reason to copy incompatible rendering code. The following mappings are mandatory where applicable.
+
+| Responsibility | Existing technology and project placement |
+| --- | --- |
+| Serialization | Sasodoc `SerializationBase<T>`, `FormatReaderBase` and `FormatWriterBase` in `Serialization/`. Keep definitions independent. Select XML, JSON or binary formatters at the persistence boundary, not in individual mapping classes. |
+| Custom shaders | `Sachssoft.Engine.Graphics.Rendering.ShaderBase` in `Graphics/Shaders/`. Keep HLSL sources in `assets/shaders/`. |
+| Rendering | Existing engine rendering APIs and game-specific renderers in `Graphics/Rendering/`. Use `ControlDrawContext` and its native batch for controls. |
+| Resources | Existing `ResourceSourceBase`, `AssemblyResource` and applicable resource loaders. Preserve resource ownership and lifetime. |
+| Texture atlases | `KeyedFrameSet` for named atlas frames and `GetTexture(frame)` for the correct atlas page. Use `TextureRegionRegistry` for named UI skin regions, not as a replacement for gameplay atlases. |
+| UI | Native Sasogine Controls and skin infrastructure. Do not introduce Myra or a parallel control framework. |
+| Styled properties | Existing style-property source generation with C# partial properties and `StylePropertyAttribute` for editor metadata. Do not hand-edit generated files. |
+| Scenes | `IScene` and the existing `ISceneManager` lifecycle. Do not duplicate scene management. |
+
+### Shader and rendering requirements
+
+- Keep effect parameters in typed shader classes derived from `ShaderBase`. Store state in properties, bind it in `Apply()`, implement `Clone()` correctly and respect effect ownership and disposal.
+- Compile .fx sources with the compatible MGFXC toolchain or Sasogine Shader Generator. For supported backends use `gl/*_gl.mgfxo`, `dx/*_dx.mgfxo`, `dx12/*_dx12.mgfxo` and `vk/*_vk.mgfxo`. Select the matching backend at runtime. Do not require unsupported backends or claim validation without testing.
+- Keep gameplay-specific effects in the game, not the engine. Renderers own draw orchestration and graphics state, shaders own effect parameters, gameplay owns simulation state.
+- Verify that the actual rendering path supports the effect. `ShaderBase` alone does not provide custom effect support in `ControlDrawContext` or `ControlFrameBatch`. Respect batching, clipping, transforms, alpha mode and resource lifetime. Do not begin/end a context-owned batch or mutate device state inside a custom control contrary to its contract.
+- If an existing supported integration is insufficient, report the exact missing capability and obtain explicit approval before modifying Sasogine or introducing a parallel rendering path.
+
+### Implementation gate
+
+- Identify the applicable API, source path, reference implementation and ownership boundary before editing.
+- Reuse existing AOT-compatible infrastructure. No speculative interfaces, duplicate serializers, resource managers or rendering frameworks.
+- When the documented mapping conflicts with the actual API, report the discrepancy and correct the documentation before relying on it. Do not invent APIs.
+- Keep project-specific rules and engine boundaries intact. Validate the affected behavior and report any untested backend or build.
