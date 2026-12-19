@@ -62,6 +62,7 @@ All notable changes to this project will be documented in this file.
 * [Change] Layout containers require explicit styles and retain their existing spacing defaults.
 * [Change] `ButtonBase` is abstract. Use `Button`. `ToggleButtonBase` has nullable IsChecked. RadioButton derives from SelectorButton.
 * [Change] `Switch` and its skin key are now `ToggleSwitch`.
+* [Change] Inspector boolean editors default to `ToggleSwitch` with optional `CheckBox` presentation via `BooleanEditorStyle`. `AddBoolean()` now returns `ToggleButton`.
 * [Change] Range controls and WrapPanel use Orientation instead of Axis. OrientedRangeControl owns range orientation. ValueBar remains horizontal-only.
 * [Change] NumericSpinner aliases are removed. Use Minimum, Maximum, Value and Increment.
 * [Change] HeaderContentControl is abstract and shared by GroupBox and TabItem. Use HeaderContent instead of TabItem.Header.
