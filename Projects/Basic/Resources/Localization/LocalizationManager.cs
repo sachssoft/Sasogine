@@ -225,6 +225,19 @@ public sealed class LocalizationManager
     /// <returns>The resolved translation or the entry's invariant fallback.</returns>
     public string GetValue(LocalizedTextEntry entry) => GetValue(entry.Key) ?? entry.Fallback;
 
+    /// <summary>Resolves a localized asset source using the active language, fallback language and invariant entry.</summary>
+    /// <param name="entry">The typed asset entry to resolve.</param>
+    /// <param name="resolve">The factory resolving a source alias, optional provider assembly and resource identifier.</param>
+    /// <returns>The resolved resource source or the invariant fallback.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="resolve"/> is null.</exception>
+    public ResourceSourceBase GetSource(LocalizedAssetEntry entry, Func<string, string?, string, ResourceSourceBase> resolve)
+    {
+        ArgumentNullException.ThrowIfNull(resolve);
+        return (TryGetEntry(CurrentLanguage, out LanguageEntry? active) ? active.Dictionary.ResolveAsset(entry.Key, resolve) : null)
+            ?? (TryGetEntry(FallbackLanguage, out LanguageEntry? fallback) ? fallback.Dictionary.ResolveAsset(entry.Key, resolve) : null)
+            ?? entry.Fallback;
+    }
+
     /// <summary>
     /// Gets a pluralized string using the rules of the language that supplies the translation.
     /// </summary>
