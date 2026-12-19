@@ -1,7 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Components.Definitions;
 using Sachssoft.Engine.Graphics;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine.Assets.Graphics
 {
@@ -13,63 +12,55 @@ namespace Sachssoft.Engine.Assets.Graphics
         /// <summary>
         /// Gets or sets the texture pattern.
         /// </summary>
-        [Category(Categories.Appearance)]
-        [DisplayName("Pattern")]
+        [DefinitionMember(Title = "Pattern", Category = Categories.Appearance)]
         public Texture2DPattern Pattern { get; set; } =
             Texture2DPattern.Stretch;
 
         /// <summary>
         /// Gets or sets the texture pattern mode.
         /// </summary>
-        [Category(Categories.Appearance)]
-        [DisplayName("Repeat")]
+        [DefinitionMember(Title = "Repeat", Category = Categories.Appearance)]
         public Texture2DPatternMode PatternMode { get; set; } =
             Texture2DPatternMode.Repeat;
 
         /// <summary>
         /// Gets or sets the diffuse color applied to the texture.
         /// </summary>
-        [Category(Categories.Appearance)]
-        [DisplayName("Diffuse Color")]
+        [DefinitionMember(Title = "Diffuse Color", Category = Categories.Appearance)]
         public Color DiffuseColor { get; set; } =
             Color.White;
 
         /// <summary>
         /// Gets or sets the texture opacity.
         /// </summary>
-        [Category(Categories.Appearance)]
-        [DisplayName("Opacity")]
+        [DefinitionMember(Title = "Opacity", Category = Categories.Appearance)]
         public float Opacity { get; set; } = 1.0f;
 
         /// <summary>
         /// Gets or sets the texture filtering mode.
         /// </summary>
-        [Category(Categories.Rendering)]
-        [DisplayName("Filter Mode")]
+        [DefinitionMember(Title = "Filter Mode", Category = Categories.Rendering)]
         public Texture2DFilterMode FilterMode { get; set; } =
             Texture2DFilterMode.Point;
 
         /// <summary>
         /// Gets or sets the texture addressing mode.
         /// </summary>
-        [Category(Categories.Rendering)]
-        [DisplayName("Address Mode")]
+        [DefinitionMember(Title = "Address Mode", Category = Categories.Rendering)]
         public Texture2DAddressMode AddressMode { get; set; } =
             Texture2DAddressMode.Clamp;
 
         /// <summary>
         /// Gets or sets the texture flip mode.
         /// </summary>
-        [Category(Categories.Rendering)]
-        [DisplayName("Flip Mode")]
+        [DefinitionMember(Title = "Flip Mode", Category = Categories.Rendering)]
         public Texture2DFlipMode FlipMode { get; set; } =
             Texture2DFlipMode.None;
 
         /// <summary>
         /// Gets or sets the texture blending mode.
         /// </summary>
-        [Category(Categories.Rendering)]
-        [DisplayName("Blend Mode")]
+        [DefinitionMember(Title = "Blend Mode", Category = Categories.Rendering)]
         public Texture2DBlendMode BlendMode { get; set; } =
             Texture2DBlendMode.AlphaBlend;
 
@@ -77,8 +68,7 @@ namespace Sachssoft.Engine.Assets.Graphics
         /// Gets or sets a value indicating whether mipmaps are generated
         /// for the texture.
         /// </summary>
-        [Category(Categories.Rendering)]
-        [DisplayName("Use Mipmaps")]
+        [DefinitionMember(Title = "Use Mipmaps", Category = Categories.Rendering)]
         public bool UseMipmaps { get; set; } = false;
     }
 }
