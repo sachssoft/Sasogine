@@ -34,6 +34,8 @@ public sealed class ApplicationConfiguration
     public IGameRegistry? Registry { get; set; }
     /// <summary>Gets or sets a factory for the integrated asset store.</summary>
     public Func<GameApplicationBase, AssetStore>? Assets { get; set; }
+    /// <summary>Gets or sets whether development-time reload of local textures and shaders is enabled. Defaults to false.</summary>
+    public bool EnableDevelopmentAssetReload { get; set; }
     /// <summary>Gets or sets a factory for optional persistent settings.</summary>
     public Func<GameApplicationBase, IGameSettings>? Settings { get; set; }
     /// <summary>Gets or sets a factory for the initial scene of the default scene manager.</summary>
