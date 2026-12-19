@@ -238,6 +238,20 @@ public sealed class LocalizationManager
             ?? entry.Fallback;
     }
 
+    /// <summary>Registers a localized asset in the specified store using its resolved resource source.</summary>
+    /// <param name="store">The store responsible for the asset lifecycle.</param>
+    /// <param name="asset">The asset to register.</param>
+    /// <param name="entry">The localization entry supplying its source.</param>
+    /// <param name="resolve">The generated resource source factory.</param>
+    /// <exception cref="ArgumentNullException">A required argument is null.</exception>
+    public void AddAsset(AssetStore store, IAsset asset, LocalizedAssetEntry entry,
+        Func<string, string?, string, ResourceSourceBase> resolve)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(asset);
+        store.Add(asset, GetSource(entry, resolve));
+    }
+
     /// <summary>
     /// Gets a pluralized string using the rules of the language that supplies the translation.
     /// </summary>
