@@ -466,16 +466,28 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     /// <summary>
     /// Adds a boolean editor with an explicit setter.
     /// </summary>
-    public CheckBox AddBoolean(string title, Func<bool> read, Action<bool> write, INotifyPropertyChanged? source = null, string? propertyName = null)
+    /// <param name="title">The field label.</param>
+    /// <param name="read">Reads the current boolean value.</param>
+    /// <param name="write">Writes the updated boolean value.</param>
+    /// <param name="source">The optional property change notification source.</param>
+    /// <param name="propertyName">The optional source property name.</param>
+    /// <param name="style">The editor presentation, defaulting to a toggle switch.</param>
+    /// <returns>The bound toggle button.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The editor style is unsupported.</exception>
+    public ToggleButton AddBoolean(string title, Func<bool> read, Action<bool> write, INotifyPropertyChanged? source = null, string? propertyName = null,
+        BooleanEditorStyle style = BooleanEditorStyle.ToggleSwitch)
     {
-        var editor = new CheckBox
+        ToggleButton editor = style switch
         {
-            Height = 30
+            BooleanEditorStyle.ToggleSwitch => new ToggleSwitch(),
+            BooleanEditorStyle.CheckBox => new CheckBox(),
+            _ => throw new ArgumentOutOfRangeException(nameof(style))
         };
+        editor.Height = 30;
         var binding = Bind(read, write, value => editor.IsChecked = value, source, propertyName);
         editor.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName == nameof(CheckBox.IsChecked))
+            if (args.PropertyName == nameof(ToggleButton.IsChecked))
                 binding.SetValue(editor.IsChecked == true);
         };
         AddBoundField(title, editor, binding, read);
