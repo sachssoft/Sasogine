@@ -26,8 +26,7 @@ public sealed class VectorPathDefinition : IDefinition
     /// The <see cref="VectorNodeDefinition"/> that defines the starting position
     /// and state of the path.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Start")]
+    [DefinitionMember(Title = "Start", Category = Categories.Design)]
     public VectorNodeDefinition Start { get; } = new();
 
     /// <summary>
@@ -38,7 +37,6 @@ public sealed class VectorPathDefinition : IDefinition
     /// start; otherwise, <see langword="false"/>.
     /// The default value is <see langword="false"/>.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Closed")]
+    [DefinitionMember(Title = "Closed", Category = Categories.Design)]
     public bool IsClosed { get; set; }
 }
