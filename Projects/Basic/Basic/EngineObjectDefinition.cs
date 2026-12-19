@@ -1,7 +1,6 @@
 ﻿using Sachssoft.Engine.Components.Definitions;
 using Sachssoft.Engine.Properties;
 using System;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine
 {
@@ -21,13 +20,13 @@ namespace Sachssoft.Engine
         ///
         /// A new identifier is generated automatically when the definition is created.
         /// </summary>
-        [Category(Categories.Common)]
+        [DefinitionMember(Title = "Id", Category = Categories.Common)]
         public string? Id { get; set; } = Guid.NewGuid().ToString();
 
         /// <summary>
         /// Gets or sets the optional classification or category of the engine object.
         /// </summary>
-        [Category(Categories.Common)]
+        [DefinitionMember(Title = "Class", Category = Categories.Common)]
         public string? Class { get; set; }
 
         /// <inheritdoc/>
