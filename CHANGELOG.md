@@ -34,6 +34,7 @@ All notable changes to this project will be documented in this file.
 ## [0.16.x-alpha] - (Planned)
 
 ### Basic
+* [Feature] Optional development-time reload of local textures and compiled shaders supports debounced file polling, bounded retries, shared instance notifications and recovery without discarding valid resources.
 * [Feature] `IFrameBatch` provides a common submission contract for single- and multi-texture frame batches.
 * [Feature] `ITextureRegion` supports rectangular, stretch, tiled, three- and nine-patch regions.
 * [Change] Breaking change: ShapeBatch brushes are now `ShapePaint` and `Graphics.Paints`. Use `Pen.Paint`.
