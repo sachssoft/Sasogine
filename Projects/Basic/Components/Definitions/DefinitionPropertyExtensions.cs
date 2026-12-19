@@ -14,7 +14,7 @@ public static class DefinitionPropertyExtensions
     /// </summary>
     /// <param name="property">The definition property.</param>
     /// <returns>
-    /// The category specified by <see cref="CategoryAttribute"/>, or
+    /// The category specified by <see cref="DefinitionMemberAttribute"/>, or
     /// <see langword="null"/> if no category is specified.
     /// </returns>
     /// <exception cref="ArgumentNullException">
@@ -24,7 +24,7 @@ public static class DefinitionPropertyExtensions
     {
         ArgumentNullException.ThrowIfNull(property);
 
-        return property.GetAttribute<CategoryAttribute>()?.Category;
+        return property.GetAttribute<DefinitionMemberAttribute>()?.Category;
     }
 
     /// <summary>
@@ -32,7 +32,7 @@ public static class DefinitionPropertyExtensions
     /// </summary>
     /// <param name="property">The definition property.</param>
     /// <returns>
-    /// The display name specified by <see cref="DisplayNameAttribute"/>, or the
+    /// The title specified by <see cref="DefinitionMemberAttribute"/>, or the
     /// property name if no display name is specified.
     /// </returns>
     /// <exception cref="ArgumentNullException">
@@ -42,7 +42,7 @@ public static class DefinitionPropertyExtensions
     {
         ArgumentNullException.ThrowIfNull(property);
 
-        return property.GetAttribute<DisplayNameAttribute>()?.DisplayName
+        return property.GetAttribute<DefinitionMemberAttribute>()?.Title
             ?? property.Name;
     }
 
@@ -52,7 +52,8 @@ public static class DefinitionPropertyExtensions
     /// <param name="property">The definition property.</param>
     /// <returns>
     /// <see langword="true"/> if the property is browsable or does not define
-    /// a <see cref="BrowsableAttribute"/>; otherwise, <see langword="false"/>.
+    /// a <see cref="BrowsableAttribute"/>, unless its definition member visibility is
+    /// <see cref="DefinitionMemberVisibility.Never"/>; otherwise, <see langword="false"/>.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="property"/> is <see langword="null"/>.
@@ -61,6 +62,7 @@ public static class DefinitionPropertyExtensions
     {
         ArgumentNullException.ThrowIfNull(property);
 
-        return property.GetAttribute<BrowsableAttribute>()?.Browsable ?? true;
+        return property.GetAttribute<DefinitionMemberAttribute>()?.Visibility != DefinitionMemberVisibility.Never
+            && (property.GetAttribute<BrowsableAttribute>()?.Browsable ?? true);
     }
 }
