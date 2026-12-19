@@ -16,7 +16,6 @@ public sealed class VectorCatmullRomSegmentDefinition : VectorVariableSegmentDef
     /// to form a closed curve; otherwise, <see langword="false"/>.
     /// The default value is <see langword="false"/>.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Closed")]
+    [DefinitionMember(Title = "Closed", Category = Categories.Design)]
     public bool IsClosed { get; set; }
 }
