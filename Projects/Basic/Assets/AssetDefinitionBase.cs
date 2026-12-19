@@ -1,6 +1,5 @@
 ﻿using Sachssoft.Engine.Collections;
 using Sachssoft.Engine.Components.Definitions;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine.Assets;
 
@@ -13,22 +12,19 @@ public abstract class AssetDefinitionBase : IAssetDefinition
     /// <summary>
     /// Gets or sets the optional identifier of the asset.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Id")]
+    [DefinitionMember(Title = "Id", Category = Categories.Common)]
     public string? Id { get; set; }
 
     /// <summary>
     /// Gets or sets the optional class used to categorize the asset.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Class")]
+    [DefinitionMember(Title = "Class", Category = Categories.Common)]
     public string? Class { get; set; }
 
     /// <summary>
     /// Gets or sets the file from which the asset is loaded.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("File")]
+    [DefinitionMember(Title = "File", Category = Categories.Common)]
     public IAssetFile? File { get; set; }
 
     /// <summary>
@@ -37,8 +33,7 @@ public abstract class AssetDefinitionBase : IAssetDefinition
     /// <remarks>
     /// Tags can be used to categorize, search, and filter assets.
     /// </remarks>
-    [Category(Categories.Common)]
-    [DisplayName("Tags")]
+    [DefinitionMember(Title = "Tags", Category = Categories.Common)]
     public TrackableCollection<string> Tags { get; } = new();
 
     /// <summary>
@@ -48,7 +43,6 @@ public abstract class AssetDefinitionBase : IAssetDefinition
     /// The description provides additional information about the purpose
     /// or intended usage of the asset.
     /// </remarks>
-    [Category(Categories.Common)]
-    [DisplayName("Description")]
+    [DefinitionMember(Title = "Description", Category = Categories.Common)]
     public string? Description { get; set; }
 }
