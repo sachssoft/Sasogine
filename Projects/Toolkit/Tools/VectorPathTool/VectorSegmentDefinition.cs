@@ -15,7 +15,6 @@ public class VectorSegmentDefinition : IDefinition
     /// The <see cref="VectorNodeDefinition"/> that defines the endpoint
     /// of the segment.
     /// </value>
-    [Category(Categories.Design)]
-    [DisplayName("Node")]
+    [DefinitionMember(Title = "Node", Category = Categories.Design)]
     public VectorNodeDefinition Node { get; } = new();
 }
