@@ -29,6 +29,7 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
     private ShaderAsset? _shader;
     private Effect? _previousEffect;
     private int _shaderChanges;
+    private int _errors;
 
     /// <inheritdoc/>
     protected override void ConfigureApplication(ApplicationConfiguration configuration)
@@ -46,6 +47,7 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
         IntegratedAssets.AddAndLoad(_asset);
         _left = _right = _asset.Instance;
         _asset.InstanceChanged += OnChanged;
+        _asset.Error += (_, _) => _errors++;
         _batch = new SpriteBatch(GraphicsDevice);
         Window.Title = $"Asset reload | {_path}";
         Console.WriteLine(_path);
@@ -59,6 +61,7 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
                 ReferenceEquals(_left, _asset.Instance) && previous.IsDisposed, "Shared replacement and disposal");
             Console.WriteLine("PASS: failed reload, shared replacement, recovery and disposal.");
             _previous = _asset.Instance;
+            _errors = 0;
             if (shaderPath is not null) VerifyShader(shaderPath);
         }
     }
@@ -100,7 +103,11 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
                     Require(_previousEffect!.IsDisposed && !_shader.Instance.Effect.IsDisposed, "Automatic shader disposal");
                     Console.WriteLine("PASS: automatic shader polling and disposal.");
                 }
-                Exit();
+                _previous = _asset.Instance;
+                File.WriteAllText(_path, "invalid image");
+                File.SetLastWriteTimeUtc(_path, DateTime.UtcNow.AddSeconds(4));
+                _phaseStart = now;
+                _phase = 3;
             }
             else if (now - _phaseStart >= TimeSpan.FromSeconds(3))
             {
@@ -110,6 +117,31 @@ internal sealed class AssetExample(bool selfTest, bool reload, string? shaderPat
                 Console.WriteLine("PASS: disabled automatic reload.");
                 Exit();
             }
+        }
+        else if (_phase == 3)
+        {
+            Require(_changes == 2 && ReferenceEquals(_previous, _asset.Instance) && !_previous!.IsDisposed,
+                "Invalid automatic reload must preserve the instance");
+            if (now - _phaseStart < TimeSpan.FromMilliseconds(200))
+                Require(_errors == 0, "Reload must wait for debounce");
+            if (now - _phaseStart >= TimeSpan.FromSeconds(2))
+            {
+                Require(_errors == 3, "Invalid file must receive exactly three attempts");
+                WriteTexture(Color.Purple);
+                File.SetLastWriteTimeUtc(_path, DateTime.UtcNow.AddSeconds(6));
+                _phaseStart = now;
+                _phase = 4;
+            }
+        }
+        else if (_phase == 4)
+        {
+            if (_changes == 3)
+            {
+                Require(_previous!.IsDisposed && ReferenceEquals(_left, _right), "Recovery after automatic retries");
+                Console.WriteLine("PASS: debounce, bounded retries and automatic recovery.");
+                Exit();
+            }
+            else Require(now - _phaseStart < TimeSpan.FromSeconds(3), "Automatic recovery timed out");
         }
     }
 
