@@ -3,7 +3,6 @@ using Sachssoft.Engine;
 using Sachssoft.Engine.Components.Definitions;
 using Sachssoft.Engine.Resources;
 using System.Collections.Generic;
-using System.ComponentModel;
 
 namespace Sachssoft.Engine.Assets.Data;
 
@@ -19,8 +18,7 @@ public class IndexedFrameSetDefinition : AssetDefinitionBase
     /// <summary>
     /// Gets or sets the document format used to load the frame set data.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Format Type")]
+    [DefinitionMember(Title = "Format Type", Category = Categories.Common)]
     public DocumentFormatType FormatType
     {
         get;
@@ -30,8 +28,7 @@ public class IndexedFrameSetDefinition : AssetDefinitionBase
     /// <summary>
     /// Gets or sets the fallback texture reference used when <see cref="Textures"/> is null or empty.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Texture")]
+    [DefinitionMember(Title = "Texture", Category = Categories.Common)]
     public Reference<Texture2DAsset>? Texture
     {
         get;
@@ -39,8 +36,7 @@ public class IndexedFrameSetDefinition : AssetDefinitionBase
     }
 
     /// <summary>Gets or sets ordered atlas page references, taking precedence over <see cref="Texture"/> when nonempty.</summary>
-    [Category(Categories.Common)]
-    [DisplayName("Textures")]
+    [DefinitionMember(Title = "Textures", Category = Categories.Common)]
     public IList<Reference<Texture2DAsset>>? Textures
     {
         get;
@@ -50,8 +46,7 @@ public class IndexedFrameSetDefinition : AssetDefinitionBase
     /// <summary>
     /// Gets or sets the mappings between numeric frame indices and enum value names.
     /// </summary>
-    [Category(Categories.Common)]
-    [DisplayName("Index Mapping")]
+    [DefinitionMember(Title = "Index Mapping", Category = Categories.Common)]
     public IList<IndexMapping>? IndexMapping
     {
         get;
