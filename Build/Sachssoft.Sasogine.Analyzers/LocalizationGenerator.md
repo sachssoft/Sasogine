@@ -76,7 +76,7 @@ Bei Drittanbieterquellen ist `provider` der Assembly-Name des Anbieters ohne `.d
 
 ## Generierten Code ansehen
 
-Der Generator nennt seine Ausgabe nach der Eingabedatei. Aus `editor.xdlt` wird `editor.xdlt.cs`. Mit `<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>` legt der .NET-SDK-Build sie unter `obj` im Ausgabeordner des Generators ab.
+Der Generator nennt seine Ausgabe nach der Eingabedatei. Aus `editor.xdlt` wird `editor.xdlt.g.cs`. Mit `<EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>` legt der .NET-SDK-Build sie unter `obj` im Ausgabeordner des Generators ab.
 
 Für eine separate Datei direkt neben `editor.xdlt` kann ein eigener Build-Schritt die Ausgabe dorthin kopieren. Wenn derselbe Consumer den Generator verwendet, muss seine `Compile`-Liste diese Kopie ausschließen, damit die Klasse genau einmal kompiliert wird.
 
