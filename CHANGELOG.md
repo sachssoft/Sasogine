@@ -1,4 +1,4 @@
-# Sachssoft Sasogine Changelog
+﻿# Sachssoft Sasogine Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -31,7 +31,7 @@ All notable changes to this project will be documented in this file.
 </small>
 
 
-## [0.16.x-alpha] - (Planned)
+## [0.16.0-alpha] - 2026-12-19
 
 ### Basic
 * [Improve] Localization supports XML dictionary parsing, generated resource-source factories and typed text and asset fallback integration.
@@ -324,7 +324,7 @@ All notable changes to this project will be documented in this file.
 ### Misc
 * [Feature] Added missing `Path` extensions for `FormatWriterBase` and `FormatReaderBase`.
 
-## [0.11.0-alpha] - 2026-09-30 (Major Development Milestone — Large API and Architecture Overhaul)
+## [0.11.0-alpha] - 2026-09-30 (Major Development Milestone â€” Large API and Architecture Overhaul)
 
 ### Basic
 * [Feature] Introduced asset support for integer-indexed `IndexedFrameSet`, strongly typed `IndexedFrameSet<TEnum>`, and keyed `KeyedFrameSet` frame sets.
@@ -696,3 +696,4 @@ All notable changes to this project will be documented in this file.
 ### Basic
 * [Feature] Initial alpha release
 * [Feature] Initial Sasogine engine framework release
+
