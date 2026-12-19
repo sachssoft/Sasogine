@@ -140,40 +140,44 @@ namespace Sachssoft.Engine.Assets.Graphics
             if (!Definition.UseMipmaps)
                 return original;
 
-            int width = original.Width;
-            int height = original.Height;
-            int mipLevels = (int)MathF.Floor(MathF.Log(Math.Max(width, height), 2)) + 1;
-
-            Texture2D texture = new(graphicsDevice, width, height, true, SurfaceFormat.Color);
-            Color[] pixels = new Color[width * height];
-
-            original.GetData(pixels);
-            texture.SetData(0, null, pixels, 0, pixels.Length);
-
+            Texture2D? texture = null;
             Texture2D currentLevel = original;
-
-            for (int level = 1; level < mipLevels; level++)
+            try
             {
-                width = Math.Max(width / 2, 1);
-                height = Math.Max(height / 2, 1);
+                int width = original.Width;
+                int height = original.Height;
+                int mipLevels = (int)MathF.Floor(MathF.Log(Math.Max(width, height), 2)) + 1;
+                texture = new Texture2D(graphicsDevice, width, height, true, SurfaceFormat.Color);
+                Color[] pixels = new Color[width * height];
+                original.GetData(pixels);
+                texture.SetData(0, null, pixels, 0, pixels.Length);
 
-                Texture2D nextLevel = Texture2DScaler.DownscaleBox(graphicsDevice, currentLevel);
-                Color[] mipPixels = new Color[width * height];
+                for (int level = 1; level < mipLevels; level++)
+                {
+                    width = Math.Max(width / 2, 1);
+                    height = Math.Max(height / 2, 1);
+                    Texture2D nextLevel = Texture2DScaler.DownscaleBox(graphicsDevice, currentLevel);
+                    if (!ReferenceEquals(currentLevel, original) && !ReferenceEquals(currentLevel, nextLevel))
+                        currentLevel.Dispose();
+                    currentLevel = nextLevel;
+                    Color[] mipPixels = new Color[width * height];
+                    currentLevel.GetData(mipPixels);
+                    texture.SetData(level, null, mipPixels, 0, mipPixels.Length);
+                }
 
-                nextLevel.GetData(mipPixels);
-                texture.SetData(level, null, mipPixels, 0, mipPixels.Length);
-
+                return texture;
+            }
+            catch
+            {
+                texture?.Dispose();
+                throw;
+            }
+            finally
+            {
                 if (!ReferenceEquals(currentLevel, original))
                     currentLevel.Dispose();
-
-                currentLevel = nextLevel;
+                original.Dispose();
             }
-
-            if (!ReferenceEquals(currentLevel, original))
-                currentLevel.Dispose();
-
-            original.Dispose();
-            return texture;
         }
 
         /// <summary>
