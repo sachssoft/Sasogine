@@ -187,3 +187,14 @@ For a new project, this guide helps select a suitable structure. For an existing
 ## Template layout
 
 All generated templates use `src/`, a root solution and README. Empty and EmptyScene remain executable single projects. Desktop, EditorDesktop, CrossPlatform and Mobile use a shared library in `src/` and executable projects in `targets/<Platform>/`. Original assets belong in `assets/`. Shared version properties reside in `src/`. Create further source folders only when needed.
+
+## Mandatory separation of definitions and serialization
+
+This rule applies to every Sachssoft C# project, including games, applications, libraries, tools, examples, tests and templates, regardless of Sasogine dependency.
+
+- Keep definitions in `Definitions/` and persistence implementations in a separate `Serialization/` directory and corresponding namespace. Follow the established Variety Golf architecture.
+- Definitions own data, defaults, domain validation and copying. They must not implement format-specific reading, writing, loading, saving, migration, file or stream access, or depend on serialization types or format-specific attributes.
+- Serialization owns format mapping, readers, writers, persistence and compatibility migrations. Dependencies point from serialization to definitions, never in reverse. Partial classes, extension placement or forwarding methods must not circumvent this boundary.
+- Keep inspectors, runtime logic and rendering separate from persistence. Reuse existing AOT-compatible serialization infrastructure without unnecessary abstractions.
+- Before editing a definition or serializer, inspect the existing architecture and relevant callers. Preserve serialized contracts, defaults, existing assets, backward compatibility and runtime behavior. Test round trips and legacy loading.
+- Treat violations as blocking architecture defects. Do not introduce new violations or extend existing ones. Correct affected legacy code in a dedicated refactoring task before adding further features to that subsystem. Do not silently reorganize unrelated projects.
