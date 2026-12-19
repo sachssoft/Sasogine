@@ -14,6 +14,7 @@ public class LocalizedDictionary
     private readonly Dictionary<string, Entry> _entries =
         new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Dictionary<string, (string Source, string? Provider, string Value)> _assets = new(StringComparer.OrdinalIgnoreCase);
     private bool _isClosed;
 
     private sealed class Entry
@@ -87,6 +88,11 @@ public class LocalizedDictionary
         return dictionary;
     }
 
+    internal ResourceSourceBase? ResolveAsset(string key, Func<string, string?, string, ResourceSourceBase> resolve)
+    {
+        return _assets.TryGetValue(key, out var asset) ? resolve(asset.Source, asset.Provider, asset.Value) : null;
+    }
+
     private static LocalizedDictionary ReadDictionary(XElement root)
     {
         if (string.IsNullOrWhiteSpace((string?)root.Attribute("name")) ||
@@ -122,7 +128,14 @@ public class LocalizedDictionary
                 string value = ReadText(element);
                 if (element.Name == "item")
                     dictionary.AddEntry(name, value);
-                // Asset entries are resolved separately from the text dictionary.
+                else
+                {
+                    string? source = ((string?)element.Attribute("source"))?.Trim();
+                    string? provider = ((string?)element.Attribute("provider"))?.Trim();
+                    if (string.IsNullOrEmpty(source) || provider is { Length: 0 })
+                        throw new InvalidDataException($"Invalid resource source for '{name}'.");
+                    dictionary._assets.Add(name, (source, provider, value.Trim()));
+                }
             }
         }
     }
