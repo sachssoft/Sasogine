@@ -26,6 +26,7 @@ All notable changes to this project will be documented in this file.
 | Toolkit | Editing and development toolkit |
 | Controls | Native UI controls, styles and skins |
 | Platforms | Platform-specific implementations |
+| CLI | Command-line interface and CLI-specific workflows |
 | Misc | Other projects and repository-wide changes |
 
 </small>
