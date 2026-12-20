@@ -950,5 +950,10 @@
         <State name="Normal" region="{TextureRegion panel_raised}" />
       </Part>
     </Style>
+    <Style key="SceneViewport" basedOn="Control">
+      <Value property="BorderColor" value="{Color border}" />
+      <Value property="BorderThickness" value="1" />
+      <Value property="Padding" value="1,1,1,1" />
+    </Style>
   </Styles>
 </UiSkin>

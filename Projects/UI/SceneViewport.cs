@@ -65,7 +65,7 @@ public partial class SceneViewport : Control, IColorPickSource
     private int _targetSamples;
 
     /// <inheritdoc/>
-    protected override string DefaultStyleName => "Image";
+    protected override string DefaultStyleName => nameof(SceneViewport);
 
     /// <summary>
     /// Gets or sets the callback that draws the scene.
