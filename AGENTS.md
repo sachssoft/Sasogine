@@ -580,6 +580,17 @@ Before implementing a subsystem, inspect the current Sasogine source, its public
 - Verify that the actual rendering path supports the effect. `ShaderBase` alone does not provide custom effect support in `ControlDrawContext` or `ControlFrameBatch`. Respect batching, clipping, transforms, alpha mode and resource lifetime. Do not begin/end a context-owned batch or mutate device state inside a custom control contrary to its contract.
 - If an existing supported integration is insufficient, report the exact missing capability and obtain explicit approval before modifying Sasogine or introducing a parallel rendering path.
 
+### Mandatory texture alpha and filtering standard
+
+This rule applies to every Sachssoft project, including games, editors, native controls, icons, sprites, tiles and texture atlases. Projects without Sasogine must follow the equivalent alpha contract of their renderer.
+
+- Premultiplied alpha is the default for shared runtime textures and native rendering. The alpha representation of the texture must match the blend state of every drawing path that consumes it.
+- Treat ordinary RGBA PNG files as straight-alpha source assets. Check whether the loader or content pipeline already premultiplies them before converting. When a straight-alpha texture is loaded for premultiplied rendering, use the existing `Sachssoft.Engine.Graphics.Texture2DExtensions.ToPremultiplyAlpha()` or an existing loader that performs the same conversion. Convert exactly once, during asset preparation, never during drawing. Dispose of the temporary source texture when the conversion returns an independent owned texture.
+- Use the existing native `Image.AlphaMode` and `TextureAlphaMode.Premultiplied` for premultiplied textures in Controls. Use `TextureAlphaMode.Straight` only for intentionally straight-alpha sources. For non-control rendering, keep the supported blend configuration consistent with the texture, such as `RenderOptions.Default` for premultiplied data or `RenderOptions.SceneStraightAlpha` for explicitly straight-alpha data.
+- Prefer one correctly prepared shared texture for the game, map renderer and editor palette instead of separate conversions or incompatible drawing paths. Preserve original source PNGs, alpha values, intended tint colors and opacity. Do not premultiply already processed textures again.
+- Preserve atlas frame boundaries and sufficient duplicated filtering gutters where linear sampling is used. Do not hide alpha errors by changing the artwork, forcing nearest-neighbor filtering, adding outlines or introducing a custom shader. Distinguish alpha mismatch from actual atlas bleeding or artwork defects.
+- When investigating or validating transparency, inspect partially transparent edge pixels and the actual loader and blend state. Check previews and in-world drawing on light and dark backgrounds, at native size and non-integer zoom, including tinted and translucent variants where applicable. Report checks that could not be performed.
+
 ### Implementation gate
 
 - Identify the applicable API, source path, reference implementation and ownership boundary before editing.

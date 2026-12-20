@@ -591,6 +591,17 @@ Vor der Implementierung eines Subsystems den aktuellen Sasogine-Quellcode, die �
 - Tatsächlichen Rendering-Pfad auf Effektunterstützung prüfen. `ShaderBase` allein ermöglicht keine eigenen Effekte in `ControlDrawContext` oder `ControlFrameBatch`. Batching, Clipping, Transformationen, Alpha-Modus und Ressourcenlebensdauer beachten. Kontext-eigene Batches nicht eigenmächtig beginnen oder beenden und Grafikzustand in Custom Controls nicht entgegen deren Vertrag ändern.
 - Reicht keine vorhandene unterstützte Integration aus, die konkret fehlende Fähigkeit benennen und vor Sasogine-Änderungen oder einem parallelen Rendering-Pfad ausdrückliche Freigabe einholen.
 
+### Verbindlicher Standard für Textur-Alpha und Filterung
+
+Diese Regel gilt für alle Sachssoft-Projekte, einschließlich Spiele, Editoren, nativer Controls, Icons, Sprites, Tiles und Texturatlanten. Projekte ohne Sasogine müssen den entsprechenden Alpha-Vertrag ihres Renderers einhalten.
+
+- Premultiplied Alpha ist der Standard für gemeinsam genutzte Laufzeittexturen und natives Rendering. Die Alpha-Repräsentation der Textur muss zum Blend-State jedes verwendenden Zeichenpfads passen.
+- Normale RGBA-PNG-Dateien als Straight-Alpha-Quellgrafiken behandeln. Vor der Konvertierung prüfen, ob der Loader oder die Content-Pipeline bereits vormultipliziert. Für Straight-Alpha-Texturen, die mit Premultiplied Alpha gerendert werden, die vorhandene Funktion `Sachssoft.Engine.Graphics.Texture2DExtensions.ToPremultiplyAlpha()` oder einen vorhandenen Loader mit gleichwertiger Konvertierung verwenden. Genau einmal während der Asset-Vorbereitung konvertieren, niemals beim Zeichnen. Die temporäre Quelltextur freigeben, wenn die Konvertierung eine unabhängige eigene Textur zurückgibt.
+- In nativen Controls `Image.AlphaMode` und `TextureAlphaMode.Premultiplied` für vormultiplizierte Texturen verwenden. `TextureAlphaMode.Straight` nur für absichtlich nicht vormultiplizierte Quellen einsetzen. Außerhalb der Controls die unterstützte Blend-Konfiguration auf die Textur abstimmen, etwa `RenderOptions.Default` für Premultiplied Alpha oder `RenderOptions.SceneStraightAlpha` für ausdrücklich verwendetes Straight Alpha.
+- Eine korrekt vorbereitete gemeinsame Textur für Spiel, Kartenrenderer und Editorpalette bevorzugen, statt getrennte Konvertierungen oder inkompatible Zeichenpfade einzuführen. Original-PNGs, Alpha-Werte, beabsichtigte Tint-Farben und Deckkraft erhalten. Bereits verarbeitete Texturen niemals erneut vormultiplizieren.
+- Atlas-Frame-Grenzen und ausreichend duplizierte Filterränder bei linearer Filterung erhalten. Alpha-Fehler nicht durch Änderung der Grafik, erzwungenes Nearest-Neighbor-Filtering, zusätzliche Konturen oder eigene Shader kaschieren. Alpha-Fehler von tatsächlichem Atlas-Bleeding oder Grafikfehlern unterscheiden.
+- Bei Untersuchung oder Validierung der Transparenz teiltransparente Randpixel sowie den tatsächlich verwendeten Loader und Blend-State prüfen. Vorschau und Spielgrafik vor hellem und dunklem Hintergrund, in Originalgröße und bei nicht ganzzahligem Zoom prüfen, gegebenenfalls auch eingefärbte und teiltransparente Varianten. Nicht durchführbare Prüfungen offen benennen.
+
 ### Verbindliche Implementierungsprüfung
 
 - Vor Änderungen passende API, Quellpfad, Referenzimplementierung und Zuständigkeitsgrenze ermitteln.
