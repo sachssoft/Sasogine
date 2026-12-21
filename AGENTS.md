@@ -678,3 +678,13 @@ No affected changes may be committed or pushed until the violation is resolved.
 - Regression tests must remain independent of current and planned release numbers.
 - Never bypass version validation through skipped hooks, disabled workflows or ignored failures.
 - A failed versioning check blocks the change.
+
+## Mandatory Commands and Requests architecture
+
+- Use Commands and Requests as the mandatory architecture wherever application actions and component interactions exist. Bind UI actions to existing commands and use CanExecute for availability where supported.
+- Route state-changing requests across component boundaries through the established Request mechanism; the receiving component or service owns execution and state. Do not directly mutate another component's state or bypass commands from UI handlers.
+- Use events or existing notifications to report completed state changes, not as substitutes for requests. Keep request subscriptions scoped to the component lifecycle.
+- Keep scenes focused on composition, registration, coordination and lifecycle. Place domain logic in responsible components and services.
+- Ordinary internal methods and read-only queries remain permitted. Do not introduce messaging for local implementation details or per-frame calculations.
+- Reuse the existing framework command and request infrastructure (Sasogine/Sasopuls where applicable); do not introduce parallel infrastructure or unnecessary dependencies. Preserve Native AOT compatibility where required.
+- Apply these rules to all new and modified code; refactor existing violations in the authorized scope before extending affected functionality. Do not run builds or tests without explicit approval.
