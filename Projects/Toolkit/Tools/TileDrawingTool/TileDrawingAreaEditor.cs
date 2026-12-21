@@ -102,6 +102,183 @@ internal sealed class TileDrawingAreaEditor
         return true;
     }
 
+    /// <summary>
+    /// Removes all occupied cells within the completed selection as one transaction.
+    /// </summary>
+    /// <param name="maximumCells">The maximum permitted number of selected cells.</param>
+    /// <param name="seed">The operation seed.</param>
+    /// <param name="history">The optional shared editor history service.</param>
+    /// <param name="captureStamp">Whether to replace the clipboard after successful removal.</param>
+    /// <returns>Whether the complete removal operation succeeded.</returns>
+    public bool RemoveSelection(int maximumCells, int seed, HistoryService? history, bool captureStamp)
+    {
+        if (IsActive || Selection is not { } selection ||
+            !TileDrawingStamp.TryCapture(_handler, selection, maximumCells, out var stamp))
+        {
+            return false;
+        }
+
+        var operation = new TileDrawingContext(selection.LayerIndex, selection.TopLeft,
+            new Coordinate2(selection.TopLeft.X + (stamp.Size.X - 1),
+                selection.TopLeft.Y + (stamp.Size.Y - 1)), seed, TileDrawingMode.Select, true);
+
+        var changes = new List<TileDrawingChange>();
+
+        for (int y = 0; y < stamp.Size.Y; y++)
+        {
+            for (int x = 0; x < stamp.Size.X; x++)
+            {
+                if (stamp.GetTile(x, y) == null)
+                    continue;
+
+                var cell = new Coordinate2(selection.TopLeft.X + x, selection.TopLeft.Y + y);
+                var change = new TileDrawingChange(cell, null);
+
+                if (!_handler.CanApplyChange(operation, change))
+                {
+                    LastCommitSucceeded = false;
+                    return false;
+                }
+
+                changes.Add(change);
+            }
+        }
+
+        if (changes.Count == 0)
+            return false;
+
+        LastCommitSucceeded = TileDrawingCommitter.TryCommit(_handler, history, operation, changes);
+
+        if (LastCommitSucceeded != true)
+            return false;
+
+        if (captureStamp)
+            Stamp = stamp;
+
+        ClearSelection();
+        return true;
+    }
+
+    /// <summary>Transforms the selected tile layout while preserving the clipboard.</summary>
+    /// <param name="transformation">The geometric transformation to apply.</param>
+    /// <param name="maximumCells">The maximum permitted number of affected cells.</param>
+    /// <param name="seed">The shared operation seed.</param>
+    /// <param name="placementRule">The rule applied to destinations outside the source selection.</param>
+    /// <param name="history">The optional shared editor history service.</param>
+    /// <returns>Whether the complete transformation succeeded.</returns>
+    public bool TransformSelection(TileDrawingTransformation transformation, int maximumCells, int seed,
+        TileDrawingPlacementRule placementRule, HistoryService? history)
+    {
+        LastCommitSucceeded = false;
+
+        if (IsActive || Selection is not { } source || !System.Enum.IsDefined(transformation) ||
+            !TileDrawingStamp.TryCapture(_handler, source, maximumCells, out var original))
+        {
+            return false;
+        }
+
+        if (!original.TryTransform(transformation,
+            _handler as ITileDrawingTransformationHandler, out var transformed))
+        {
+            return false;
+        }
+
+        long right = (long)source.TopLeft.X + transformed.Size.X - 1L;
+        long bottom = (long)source.TopLeft.Y + transformed.Size.Y - 1L;
+
+        if (right > int.MaxValue || bottom > int.MaxValue)
+            return false;
+
+        var destination = new TileDrawingSelection(source.LayerIndex, source.TopLeft,
+            new Coordinate2((int)right, (int)bottom));
+
+        long overlap = (long)System.Math.Min(original.Size.X, transformed.Size.X) *
+            System.Math.Min(original.Size.Y, transformed.Size.Y);
+        long affectedCells = (long)original.Size.X * original.Size.Y +
+            (long)transformed.Size.X * transformed.Size.Y - overlap;
+
+        if (affectedCells > maximumCells)
+            return false;
+
+        var operation = new TileDrawingContext(source.LayerIndex, source.TopLeft,
+            destination.BottomRight, seed, TileDrawingMode.Move, false);
+
+        var changes = new Dictionary<Coordinate2, ITileDefinition?>();
+
+        for (int y = 0; y < original.Size.Y; y++)
+        {
+            for (int x = 0; x < original.Size.X; x++)
+            {
+                var cell = new Coordinate2(source.TopLeft.X + x, source.TopLeft.Y + y);
+                changes[cell] = null;
+            }
+        }
+
+        for (int y = 0; y < transformed.Size.Y; y++)
+        {
+            for (int x = 0; x < transformed.Size.X; x++)
+            {
+                var cell = new Coordinate2(destination.TopLeft.X + x, destination.TopLeft.Y + y);
+                changes[cell] = transformed.GetTile(x, y);
+            }
+        }
+
+        var finalChanges = new List<TileDrawingChange>();
+
+        foreach (var pair in changes)
+        {
+            if (!_handler.TryGetTile(source.LayerIndex, pair.Key, out var existing))
+                return false;
+
+            if (ReferenceEquals(existing, pair.Value))
+                continue;
+
+            if (!source.Contains(pair.Key) && !placementRule.Allows(_handler, existing))
+                return false;
+
+            var change = new TileDrawingChange(pair.Key, pair.Value);
+
+            if (!_handler.CanApplyChange(operation, change))
+                return false;
+
+            finalChanges.Add(change);
+        }
+
+        LastCommitSucceeded = TileDrawingCommitter.TryCommit(_handler, history, operation, finalChanges);
+
+        if (LastCommitSucceeded != true)
+            return false;
+
+        Cancel();
+        Selection = destination;
+        _cursor.Selection = destination;
+        return true;
+    }
+
+    /// <summary>Validates and applies a completed rectangular selection.</summary>
+    /// <param name="selection">The requested rectangular selection.</param>
+    /// <param name="maximumCells">The maximum permitted number of selected cells.</param>
+    /// <returns>Whether the selection was successfully applied.</returns>
+    public bool SelectArea(TileDrawingSelection selection, int maximumCells)
+    {
+        if (IsActive || !selection.TryGetSize(maximumCells, out var size))
+            return false;
+
+        for (int y = 0; y < size.Y; y++)
+        {
+            for (int x = 0; x < size.X; x++)
+            {
+                var cell = new Coordinate2(selection.TopLeft.X + x, selection.TopLeft.Y + y);
+
+                if (!_handler.TryGetTile(selection.LayerIndex, cell, out _))
+                    return false;
+            }
+        }
+
+        Selection = selection;
+        return true;
+    }
+
     /// <summary>Removes the completed rectangular selection and discards any active area operation.</summary>
     public void ClearSelection()
     {

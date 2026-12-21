@@ -330,6 +330,55 @@ public sealed class TileDrawingTool : ToolBase
         return !IsDrawing && _area.CopySelection(MaximumCells);
     }
 
+    /// <summary>
+    /// Removes the completed selection and captures its tiles in the stamp clipboard.
+    /// </summary>
+    /// <returns>Whether the selection was successfully cut.</returns>
+    public bool CutSelection()
+    {
+        return !IsDrawing && _area.RemoveSelection(MaximumCells, _seed, History, true);
+    }
+
+    /// <summary>
+    /// Removes the completed selection without modifying the stamp clipboard.
+    /// </summary>
+    /// <returns>Whether the selection was successfully deleted.</returns>
+    public bool DeleteSelection()
+    {
+        return !IsDrawing && _area.RemoveSelection(MaximumCells, _seed, History, false);
+    }
+
+    /// <summary>Transforms the current clipboard stamp without modifying the tile map.</summary>
+    /// <param name="transformation">The geometric transformation to apply.</param>
+    /// <returns>Whether the complete clipboard transformation succeeded.</returns>
+    public bool TransformStamp(TileDrawingTransformation transformation)
+    {
+        if (IsDrawing || Stamp is not { } stamp ||
+            (long)stamp.Size.X * stamp.Size.Y > MaximumCells ||
+            !stamp.TryTransform(transformation, Handler as ITileDrawingTransformationHandler,
+                out var transformed))
+        {
+            return false;
+        }
+
+        Stamp = transformed;
+        return true;
+    }
+
+    /// <summary>Transforms the completed selection within its tile layer as one transaction.</summary>
+    /// <param name="transformation">The geometric transformation to apply.</param>
+    /// <returns>Whether the complete transformation succeeded.</returns>
+    public bool TransformSelection(TileDrawingTransformation transformation)
+        => !IsDrawing && _area.TransformSelection(transformation, MaximumCells, _seed, PlacementRule, History);
+
+    /// <summary>Selects an inclusive rectangular area in the active tile layer.</summary>
+    /// <param name="start">The first corner cell.</param>
+    /// <param name="end">The opposite corner cell.</param>
+    /// <returns>Whether the validated selection was applied.</returns>
+    public bool SelectArea(Coordinate2 start, Coordinate2 end)
+        => !IsDrawing && LayerIndex >= 0 &&
+            _area.SelectArea(new TileDrawingSelection(LayerIndex, start, end), MaximumCells);
+
     /// <summary>Clears the completed rectangular area selection and cancels any pending operation.</summary>
     public void ClearSelection()
     {

@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Sachssoft.Sasogine.TileDrawingToolTests;
 
 /// <summary>Provides a finite two-layer map and atomic history actions without graphics resources.</summary>
-internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHistoryHandler
+internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHistoryHandler, ITileDrawingTransformationHandler
 {
     /// <summary>The map definitions indexed by layer, row and column.</summary>
     private readonly ITileDefinition?[,,] _tiles;
@@ -39,6 +39,45 @@ internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHis
     {
         get;
         private set;
+    }
+
+    /// <summary>Gets or sets whether property transformations should be rejected.</summary>
+    public bool RejectTransformation
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets whether transformed definitions should contain destination coordinates.</summary>
+    public bool TransformProperties
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets the number of requested tile property transformations.</summary>
+    public int TransformationCount
+    {
+        get;
+        private set;
+    }
+
+    /// <inheritdoc/>
+    public bool TryTransformTile(ITileDefinition tile, TileDrawingTransformation transformation,
+        Coordinate2 sourceCell, Coordinate2 destinationCell, Coordinate2 sourceSize,
+        Coordinate2 destinationSize, [NotNullWhen(true)] out ITileDefinition? result)
+    {
+        TransformationCount++;
+        result = null;
+
+        if (RejectTransformation)
+            return false;
+
+        result = TransformProperties
+            ? new TestTileDefinition($"{transformation}:{sourceCell.X},{sourceCell.Y}:{destinationCell.X},{destinationCell.Y}:{sourceSize.X},{sourceSize.Y}:{destinationSize.X},{destinationSize.Y}")
+            : tile;
+
+        return true;
     }
 
     /// <summary>Gets the bounds of the test map.</summary>

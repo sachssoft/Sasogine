@@ -15,6 +15,11 @@ internal static class InteractionChecks
         CheckDrawAndHistory();
         CheckFill();
         CheckAreas();
+        CheckSelectionRemoval();
+        CheckProgrammaticSelection();
+        CheckStampTransformations();
+        CheckSelectionTransformations();
+        CheckPropertyTransformations();
         Console.WriteLine("Interaction and history checks passed.");
     }
 
@@ -156,6 +161,494 @@ internal static class InteractionChecks
         Input(tool, blocked, InteractionFlags.WasJustReleased);
         Check.Require(tool.LastCommitSucceeded == false && handler.GetTile(blocked) == null && history.UndoCount == 1,
             "Blocked stamps must not commit partially or enter history.");
+    }
+
+    /// <summary>Checks transactional selection removal, clipboard preservation and history.</summary>
+    private static void CheckSelectionRemoval()
+    {
+        var handler = new TestTileHandler(6, 4);
+        var first = new TestTileDefinition("first");
+        var second = new TestTileDefinition("second");
+        var history = new HistoryService();
+        var tool = new TileDrawingTool(handler, new TileDrawingGrid(new Size2(16f)))
+        {
+            Mode = TileDrawingMode.Select,
+            History = history
+        };
+
+        handler.SetTile(Coordinate2.Zero, first);
+        handler.SetTile(Coordinate2.UnitX, second);
+        handler.SetTile(Coordinate2.Zero, first, 1);
+
+        Check.Require(!tool.CutSelection() && !tool.DeleteSelection(),
+            "Removal without a selection must fail.");
+
+        Input(tool, Coordinate2.Zero, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+
+        Check.Require(!tool.CutSelection() && !tool.DeleteSelection(),
+            "Removal during an active selection must fail.");
+
+        Input(tool, Coordinate2.UnitX, InteractionFlags.WasJustReleased);
+
+        Check.Require(tool.CutSelection(), "Cut must remove the completed selection.");
+        Check.Require(handler.GetTile(Coordinate2.Zero) == null &&
+            handler.GetTile(Coordinate2.UnitX) == null, "Cut must clear the selected cells.");
+        Check.Require(ReferenceEquals(handler.GetTile(Coordinate2.Zero, 1), first),
+            "Cut must preserve other layers.");
+        Check.Require(tool.Selection == null && history.UndoCount == 1,
+            "Cut must clear the selection and create exactly one history entry.");
+
+        var clipboard = tool.Stamp ?? throw new InvalidOperationException("Cut did not capture a stamp.");
+
+        Check.Require(ReferenceEquals(clipboard.GetTile(0, 0), first) &&
+            ReferenceEquals(clipboard.GetTile(1, 0), second), "Cut must preserve the removed tiles.");
+
+        history.Undo();
+
+        Check.Require(ReferenceEquals(handler.GetTile(Coordinate2.Zero), first) &&
+            ReferenceEquals(handler.GetTile(Coordinate2.UnitX), second), "Undo must restore cut tiles.");
+
+        history.Redo();
+
+        Check.Require(handler.GetTile(Coordinate2.Zero) == null &&
+            handler.GetTile(Coordinate2.UnitX) == null, "Redo must remove cut tiles again.");
+
+        history.Undo();
+
+        Input(tool, Coordinate2.Zero, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+        Input(tool, Coordinate2.UnitX, InteractionFlags.WasJustReleased);
+
+        handler.BlockedCell = Coordinate2.UnitX;
+
+        Check.Require(!tool.CutSelection() && !tool.DeleteSelection(),
+            "A blocked cell must reject the entire removal.");
+        Check.Require(ReferenceEquals(handler.GetTile(Coordinate2.Zero), first) &&
+            ReferenceEquals(handler.GetTile(Coordinate2.UnitX), second),
+            "Rejected removal must preserve every selected tile.");
+        Check.Require(ReferenceEquals(tool.Stamp, clipboard) && tool.Selection.HasValue &&
+            history.UndoCount == 0, "Rejected removal must preserve clipboard, selection and history.");
+
+        handler.BlockedCell = null;
+        tool.MaximumCells = 1;
+
+        Check.Require(!tool.CutSelection() && !tool.DeleteSelection(),
+            "An oversized selection must reject removal.");
+
+        tool.MaximumCells = 65536;
+
+        Check.Require(tool.DeleteSelection(), "Delete must remove the completed selection.");
+        Check.Require(ReferenceEquals(tool.Stamp, clipboard),
+            "Delete must not replace the clipboard.");
+        Check.Require(handler.GetTile(Coordinate2.Zero) == null &&
+            handler.GetTile(Coordinate2.UnitX) == null && history.UndoCount == 1,
+            "Delete must remove all selected tiles in one history action.");
+
+        history.Undo();
+
+        Check.Require(ReferenceEquals(handler.GetTile(Coordinate2.Zero), first) &&
+            ReferenceEquals(handler.GetTile(Coordinate2.UnitX), second),
+            "Undo must restore deleted tiles.");
+
+        history.Redo();
+
+        Check.Require(handler.GetTile(Coordinate2.Zero) == null &&
+            handler.GetTile(Coordinate2.UnitX) == null, "Redo must remove deleted tiles again.");
+
+        Input(tool, Coordinate2.Zero, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+        Input(tool, Coordinate2.UnitX, InteractionFlags.WasJustReleased);
+
+        Check.Require(!tool.CutSelection() && !tool.DeleteSelection() &&
+            history.UndoCount == 1 && ReferenceEquals(tool.Stamp, clipboard),
+            "An empty selection must not modify history or clipboard.");
+
+        var outside = new Coordinate2(-1, 0);
+        Input(tool, outside, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+        Input(tool, Coordinate2.UnitX, InteractionFlags.WasJustReleased);
+
+        Check.Require(!tool.CutSelection() && !tool.DeleteSelection(),
+            "An out-of-bounds selection must reject removal.");
+    }
+
+    /// <summary>Verifies programmatic selection, validation and state preservation.</summary>
+    private static void CheckProgrammaticSelection()
+    {
+        var handler = new TestTileHandler(6, 4);
+        var history = new HistoryService();
+        var tile = new TestTileDefinition("selection");
+        var tool = new TileDrawingTool(handler, new TileDrawingGrid(new Size2(16f)))
+        {
+            Mode = TileDrawingMode.Select,
+            History = history,
+            LayerIndex = 1
+        };
+
+        handler.SetTile(Coordinate2.Zero, tile, 1);
+
+        Check.Require(tool.SelectArea(Coordinate2.Zero, Coordinate2.Zero),
+            "Single-cell selection must succeed.");
+        Check.Require(tool.CopySelection(), "The selection must support clipboard capture.");
+
+        var clipboard = tool.Stamp;
+        var end = new Coordinate2(5, 3);
+
+        Check.Require(tool.SelectArea(end, Coordinate2.Zero),
+            "Reversed corners and empty cells must be accepted.");
+
+        var selection = tool.Selection ??
+            throw new InvalidOperationException("Selection was not created.");
+
+        Check.Require(selection.LayerIndex == 1 &&
+            selection.TopLeft == Coordinate2.Zero &&
+            selection.BottomRight == end &&
+            selection.Width == 6 && selection.Height == 4,
+            "The selection must normalize its bounds and preserve the active layer.");
+
+        Check.Require(!tool.SelectArea(new Coordinate2(-1, 0), end),
+            "Negative coordinates must be rejected.");
+        Check.Require(!tool.SelectArea(Coordinate2.Zero, new Coordinate2(6, 4)),
+            "Out-of-bounds coordinates must be rejected.");
+
+        tool.MaximumCells = 1;
+
+        Check.Require(!tool.SelectArea(Coordinate2.Zero, end),
+            "Oversized selections must be rejected.");
+
+        tool.MaximumCells = 65536;
+        tool.LayerIndex = -1;
+
+        Check.Require(!tool.SelectArea(Coordinate2.Zero, Coordinate2.Zero),
+            "Negative layer indices must be rejected.");
+
+        tool.LayerIndex = 2;
+
+        Check.Require(!tool.SelectArea(Coordinate2.Zero, Coordinate2.Zero),
+            "Unknown layers must be rejected.");
+
+        tool.LayerIndex = 1;
+
+        Check.Require(tool.Selection is { } preserved &&
+            preserved.LayerIndex == selection.LayerIndex &&
+            preserved.TopLeft == selection.TopLeft &&
+            preserved.BottomRight == selection.BottomRight,
+            "Rejected selections must preserve the previous selection.");
+
+        Check.Require(ReferenceEquals(tool.Stamp, clipboard) &&
+            history.UndoCount == 0 &&
+            handler.DirectCommitCount == 0 &&
+            handler.HistoryActionCount == 0 &&
+            ReferenceEquals(handler.GetTile(Coordinate2.Zero, 1), tile),
+            "Selection must not modify clipboard, history or map data.");
+
+        Input(tool, Coordinate2.Zero, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+
+        Check.Require(!tool.SelectArea(Coordinate2.Zero, end),
+            "Programmatic selection during an active operation must fail.");
+
+        tool.ClearSelection();
+
+        Check.Require(tool.Selection == null && ReferenceEquals(tool.Stamp, clipboard),
+            "Clearing the selection must preserve the clipboard.");
+    }
+
+    /// <summary>Verifies optional tile property transformations and transactional rejection.</summary>
+    private static void CheckPropertyTransformations()
+    {
+        var handler = new TestTileHandler(5, 5)
+        {
+            TransformProperties = true
+        };
+        var history = new HistoryService();
+        var original = new TestTileDefinition("original");
+        var origin = Coordinate2.Zero;
+        var end = new Coordinate2(2, 1);
+        var destination = new Coordinate2(1, 0);
+        var tool = new TileDrawingTool(handler, new TileDrawingGrid(new Size2(16f)))
+        {
+            Mode = TileDrawingMode.Select,
+            History = history
+        };
+
+        handler.SetTile(origin, original);
+
+        Check.Require(tool.SelectArea(origin, end) && tool.CopySelection(),
+            "Property transformation requires a captured selection.");
+
+        var clipboard = tool.Stamp;
+
+        Check.Require(tool.TransformStamp(TileDrawingTransformation.RotateClockwise),
+            "Clipboard property transformation must succeed.");
+        Check.Require(tool.Stamp is { } transformed &&
+            transformed.Size == new Coordinate2(2, 3) &&
+            transformed.GetTile(1, 0) is TestTileDefinition tile &&
+            tile.Id == "RotateClockwise:0,0:1,0:3,2:2,3",
+            "The transformation handler must receive correct coordinates and dimensions.");
+        Check.Require(handler.TransformationCount == 1 &&
+            ReferenceEquals(handler.GetTile(origin), original) &&
+            history.UndoCount == 0,
+            "Clipboard transformations must skip empty cells and preserve map and history.");
+
+        var transformedClipboard = tool.Stamp;
+
+        handler.RejectTransformation = true;
+
+        Check.Require(!tool.TransformStamp(TileDrawingTransformation.FlipHorizontal) &&
+            ReferenceEquals(tool.Stamp, transformedClipboard),
+            "Rejected clipboard transformations must preserve the previous stamp.");
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.RotateClockwise) &&
+            ReferenceEquals(handler.GetTile(origin), original) &&
+            history.UndoCount == 0,
+            "Rejected selection transformations must preserve map and history.");
+
+        handler.RejectTransformation = false;
+
+        Check.Require(tool.TransformSelection(TileDrawingTransformation.RotateClockwise),
+            "Selection property transformation must succeed.");
+        Check.Require(handler.GetTile(destination) is TestTileDefinition result &&
+            result.Id == "RotateClockwise:0,0:1,0:3,2:2,3" &&
+            handler.GetTile(origin) == null &&
+            history.UndoCount == 1 &&
+            ReferenceEquals(tool.Stamp, transformedClipboard),
+            "Selection transformations must commit transformed definitions without changing the clipboard.");
+
+        history.Undo();
+
+        Check.Require(ReferenceEquals(handler.GetTile(origin), original) &&
+            handler.GetTile(destination) == null,
+            "Undo must restore the original tile definition.");
+
+        history.Redo();
+
+        Check.Require(handler.GetTile(destination) is TestTileDefinition restored &&
+            restored.Id == "RotateClockwise:0,0:1,0:3,2:2,3",
+            "Redo must restore the transformed tile definition.");
+
+        Check.Require(original.Id == "original" &&
+            ReferenceEquals(clipboard?.GetTile(0, 0), original),
+            "Property transformations must preserve the original definitions.");
+    }
+
+    /// <summary>Verifies transactional transformations of rectangular selections.</summary>
+    private static void CheckSelectionTransformations()
+    {
+        foreach (var transformation in Enum.GetValues<TileDrawingTransformation>())
+        {
+            var handler = new TestTileHandler(6, 6);
+            var history = new HistoryService();
+            var a = new TestTileDefinition("a");
+            var b = new TestTileDefinition("b");
+            var c = new TestTileDefinition("c");
+            var d = new TestTileDefinition("d");
+            var e = new TestTileDefinition("e");
+            var origin = new Coordinate2(1, 1);
+            var end = new Coordinate2(3, 2);
+            var tool = new TileDrawingTool(handler, new TileDrawingGrid(new Size2(16f)))
+            {
+                Mode = TileDrawingMode.Select,
+                History = history,
+                LayerIndex = 1
+            };
+
+            handler.SetTile(origin, a, 1);
+            handler.SetTile(new Coordinate2(2, 1), b, 1);
+            handler.SetTile(new Coordinate2(3, 1), c, 1);
+            handler.SetTile(new Coordinate2(1, 2), d, 1);
+            handler.SetTile(new Coordinate2(3, 2), e, 1);
+            handler.SetTile(origin, e, 0);
+
+            Check.Require(tool.SelectArea(origin, end) && tool.CopySelection(),
+                "The transformation source must be captured.");
+
+            var clipboard = tool.Stamp ??
+                throw new InvalidOperationException("Clipboard was not created.");
+            var expected = clipboard.Transform(transformation);
+
+            Check.Require(tool.TransformSelection(transformation),
+                $"Selection transformation {transformation} failed.");
+            Check.Require(tool.Selection is { } selection &&
+                selection.TopLeft == origin &&
+                selection.Width == expected.Size.X &&
+                selection.Height == expected.Size.Y &&
+                selection.LayerIndex == 1,
+                "The transformed selection must retain its anchor and layer.");
+
+            for (int y = 0; y < 3; y++)
+            {
+                for (int x = 0; x < 3; x++)
+                {
+                    var tile = x < expected.Size.X && y < expected.Size.Y
+                        ? expected.GetTile(x, y) : null;
+
+                    Check.Require(ReferenceEquals(
+                        handler.GetTile(new Coordinate2(origin.X + x, origin.Y + y), 1), tile),
+                        "The transformed map contains incorrect tile definitions.");
+                }
+            }
+
+            Check.Require(ReferenceEquals(tool.Stamp, clipboard) &&
+                ReferenceEquals(handler.GetTile(origin, 0), e) &&
+                history.UndoCount == 1 &&
+                handler.HistoryActionCount == 1 &&
+                handler.DirectCommitCount == 0,
+                "Transformations must preserve clipboard and other layers and create one history action.");
+
+            history.Undo();
+
+            for (int y = 0; y < 3; y++)
+            {
+                for (int x = 0; x < 3; x++)
+                {
+                    var tile = x < clipboard.Size.X && y < clipboard.Size.Y
+                        ? clipboard.GetTile(x, y) : null;
+
+                    Check.Require(ReferenceEquals(
+                        handler.GetTile(new Coordinate2(origin.X + x, origin.Y + y), 1), tile),
+                        "Undo must restore the original tile layout.");
+                }
+            }
+
+            history.Redo();
+
+            for (int y = 0; y < 3; y++)
+            {
+                for (int x = 0; x < 3; x++)
+                {
+                    var tile = x < expected.Size.X && y < expected.Size.Y
+                        ? expected.GetTile(x, y) : null;
+
+                    Check.Require(ReferenceEquals(
+                        handler.GetTile(new Coordinate2(origin.X + x, origin.Y + y), 1), tile),
+                        "Redo must restore the transformed tile layout.");
+                }
+            }
+        }
+
+        CheckRejectedTransformations();
+    }
+
+    /// <summary>Verifies that invalid transformations preserve the complete editor state.</summary>
+    private static void CheckRejectedTransformations()
+    {
+        var handler = new TestTileHandler(5, 5);
+        var history = new HistoryService();
+        var tile = new TestTileDefinition("protected");
+        var origin = Coordinate2.Zero;
+        var end = new Coordinate2(2, 1);
+        var tool = new TileDrawingTool(handler, new TileDrawingGrid(new Size2(16f)))
+        {
+            Mode = TileDrawingMode.Select,
+            History = history
+        };
+
+        handler.SetTile(origin, tile);
+
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.RotateClockwise),
+            "Transforming without a selection must fail.");
+        Check.Require(tool.SelectArea(origin, end) && tool.CopySelection(),
+            "The rejection test requires a captured selection.");
+
+        var clipboard = tool.Stamp;
+        var destination = new Coordinate2(1, 2);
+
+        handler.BlockedCell = new Coordinate2(1, 0);
+
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.RotateClockwise),
+            "A blocked destination must reject the entire transformation.");
+
+        handler.BlockedCell = null;
+        tool.MaximumCells = 6;
+
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.RotateClockwise),
+            "The complete affected area must respect the cell limit.");
+
+        tool.MaximumCells = 65536;
+        handler.SetTile(destination, tile);
+        tool.PlacementRule = new TileDrawingPlacementRule(TileDrawingPlacementMode.EmptyOnly);
+
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.RotateClockwise),
+            "Occupied external destinations must respect the placement rule.");
+
+        Check.Require(!tool.TransformSelection((TileDrawingTransformation)999),
+            "Undefined transformations must be rejected.");
+
+        Check.Require(tool.Selection is { } selection &&
+            selection.TopLeft == origin &&
+            selection.BottomRight == end &&
+            ReferenceEquals(tool.Stamp, clipboard) &&
+            ReferenceEquals(handler.GetTile(origin), tile) &&
+            ReferenceEquals(handler.GetTile(destination), tile) &&
+            history.UndoCount == 0 &&
+            handler.HistoryActionCount == 0,
+            "Rejected transformations must preserve map, selection, clipboard and history.");
+
+        tool.PlacementRule = default;
+
+        Check.Require(tool.SelectArea(new Coordinate2(0, 4), new Coordinate2(2, 4)),
+            "The boundary test selection must be valid.");
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.RotateClockwise),
+            "Transformations outside the map must be rejected.");
+
+        Check.Require(tool.SelectArea(origin, origin) &&
+            tool.TransformSelection(TileDrawingTransformation.Rotate180),
+            "An unchanged single-cell transformation must succeed.");
+        Check.Require(history.UndoCount == 0 && handler.HistoryActionCount == 0,
+            "Unchanged transformations must not create history entries.");
+
+        Input(tool, origin, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+
+        Check.Require(!tool.TransformSelection(TileDrawingTransformation.FlipHorizontal),
+            "Transformations during an active interaction must be rejected.");
+
+        tool.ClearSelection();
+    }
+
+    /// <summary>Verifies all geometric stamp transformations and their inverse operations.</summary>
+    private static void CheckStampTransformations()
+    {
+        var a = new TestTileDefinition("a");
+        var b = new TestTileDefinition("b");
+        var c = new TestTileDefinition("c");
+        var d = new TestTileDefinition("d");
+        var e = new TestTileDefinition("e");
+        var size = new Coordinate2(3, 2);
+        var rotatedSize = new Coordinate2(2, 3);
+        var stamp = new TileDrawingStamp(size, [a, b, c, d, null, e]);
+
+        RequireStamp(stamp.RotateClockwise(), rotatedSize, [d, a, null, b, e, c]);
+        RequireStamp(stamp.RotateCounterclockwise(), rotatedSize, [c, e, b, null, a, d]);
+        RequireStamp(stamp.Rotate180(), size, [e, null, d, c, b, a]);
+        RequireStamp(stamp.FlipHorizontal(), size, [c, b, a, e, null, d]);
+        RequireStamp(stamp.FlipVertical(), size, [d, null, e, a, b, c]);
+
+        RequireStamp(stamp.RotateClockwise().RotateCounterclockwise(), size, [a, b, c, d, null, e]);
+        RequireStamp(stamp.Rotate180().Rotate180(), size, [a, b, c, d, null, e]);
+        RequireStamp(stamp.FlipHorizontal().FlipHorizontal(), size, [a, b, c, d, null, e]);
+        RequireStamp(stamp.FlipVertical().FlipVertical(), size, [a, b, c, d, null, e]);
+        RequireStamp(stamp, size, [a, b, c, d, null, e]);
+
+        var single = new TileDrawingStamp(new Coordinate2(1, 1), [a]);
+
+        RequireStamp(single.RotateClockwise(), single.Size, [a]);
+        RequireStamp(single.RotateCounterclockwise(), single.Size, [a]);
+        RequireStamp(single.Rotate180(), single.Size, [a]);
+        RequireStamp(single.FlipHorizontal(), single.Size, [a]);
+        RequireStamp(single.FlipVertical(), single.Size, [a]);
+    }
+
+    /// <summary>Verifies the dimensions and row-major contents of a transformed stamp.</summary>
+    /// <param name="stamp">The stamp to verify.</param>
+    /// <param name="size">The expected dimensions.</param>
+    /// <param name="expected">The expected tile definitions, including empty cells.</param>
+    private static void RequireStamp(TileDrawingStamp stamp, Coordinate2 size,
+        TestTileDefinition?[] expected)
+    {
+        Check.Require(stamp.Size == size, "Transformed stamp dimensions are incorrect.");
+
+        for (int y = 0; y < size.Y; y++)
+        {
+            for (int x = 0; x < size.X; x++)
+                Check.Require(ReferenceEquals(stamp.GetTile(x, y), expected[y * size.X + x]),
+                    $"Unexpected transformed tile at ({x}, {y}).");
+        }
     }
 
     /// <summary>Submits an input frame to the graphics-independent tool interaction path.</summary>
