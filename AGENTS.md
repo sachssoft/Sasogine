@@ -1,4 +1,4 @@
-# Sasogine — Repository-Wide C# Clean Code Agent
+# Sasogine â€” Repository-Wide C# Clean Code Agent
 
 ## Mission and Scope
 
@@ -35,13 +35,13 @@ Your primary task is to improve **source organization, formatting, and documenta
 
 Inside every applicable class, struct, or record, use this exact order:
 
-1. **Static fields** — `const`, `static`, and `static readonly`.
-2. **Instance readonly fields** — non-static `readonly` fields.
-3. **Normal instance fields** — all remaining instance fields.
-4. **Events** — static and instance events.
-5. **Constructors** — including static constructors, subject to C# syntax requirements.
+1. **Static fields** â€” `const`, `static`, and `static readonly`.
+2. **Instance readonly fields** â€” non-static `readonly` fields.
+3. **Normal instance fields** â€” all remaining instance fields.
+4. **Events** â€” static and instance events.
+5. **Constructors** â€” including static constructors, subject to C# syntax requirements.
 6. **Properties and indexers**.
-7. **Methods** — public, protected, internal, private, static, virtual, override, interface implementations, operators, and helpers.
+7. **Methods** â€” public, protected, internal, private, static, virtual, override, interface implementations, operators, and helpers.
 
 Rules:
 
@@ -98,7 +98,7 @@ Additional requirements:
 - Include a `<param>` tag for every constructor parameter.
 - Do not add empty constructors merely to satisfy section order.
 
-## 5. Properties — Mandatory Readable Formatting
+## 5. Properties â€” Mandatory Readable Formatting
 
 **Every property with an accessor body must use a multiline declaration.** Never put `get` and `set` on the same line. Automatic properties must also be multiline.
 
@@ -160,7 +160,7 @@ public bool IsDisposed => _disposed;
 - Keep properties together, after constructors and before methods.
 - Avoid unnecessary vertical expansion inside trivial accessors.
 
-## 6. XML Documentation — CRITICAL, STRICT, MANDATORY
+## 6. XML Documentation â€” CRITICAL, STRICT, MANDATORY
 
 **XML documentation is a compilation and repository quality requirement, not an optional style preference.** Sasogine treats compiler warnings as errors. The agent must deliver code with **zero compiler warnings** and must also enforce documentation coverage beyond what the compiler itself checks.
 
@@ -258,7 +258,7 @@ Check documentation-related diagnostics including **CS1591, CS1570, CS1572, CS15
 
 **Zero warnings is necessary but not sufficient:** private/internal documentation coverage and descriptive quality must be checked separately.
 
-## 7. `nameof(...)` — Symbol Safety
+## 7. `nameof(...)` â€” Symbol Safety
 
 Use `nameof(...)` wherever a string is intended to reference an actual C# symbol and the resulting identifier is the required contract.
 
@@ -358,7 +358,7 @@ Apply architecture rules to the **relevant subsystem**, not universally:
 
 Do not introduce reflection-heavy solutions where Native AOT is a requirement. Do not impose MVVM on unrelated engine modules. Avoid new dependencies and unnecessary abstractions.
 
-### 10.1 Custom Shaders — Mandatory Temporary Restriction
+### 10.1 Custom Shaders â€” Mandatory Temporary Restriction
 
 **Rationale:** Preserve platform independence and consistent rendering across all supported platforms and graphics backends. New custom shaders must not introduce backend-specific implementations or dependencies while MonoGame lacks a unified cross-platform shader system suitable for Sasogine.
 
@@ -512,10 +512,10 @@ A task is complete only when all applicable conditions are satisfied:
 ### Changelog
 - Every implementation change must include a matching entry in the active version file under `Changelog/` in the same change set.
 - Maintain one Markdown file per version in `Changelog/`.
-- Use `Changelog/<version>.md` for released versions and `Changelog/<version-series>.md` for planned versions.
+- Use `Changelog/<complete-version>.md` for both planned and released versions. Abbreviated version identifiers are prohibited.
 - Keep the root `CHANGELOG.md` as the central version index with the tag legend, project-group legend, release dates and links to version files.
 - Do not place individual change entries in the root `CHANGELOG.md`.
-- When preparing a release, rename the planned version file to the exact release version, finalize its heading and update the version index.
+- When preparing an approved release, preserve the complete version identifier and changelog filename, finalize its heading and update the version index.
 - Never duplicate version contents across multiple files.
 - Read and validate the entire affected version file before committing changes.
 - Group entries within each version under level-three Markdown headings in this exact order: Basic, Templates, Toolkit, Controls, Platforms, CLI, Misc.
@@ -602,3 +602,79 @@ This rule applies to every Sachssoft project, including games, editors, native c
 
 - All source-generated C# files must use the `.g.cs` suffix, including localization output such as `editor.xdlt.g.cs`.
 - Preserve the existing generated metadata naming conventions such as `*.properties.g.cs`. Never edit generated output manually.
+
+## Strict Versioning Rules
+
+These rules are mandatory for all contributors and AI agents.
+
+- MUST use complete Semantic Versioning identifiers in the form MAJOR.MINOR.PATCH-PRERELEASE for unreleased and prerelease Sasogine versions.
+- MUST preserve the mandatory `-alpha` suffix throughout the current alpha development phase.
+- MUST use the complete version identifier in changelogs, milestones, package metadata, release names and version-specific documentation.
+- MUST NOT introduce abbreviated identifiers such as `0.17`, `0.17-alpha` or `v0.17`.
+- MUST NOT remove the prerelease suffix without explicit project owner approval.
+- MUST NOT increment, rename, release or otherwise change a version without explicit project owner approval.
+- MUST NOT independently transition between alpha, beta, release candidate and stable development phases.
+- MUST use the exact complete version identifier as the changelog filename.
+- MUST ensure that the changelog filename, version heading and root changelog index match exactly.
+- MUST mark unreleased changelog versions as `Planned`.
+- MUST NOT assign release dates to unreleased versions.
+- MUST verify all affected version references before committing version-related changes.
+- MUST inspect the existing versioning conventions and active changelog before creating a new version-specific file.
+- MUST stop and request clarification if version identifiers are missing, ambiguous or inconsistent.
+- MUST NOT silently correct unrelated version inconsistencies without project owner approval.
+- MUST NOT bypass these rules for temporary files, planned releases or development milestones.
+
+Valid examples:
+- `0.17.0-alpha`
+- `0.17.1-alpha`
+- `Changelog/0.17.0-alpha.md`
+- `## [0.17.0-alpha] - Planned`
+
+Invalid examples:
+- `0.17`
+- `0.17-alpha`
+- `0.17.0` during the alpha phase
+- `Changelog/0.17.md`
+- `## [0.17] - Planned`
+
+### Versioning Scope and Historical Exceptions
+
+- The mandatory alpha suffix applies to Sasogine engine versions, not independently versioned tools or external dependencies.
+- AssemblyVersion and FileVersion must follow their required numeric .NET formats.
+- The published package version may differ from the planned development version.
+- VersionPrefix and VersionSuffix may be stored separately when required by MSBuild.
+- Their combined value must form a valid complete Sasogine version.
+- The following historical versions are grandfathered and must remain unchanged:
+  - 0.0.3.1-alpha
+  - 0.0.4.1-alpha
+  - 0.0.5.1-alpha
+  - 0.1.4.1-alpha
+  - 0.1.5.1-alpha
+- MUST NOT introduce any additional four-component Sasogine release versions.
+- MUST NOT extend the historical exception list without explicit project owner approval.
+- MUST NOT rename historical releases, tags, packages or changelog files to satisfy newer versioning rules.
+- MUST NOT introduce conflicting versioning rules elsewhere in the repository.
+
+A versioning violation is a blocking error, not a cosmetic issue.
+No affected changes may be committed or pushed until the violation is resolved.
+
+### Mandatory Versioning Validation Gate
+
+- MUST execute `Tools/Validation/Validate-Versioning.ps1` before committing version-related changes.
+- MUST treat every validation failure as a blocking error.
+- MUST NOT disable, bypass, weaken or remove version validation.
+- MUST NOT suppress validation errors or introduce unauthorized exceptions.
+- MUST NOT modify the validator to accept an invalid version identifier.
+- MUST preserve automatic version validation in GitHub Actions.
+- MUST obtain explicit project owner approval before modifying version validation rules.
+- MUST report the actual validation result before committing.
+- Version validation is mandatory and does not require separate build or test approval.
+
+### Versioning Enforcement
+
+- Version metadata must pass automated validation before every commit.
+- The pre-commit hook must validate staged contents rather than working-tree contents.
+- GitHub Actions must validate version metadata and run regression tests on every push and pull request.
+- Regression tests must remain independent of current and planned release numbers.
+- Never bypass version validation through skipped hooks, disabled workflows or ignored failures.
+- A failed versioning check blocks the change.

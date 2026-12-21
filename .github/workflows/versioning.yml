@@ -1,0 +1,25 @@
+name: Versioning
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versioning:
+    name: Versioning validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate version metadata
+        shell: pwsh
+        run: ./Tools/Validation/Validate-Versioning.ps1
+
+      - name: Run versioning regression tests
+        shell: pwsh
+        run: ./Tools/Validation/Test-Versioning.ps1

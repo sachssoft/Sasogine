@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+snapshot=$(mktemp -d)
+trap 'rm -rf -- "$snapshot"' EXIT
+
+if command -v cygpath >/dev/null 2>&1; then
+    prefix=$(cygpath -m "$snapshot")
+else
+    prefix=$snapshot
+fi
+
+git ls-files -z -- \
+    CHANGELOG.md \
+    Changelog/ \
+    Sachssoft.Sasogine.Package.props \
+    Tools/Validation/Validate-Versioning.ps1 \
+    > "$snapshot/index-paths"
+
+git checkout-index --prefix="$prefix/" -z --stdin \
+    < "$snapshot/index-paths"
+
+validator="$prefix/Tools/Validation/Validate-Versioning.ps1"
+
+if [ ! -f "$validator" ]; then
+    echo "Versioning validator is missing from the Git index." >&2
+    exit 1
+fi
+
+if command -v pwsh >/dev/null 2>&1; then
+    shell=pwsh
+elif command -v powershell.exe >/dev/null 2>&1; then
+    shell=powershell.exe
+else
+    echo "PowerShell is required for version validation." >&2
+    exit 1
+fi
+
+"$shell" -NoProfile -ExecutionPolicy Bypass -File "$validator"
