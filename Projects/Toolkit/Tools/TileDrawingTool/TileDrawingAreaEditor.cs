@@ -74,6 +74,13 @@ internal sealed class TileDrawingAreaEditor
         set;
     } = true;
 
+    /// <summary>Gets or sets whether new selections include all addressable layers.</summary>
+    public bool SelectAllLayers
+    {
+        get;
+        set;
+    }
+
     /// <summary>Gets whether selection or placement is currently being dragged.</summary>
     public bool IsActive => _activeMode.HasValue;
 
@@ -121,6 +128,24 @@ internal sealed class TileDrawingAreaEditor
         var operation = new TileDrawingContext(selection.LayerIndex, selection.TopLeft,
             new Coordinate2(selection.TopLeft.X + (stamp.Size.X - 1),
                 selection.TopLeft.Y + (stamp.Size.Y - 1)), seed, TileDrawingMode.Select, true);
+
+        if (selection.AllLayers)
+        {
+            _cursor.Clear();
+            bool accepted = BuildLayerChanges(operation, stamp, selection, null, true, maximumCells, default);
+            LastCommitSucceeded = accepted && _cursor.Changes.Count > 0 &&
+                TileDrawingCommitter.TryCommit(_handler, history, operation, _cursor.Changes);
+            _cursor.Clear();
+
+            if (LastCommitSucceeded != true)
+                return false;
+
+            if (captureStamp)
+                Stamp = stamp;
+
+            ClearSelection();
+            return true;
+        }
 
         var changes = new List<TileDrawingChange>();
 
@@ -190,18 +215,34 @@ internal sealed class TileDrawingAreaEditor
             return false;
 
         var destination = new TileDrawingSelection(source.LayerIndex, source.TopLeft,
-            new Coordinate2((int)right, (int)bottom));
+            new Coordinate2((int)right, (int)bottom), source.AllLayers);
 
         long overlap = (long)System.Math.Min(original.Size.X, transformed.Size.X) *
             System.Math.Min(original.Size.Y, transformed.Size.Y);
         long affectedCells = (long)original.Size.X * original.Size.Y +
             (long)transformed.Size.X * transformed.Size.Y - overlap;
 
-        if (affectedCells > maximumCells)
+        if (affectedCells > maximumCells / original.LayerCount)
             return false;
 
         var operation = new TileDrawingContext(source.LayerIndex, source.TopLeft,
             destination.BottomRight, seed, TileDrawingMode.Move, false);
+
+        if (source.AllLayers)
+        {
+            _cursor.Clear();
+            LastCommitSucceeded = BuildLayerChanges(operation, transformed, source, destination, false, maximumCells, placementRule) &&
+                TileDrawingCommitter.TryCommit(_handler, history, operation, _cursor.Changes);
+            _cursor.Clear();
+
+            if (LastCommitSucceeded != true)
+                return false;
+
+            Cancel();
+            Selection = destination;
+            _cursor.Selection = destination;
+            return true;
+        }
 
         var changes = new Dictionary<Coordinate2, ITileDefinition?>();
 
@@ -261,19 +302,8 @@ internal sealed class TileDrawingAreaEditor
     /// <returns>Whether the selection was successfully applied.</returns>
     public bool SelectArea(TileDrawingSelection selection, int maximumCells)
     {
-        if (IsActive || !selection.TryGetSize(maximumCells, out var size))
+        if (IsActive || !IsSelectionAddressable(selection, maximumCells))
             return false;
-
-        for (int y = 0; y < size.Y; y++)
-        {
-            for (int x = 0; x < size.X; x++)
-            {
-                var cell = new Coordinate2(selection.TopLeft.X + x, selection.TopLeft.Y + y);
-
-                if (!_handler.TryGetTile(selection.LayerIndex, cell, out _))
-                    return false;
-            }
-        }
 
         Selection = selection;
         return true;
@@ -313,6 +343,11 @@ internal sealed class TileDrawingAreaEditor
         InteractionFlags action, Coordinate2? cell, int seed, int maximumCells,
         TileDrawingPlacementRule placementRule, HistoryService? history)
     {
+        if (mode == TileDrawingMode.Select && SelectAllLayers ||
+            mode == TileDrawingMode.Move && Selection is { AllLayers: true } ||
+            mode == TileDrawingMode.Stamp && Stamp is { LayerCount: > 1 })
+            layer = 0;
+
         bool pressed = (action & InteractionFlags.WasJustPressed) != 0;
         bool held = (action & InteractionFlags.IsPressed) != 0;
         bool released = (action & InteractionFlags.WasJustReleased) != 0;
@@ -327,7 +362,7 @@ internal sealed class TileDrawingAreaEditor
             if (!IsActive)
             {
                 _cursor.Clear();
-                _cursor.Selection = Selection is { } selection && selection.LayerIndex == layer ? selection : null;
+                _cursor.Selection = Selection is { } selection && (selection.AllLayers || selection.LayerIndex == layer) ? selection : null;
             }
 
             return;
@@ -352,15 +387,16 @@ internal sealed class TileDrawingAreaEditor
 
         if (_activeMode == TileDrawingMode.Select)
         {
-            var selection = new TileDrawingSelection(_layer, _start, current);
+            var selection = new TileDrawingSelection(_layer, _start, current, SelectAllLayers);
             _cursor.Selection = selection;
+            int layers = selection.AllLayers ? (_handler as ITileDrawingMultiLayerHandler)?.LayerCount ?? 0 : 1;
 
-            if (!selection.TryGetSize(maximumCells, out _))
+            if (layers <= 0 || !selection.TryGetSize(maximumCells / layers, out _))
                 _cursor.IsLimitExceeded = true;
 
             if (released)
             {
-                if (!_cursor.IsLimitExceeded)
+                if (!_cursor.IsLimitExceeded && (!selection.AllLayers || IsSelectionAddressable(selection, maximumCells)))
                     Selection = selection;
 
                 Cancel();
@@ -393,7 +429,7 @@ internal sealed class TileDrawingAreaEditor
         finally
         {
             Cancel();
-            _cursor.Selection = Selection is { } selected && selected.LayerIndex == layer ? selected : null;
+            _cursor.Selection = Selection is { } selected && (selected.AllLayers || selected.LayerIndex == layer) ? selected : null;
             _cursor.Cell = null;
         }
     }
@@ -421,7 +457,7 @@ internal sealed class TileDrawingAreaEditor
         }
         else if (mode == TileDrawingMode.Move)
         {
-            if (Selection is not { } selection || selection.LayerIndex != layer || !selection.Contains(cell) ||
+            if (Selection is not { } selection || (!selection.AllLayers && selection.LayerIndex != layer) || !selection.Contains(cell) ||
                 !TileDrawingStamp.TryCapture(_handler, selection, maximumCells, out var stamp))
             {
                 return;
@@ -454,7 +490,7 @@ internal sealed class TileDrawingAreaEditor
         int maximumCells, TileDrawingPlacementRule placementRule)
     {
         _cursor.Clear();
-        _cursor.Selection = Selection is { } selection && selection.LayerIndex == layer ? selection : null;
+        _cursor.Selection = Selection is { } selection && (selection.AllLayers || selection.LayerIndex == layer) ? selection : null;
 
         if (mode == TileDrawingMode.Stamp && layer >= 0 && Stamp is { } stamp)
         {
@@ -489,7 +525,7 @@ internal sealed class TileDrawingAreaEditor
         long right = left + stamp.Size.X - 1L;
         long bottom = top + stamp.Size.Y - 1L;
 
-        if ((long)stamp.Size.X * stamp.Size.Y > maximumCells)
+        if ((long)stamp.Size.X * stamp.Size.Y * stamp.LayerCount > maximumCells)
         {
             _cursor.IsLimitExceeded = true;
             return null;
@@ -502,8 +538,12 @@ internal sealed class TileDrawingAreaEditor
         }
 
         var destination = new TileDrawingSelection(operation.LayerIndex,
-            new Coordinate2((int)left, (int)top), new Coordinate2((int)right, (int)bottom));
+            new Coordinate2((int)left, (int)top), new Coordinate2((int)right, (int)bottom), stamp.LayerCount > 1);
         _cursor.Selection = destination;
+
+        if (destination.AllLayers)
+            return BuildLayerChanges(operation, stamp, source, destination, skipEmpty, maximumCells, placementRule)
+                ? destination : null;
 
         if (source is { } sourceSelection)
         {
@@ -569,22 +609,171 @@ internal sealed class TileDrawingAreaEditor
         return destination;
     }
 
-    /// <summary>Checks that the original tile definitions still match the captured move source.</summary>
+    /// <summary>Builds and validates the complete final multi-layer changes without modifying the map.</summary>
+    /// <param name="operation">The current operation context.</param>
+    /// <param name="stamp">The layered source snapshot.</param>
+    /// <param name="source">The optional rectangle to clear for removal or movement.</param>
+    /// <param name="destination">The optional placement rectangle.</param>
+    /// <param name="skipEmpty">Whether empty source cells preserve destination tiles.</param>
+    /// <param name="maximumCells">The maximum number of addressed changes across all layers.</param>
+    /// <param name="placementRule">The destination filter.</param>
+    /// <returns>Whether the entire preview is permitted.</returns>
+    private bool BuildLayerChanges(TileDrawingContext operation, TileDrawingStamp stamp,
+        TileDrawingSelection? source, TileDrawingSelection? destination, bool skipEmpty,
+        int maximumCells, TileDrawingPlacementRule placementRule)
+    {
+        if (_handler is not ITileDrawingMultiLayerHandler handler || handler.LayerCount != stamp.LayerCount)
+        {
+            _cursor.IsPlacementBlocked = true;
+            return false;
+        }
+
+        long total = 0;
+
+        for (int layer = 0; layer < stamp.LayerCount; layer++)
+        {
+            _changes.Clear();
+            _destinations.Clear();
+
+            if (source is { } original)
+            {
+                for (int y = 0; y < original.Height; y++)
+                {
+                    for (int x = 0; x < original.Width; x++)
+                    {
+                        var cell = new Coordinate2(original.TopLeft.X + x, original.TopLeft.Y + y);
+
+                        if (!handler.TryGetTile(layer, cell, out var tile))
+                        {
+                            _cursor.Clear();
+                            _cursor.IsPlacementBlocked = true;
+                            return false;
+                        }
+
+                        if (tile != null)
+                            _changes[cell] = null;
+                    }
+                }
+            }
+
+            if (destination is { } target)
+            {
+                for (int y = 0; y < stamp.Size.Y; y++)
+                {
+                    for (int x = 0; x < stamp.Size.X; x++)
+                    {
+                        var cell = new Coordinate2(target.TopLeft.X + x, target.TopLeft.Y + y);
+
+                        if (!handler.TryGetTile(layer, cell, out _))
+                        {
+                            _cursor.Clear();
+                            _cursor.IsPlacementBlocked = true;
+                            return false;
+                        }
+
+                        var tile = stamp.GetTile(layer, x, y);
+
+                        if (tile != null || !skipEmpty)
+                        {
+                            _changes[cell] = tile;
+                            _destinations.Add(cell);
+                        }
+                    }
+                }
+            }
+
+            total += _changes.Count;
+
+            if (total > maximumCells)
+            {
+                _cursor.Clear();
+                _cursor.IsLimitExceeded = true;
+                return false;
+            }
+
+            foreach (var pair in _changes)
+            {
+                if (!handler.TryGetTile(layer, pair.Key, out var existing))
+                {
+                    _cursor.Clear();
+                    _cursor.IsPlacementBlocked = true;
+                    return false;
+                }
+
+                if (ReferenceEquals(existing, pair.Value))
+                    continue;
+
+                var destinationTile = source is { } sourceSelection && sourceSelection.Contains(pair.Key) ? null : existing;
+
+                if (_destinations.Contains(pair.Key) && !placementRule.Allows(handler, destinationTile))
+                {
+                    _cursor.Clear();
+                    _cursor.IsPlacementBlocked = true;
+                    return false;
+                }
+
+                _cursor.Add(new TileDrawingChange(layer, pair.Key, pair.Value));
+            }
+        }
+
+        if (_cursor.Changes.Count > 0 && !handler.CanApplyLayerChanges(operation, _cursor.Changes))
+        {
+            _cursor.Clear();
+            _cursor.IsPlacementBlocked = true;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>Validates that the entire selection is addressable in every selected layer.</summary>
+    /// <param name="selection">The rectangular selection.</param>
+    /// <param name="maximumCells">The combined cell limit.</param>
+    /// <returns>Whether all selected cells exist.</returns>
+    private bool IsSelectionAddressable(TileDrawingSelection selection, int maximumCells)
+    {
+        int layers = selection.AllLayers ? (_handler as ITileDrawingMultiLayerHandler)?.LayerCount ?? 0 : 1;
+
+        if (layers <= 0 || selection.AllLayers && layers < 2 ||
+            !selection.TryGetSize(maximumCells / layers, out var size))
+            return false;
+
+        for (int layer = 0; layer < layers; layer++)
+        {
+            for (int y = 0; y < size.Y; y++)
+            {
+                for (int x = 0; x < size.X; x++)
+                {
+                    var cell = new Coordinate2(selection.TopLeft.X + x, selection.TopLeft.Y + y);
+
+                    if (!_handler.TryGetTile(selection.AllLayers ? layer : selection.LayerIndex, cell, out _))
+                        return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Checks that all source definitions still match the captured move source.</summary>
     /// <param name="source">The original selected rectangle.</param>
     /// <param name="stamp">The captured source tile layout.</param>
     /// <returns>Whether every source definition still refers to the same tile selection.</returns>
     private bool SourceMatches(TileDrawingSelection source, TileDrawingStamp stamp)
     {
-        for (int y = 0; y < stamp.Size.Y; y++)
+        for (int layer = 0; layer < stamp.LayerCount; layer++)
         {
-            for (int x = 0; x < stamp.Size.X; x++)
+            for (int y = 0; y < stamp.Size.Y; y++)
             {
-                var cell = new Coordinate2(source.TopLeft.X + x, source.TopLeft.Y + y);
-
-                if (!_handler.TryGetTile(source.LayerIndex, cell, out var tile) ||
-                    !ReferenceEquals(tile, stamp.GetTile(x, y)))
+                for (int x = 0; x < stamp.Size.X; x++)
                 {
-                    return false;
+                    var cell = new Coordinate2(source.TopLeft.X + x, source.TopLeft.Y + y);
+
+                    if (!_handler.TryGetTile(source.AllLayers ? layer : source.LayerIndex, cell, out var tile) ||
+                        !ReferenceEquals(tile, stamp.GetTile(layer, x, y)))
+                    {
+                        return false;
+                    }
                 }
             }
         }

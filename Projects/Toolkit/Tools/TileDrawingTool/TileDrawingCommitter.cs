@@ -19,6 +19,20 @@ internal static class TileDrawingCommitter
         if (changes.Count == 0)
             return true;
 
+        if (changes[0].LayerIndex.HasValue)
+        {
+            if (handler is not ITileDrawingMultiLayerHandler multiLayer ||
+                !multiLayer.TryCreateLayerHistoryAction(context, changes, out var layeredAction))
+                return false;
+
+            if (history == null)
+                layeredAction.Execute();
+            else
+                history.Execute(layeredAction);
+
+            return true;
+        }
+
         if (history == null)
             return handler.TryApplyChanges(context, changes);
 

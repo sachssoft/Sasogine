@@ -7,7 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 namespace Sachssoft.Sasogine.TileDrawingToolTests;
 
 /// <summary>Provides a finite two-layer map and atomic history actions without graphics resources.</summary>
-internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHistoryHandler, ITileDrawingTransformationHandler
+internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingMultiLayerHandler, ITileDrawingTransformationHandler
 {
     /// <summary>The map definitions indexed by layer, row and column.</summary>
     private readonly ITileDefinition?[,,] _tiles;
@@ -22,6 +22,13 @@ internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHis
 
     /// <summary>Gets or sets the cell whose changes should be rejected on either layer.</summary>
     public Coordinate2? BlockedCell
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Gets or sets the optional specific layer whose blocked cell is rejected.</summary>
+    public int? BlockedLayer
     {
         get;
         set;
@@ -80,6 +87,9 @@ internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHis
         return true;
     }
 
+    /// <inheritdoc/>
+    public int LayerCount => _tiles.GetLength(0);
+
     /// <summary>Gets the bounds of the test map.</summary>
     public Coordinate2 Size => new(_tiles.GetLength(2), _tiles.GetLength(1));
 
@@ -117,7 +127,8 @@ internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHis
     /// <inheritdoc/>
     public bool CanApplyChange(TileDrawingContext context, TileDrawingChange change)
     {
-        return BlockedCell != change.Cell && TryGetTile(context.LayerIndex, change.Cell, out _);
+        return (BlockedCell != change.Cell || BlockedLayer.HasValue && BlockedLayer != context.LayerIndex) &&
+            TryGetTile(context.LayerIndex, change.Cell, out _);
     }
 
     /// <inheritdoc/>
@@ -169,6 +180,36 @@ internal sealed class TestTileHandler : ITileDrawingFillHandler, ITileDrawingHis
             () => Apply(context.LayerIndex, before),
             context.Mode.ToString());
         return true;
+    }
+
+    /// <inheritdoc/>
+    public bool CanApplyLayerChanges(TileDrawingContext context, IReadOnlyList<TileDrawingChange> changes)
+        => changes.All(change => change.LayerIndex is int layer &&
+            CanApplyChange(new TileDrawingContext(layer, context.Start, context.End, context.Seed), change));
+
+    /// <inheritdoc/>
+    public bool TryCreateLayerHistoryAction(TileDrawingContext context, IReadOnlyList<TileDrawingChange> changes,
+        [NotNullWhen(true)] out HistoryAction? action)
+    {
+        action = null;
+
+        if (!CanApplyLayerChanges(context, changes))
+            return false;
+
+        var after = changes.ToArray();
+        var before = after.Select(change => new TileDrawingChange(change.LayerIndex!.Value, change.Cell,
+            GetTile(change.Cell, change.LayerIndex!.Value))).ToArray();
+        HistoryActionCount++;
+        action = new HistoryAction(() => ApplyLayers(after), () => ApplyLayers(before), context.Mode.ToString());
+        return true;
+    }
+
+    /// <summary>Applies a validated snapshot with explicit layer indices.</summary>
+    /// <param name="changes">The captured layered cell definitions.</param>
+    private void ApplyLayers(IReadOnlyList<TileDrawingChange> changes)
+    {
+        foreach (var change in changes)
+            SetTile(change.Cell, change.Tile, change.LayerIndex!.Value);
     }
 
     /// <summary>Applies an immutable snapshot of already validated test changes.</summary>

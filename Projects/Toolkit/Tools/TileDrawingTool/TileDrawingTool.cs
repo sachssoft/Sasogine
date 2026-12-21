@@ -170,6 +170,24 @@ public sealed class TileDrawingTool : ToolBase
     /// <summary>Gets the completed area selection, if one exists.</summary>
     public TileDrawingSelection? Selection => _area.Selection;
 
+    /// <summary>Gets or sets whether newly selected rectangles cover all tile layers.</summary>
+    /// <exception cref="InvalidOperationException">Thrown if enabling the mode on a handler without multiple layers.</exception>
+    public bool SelectAllLayers
+    {
+        get => _area.SelectAllLayers;
+        set
+        {
+            if (value && (Handler is not ITileDrawingMultiLayerHandler handler || handler.LayerCount < 2))
+                throw new InvalidOperationException("The tile drawing handler does not support multiple layers.");
+
+            if (_area.SelectAllLayers != value)
+            {
+                ClearSelection();
+                _area.SelectAllLayers = value;
+            }
+        }
+    }
+
     /// <summary>Gets or sets the clipboard or application-provided tile stamp.</summary>
     public TileDrawingStamp? Stamp
     {
@@ -354,7 +372,7 @@ public sealed class TileDrawingTool : ToolBase
     public bool TransformStamp(TileDrawingTransformation transformation)
     {
         if (IsDrawing || Stamp is not { } stamp ||
-            (long)stamp.Size.X * stamp.Size.Y > MaximumCells ||
+            (long)stamp.Size.X * stamp.Size.Y * stamp.LayerCount > MaximumCells ||
             !stamp.TryTransform(transformation, Handler as ITileDrawingTransformationHandler,
                 out var transformed))
         {
@@ -365,19 +383,19 @@ public sealed class TileDrawingTool : ToolBase
         return true;
     }
 
-    /// <summary>Transforms the completed selection within its tile layer as one transaction.</summary>
+    /// <summary>Transforms the completed selection across its selected layers as one transaction.</summary>
     /// <param name="transformation">The geometric transformation to apply.</param>
     /// <returns>Whether the complete transformation succeeded.</returns>
     public bool TransformSelection(TileDrawingTransformation transformation)
         => !IsDrawing && _area.TransformSelection(transformation, MaximumCells, _seed, PlacementRule, History);
 
-    /// <summary>Selects an inclusive rectangular area in the active tile layer.</summary>
+    /// <summary>Selects an inclusive rectangular area in the configured layer scope.</summary>
     /// <param name="start">The first corner cell.</param>
     /// <param name="end">The opposite corner cell.</param>
     /// <returns>Whether the validated selection was applied.</returns>
     public bool SelectArea(Coordinate2 start, Coordinate2 end)
-        => !IsDrawing && LayerIndex >= 0 &&
-            _area.SelectArea(new TileDrawingSelection(LayerIndex, start, end), MaximumCells);
+        => !IsDrawing && (SelectAllLayers || LayerIndex >= 0) &&
+            _area.SelectArea(new TileDrawingSelection(SelectAllLayers ? 0 : LayerIndex, start, end, SelectAllLayers), MaximumCells);
 
     /// <summary>Clears the completed rectangular area selection and cancels any pending operation.</summary>
     public void ClearSelection()

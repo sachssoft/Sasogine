@@ -2,7 +2,7 @@ using System;
 
 namespace Sachssoft.Engine.Components.Tools;
 
-/// <summary>Describes an inclusive rectangular selection in one tile layer.</summary>
+/// <summary>Describes an inclusive rectangular selection in one or all tile layers.</summary>
 public readonly struct TileDrawingSelection
 {
     /// <summary>Initializes a rectangular tile selection.</summary>
@@ -11,17 +11,35 @@ public readonly struct TileDrawingSelection
     /// <param name="end">The opposite corner cell.</param>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when the layer index is negative.</exception>
     public TileDrawingSelection(int layerIndex, Coordinate2 start, Coordinate2 end)
+        : this(layerIndex, start, end, false)
+    {
+    }
+
+    /// <summary>Initializes a rectangular selection in one or all tile layers.</summary>
+    /// <param name="layerIndex">The representative nonnegative layer index.</param>
+    /// <param name="start">The first corner cell.</param>
+    /// <param name="end">The opposite corner cell.</param>
+    /// <param name="allLayers">Whether the selection covers every layer.</param>
+    /// <exception cref="ArgumentOutOfRangeException">Thrown when the layer index is negative.</exception>
+    public TileDrawingSelection(int layerIndex, Coordinate2 start, Coordinate2 end, bool allLayers)
     {
         if (layerIndex < 0)
             throw new ArgumentOutOfRangeException(nameof(layerIndex));
 
         LayerIndex = layerIndex;
+        AllLayers = allLayers;
         TopLeft = new Coordinate2(Math.Min(start.X, end.X), Math.Min(start.Y, end.Y));
         BottomRight = new Coordinate2(Math.Max(start.X, end.X), Math.Max(start.Y, end.Y));
     }
 
     /// <summary>Gets the layer containing the selection.</summary>
     public int LayerIndex
+    {
+        get;
+    }
+
+    /// <summary>Gets whether the rectangle covers all layers rather than the representative layer.</summary>
+    public bool AllLayers
     {
         get;
     }

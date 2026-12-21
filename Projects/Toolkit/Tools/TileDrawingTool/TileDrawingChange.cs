@@ -3,7 +3,7 @@ using Sachssoft.Engine.World.Tiles;
 namespace Sachssoft.Engine.Components.Tools;
 
 /// <summary>
-/// Represents a proposed change to one cell in the active drawing layer.
+/// Represents a proposed change to one cell in the active or explicitly addressed drawing layer.
 /// </summary>
 public readonly struct TileDrawingChange
 {
@@ -16,6 +16,25 @@ public readonly struct TileDrawingChange
     {
         Cell = cell;
         Tile = tile;
+    }
+
+    /// <summary>Initializes a change with an explicit target layer for a multi-layer operation.</summary>
+    /// <param name="layerIndex">The nonnegative target layer.</param>
+    /// <param name="cell">The grid coordinate to change.</param>
+    /// <param name="tile">The tile definition, or null to remove it.</param>
+    /// <exception cref="System.ArgumentOutOfRangeException">Thrown when the layer index is negative.</exception>
+    public TileDrawingChange(int layerIndex, Coordinate2 cell, ITileDefinition? tile) : this(cell, tile)
+    {
+        if (layerIndex < 0)
+            throw new System.ArgumentOutOfRangeException(nameof(layerIndex));
+
+        LayerIndex = layerIndex;
+    }
+
+    /// <summary>Gets the explicit target layer, or null for the existing single-layer operation context.</summary>
+    public int? LayerIndex
+    {
+        get;
     }
 
     /// <summary>

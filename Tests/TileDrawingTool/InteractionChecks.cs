@@ -20,7 +20,102 @@ internal static class InteractionChecks
         CheckStampTransformations();
         CheckSelectionTransformations();
         CheckPropertyTransformations();
+        CheckMultiLayerAreas();
         Console.WriteLine("Interaction and history checks passed.");
+    }
+
+    /// <summary>Checks layered selection, copy, move, cut, paste, rejection and shared history.</summary>
+    private static void CheckMultiLayerAreas()
+    {
+        var handler = new TestTileHandler(6, 6);
+        var history = new HistoryService();
+        var tool = new TileDrawingTool(handler, new TileDrawingGrid(new Size2(16f)))
+        {
+            History = history,
+            Mode = TileDrawingMode.Select,
+            SelectAllLayers = true,
+            LayerIndex = -1
+        };
+        var first = new TestTileDefinition("terrain");
+        var second = new TestTileDefinition("entity");
+        var source = new Coordinate2(1, 1);
+        var destination = new Coordinate2(3, 3);
+        handler.SetTile(source, first);
+        handler.SetTile(source, second, 1);
+
+        tool.MaximumCells = 1;
+        Check.Require(!tool.SelectArea(source, source), "The limit must count every selected layer.");
+        tool.MaximumCells = 64;
+        Input(tool, source, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+        Input(tool, source, InteractionFlags.WasJustReleased);
+        Check.Require(tool.Selection is { AllLayers: true } && tool.CopySelection(),
+            "Multi-layer selection must work without an active brush layer.");
+        var stamp = tool.Stamp ?? throw new InvalidOperationException("Layered clipboard missing.");
+        Check.Require(stamp.LayerCount == 2 && ReferenceEquals(stamp.GetTile(0, 0, 0), first) &&
+            ReferenceEquals(stamp.GetTile(1, 0, 0), second) && history.UndoCount == 0,
+            "Layer indices and clipboard capture must be preserved.");
+        var pattern = new TileDrawingStamp(new Coordinate2(2, 1), [first, null, null, second], 2);
+        var rotated = pattern.RotateClockwise();
+        Check.Require(rotated.LayerCount == 2 && rotated.Size == new Coordinate2(1, 2) &&
+            ReferenceEquals(rotated.GetTile(0, 0, 0), first) && ReferenceEquals(rotated.GetTile(1, 0, 1), second),
+            "Stamp transformations must preserve every layer.");
+
+        tool.Mode = TileDrawingMode.Stamp;
+        Input(tool, destination, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+        Check.Require(tool.Cursor.Changes.Count == 2 && tool.Cursor.Changes.All(change => change.LayerIndex.HasValue) &&
+            handler.GetTile(destination) == null && handler.GetTile(destination, 1) == null,
+            "Layered placement preview must be exact and non-mutating.");
+        Input(tool, destination, InteractionFlags.WasJustReleased);
+        Check.Require(tool.LastCommitSucceeded == true && history.UndoCount == 1 &&
+            ReferenceEquals(handler.GetTile(destination), first) && ReferenceEquals(handler.GetTile(destination, 1), second),
+            "Copy placement must commit all layers as one action.");
+        history.Undo();
+        Check.Require(handler.GetTile(destination) == null && handler.GetTile(destination, 1) == null,
+            "One undo must restore every layer.");
+        history.Redo();
+        Check.Require(ReferenceEquals(handler.GetTile(destination, 1), second), "Redo must restore the layered stamp.");
+
+        var blocked = new Coordinate2(4, 4);
+        handler.BlockedCell = blocked;
+        handler.BlockedLayer = 1;
+        Input(tool, blocked, InteractionFlags.WasJustPressed | InteractionFlags.WasJustReleased);
+        Check.Require(tool.LastCommitSucceeded == false && history.UndoCount == 1 &&
+            handler.GetTile(blocked) == null && handler.GetTile(blocked, 1) == null,
+            "A rejected layered destination must not commit partially.");
+        handler.BlockedCell = null;
+        handler.BlockedLayer = null;
+
+        tool.Mode = TileDrawingMode.Select;
+        Check.Require(tool.SelectArea(source, source), "Layered move source missing.");
+        tool.Mode = TileDrawingMode.Move;
+        var moved = new Coordinate2(2, 1);
+        Input(tool, source, InteractionFlags.WasJustPressed | InteractionFlags.IsPressed);
+        Input(tool, moved, InteractionFlags.IsPressed);
+        Input(tool, moved, InteractionFlags.WasJustReleased);
+        Check.Require(tool.LastCommitSucceeded == true && history.UndoCount == 2 &&
+            handler.GetTile(source) == null && handler.GetTile(source, 1) == null &&
+            ReferenceEquals(handler.GetTile(moved), first) && ReferenceEquals(handler.GetTile(moved, 1), second),
+            "Moving must relocate all layers atomically.");
+        history.Undo();
+        Check.Require(ReferenceEquals(handler.GetTile(source, 1), second) && handler.GetTile(moved, 1) == null,
+            "Undo must restore the complete move source.");
+        history.Redo();
+
+        Check.Require(tool.CutSelection() && history.UndoCount == 3 && handler.GetTile(moved) == null &&
+            handler.GetTile(moved, 1) == null && tool.Stamp is { LayerCount: 2 },
+            "Cut must clear the selected layers and preserve the layered clipboard.");
+        history.Undo();
+        tool.Mode = TileDrawingMode.Select;
+        Check.Require(tool.SelectArea(moved, moved), "Layered delete source missing.");
+        var clipboard = tool.Stamp;
+        Check.Require(tool.DeleteSelection() && ReferenceEquals(tool.Stamp, clipboard) &&
+            handler.GetTile(moved) == null && handler.GetTile(moved, 1) == null,
+            "Delete must preserve the clipboard and clear all selected layers.");
+        history.Undo();
+        tool.SelectAllLayers = false;
+        tool.LayerIndex = 0;
+        Check.Require(tool.SelectArea(moved, moved) && tool.CopySelection() && tool.Stamp is { LayerCount: 1 },
+            "Existing single-layer selection must remain available.");
     }
 
     /// <summary>Checks fast input, placement filters, transactional previews, cancellation and history.</summary>
