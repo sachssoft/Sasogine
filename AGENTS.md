@@ -688,3 +688,8 @@ No affected changes may be committed or pushed until the violation is resolved.
 - Ordinary internal methods and read-only queries remain permitted. Do not introduce messaging for local implementation details or per-frame calculations.
 - Reuse the existing framework command and request infrastructure (Sasogine/Sasopuls where applicable); do not introduce parallel infrastructure or unnecessary dependencies. Preserve Native AOT compatibility where required.
 - Apply these rules to all new and modified code; refactor existing violations in the authorized scope before extending affected functionality. Do not run builds or tests without explicit approval.
+
+- Menus, context menus, buttons, toolbars and keyboard shortcuts must access application actions exclusively through shared command instances and command parameters. Bind controls directly to commands wherever supported; do not implement application actions in click handlers.
+- Use CanExecute and its change notifications as the single source of action availability across all bound controls. Do not duplicate availability checks in UI code.
+- Commands forward cross-component action requests through the established Request mechanism. Keep UI independent of the receiving implementation. Each application action has one authoritative implementation.
+- Follow an MVVM-oriented separation of UI and action logic without introducing a separate MVVM framework or unnecessary abstractions. Use the existing project framework; do not add Sasogine dependencies to unrelated projects merely to satisfy this rule.
