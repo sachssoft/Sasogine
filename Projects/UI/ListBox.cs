@@ -15,6 +15,12 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public partial class ListBox : ContainerControl
 {
+    /// <summary>Caches notifications for changes to the context menu.</summary>
+    private static readonly PropertyChangedEventArgs ContextMenuArgs = new(nameof(ContextMenu));
+
+    /// <summary>Stores the optional context menu.</summary>
+    private ContextMenu? _contextMenu;
+
     /// <summary>Caches changes to the touch-scroll policy.</summary>
     private static readonly PropertyChangedEventArgs IsSwipeEnabledArgs = new(nameof(IsSwipeEnabled));
 
@@ -190,6 +196,20 @@ public partial class ListBox : ContainerControl
     /// Occurs when selection changed.
     /// </summary>
     public event EventHandler? SelectionChanged;
+
+    /// <summary>
+    /// Gets or sets the context menu displayed when the list is right-clicked.
+    /// </summary>
+    /// <remarks>
+    /// The clicked enabled item is selected before the menu opens.
+    /// Existing multiple selections are preserved when a selected item is clicked.
+    /// Clicking an empty list area clears the selection.
+    /// </remarks>
+    public ContextMenu? ContextMenu
+    {
+        get => _contextMenu;
+        set => SetNotify(ref _contextMenu, value, ContextMenuArgs);
+    }
 
     /// <summary>
     /// Occurs when item activated.
@@ -969,6 +989,34 @@ public partial class ListBox : ContainerControl
     protected override void OnInput(ControlInputContext context, ControlInputEventArgs args)
     {
         var e = args.Input;
+
+        if (ContextMenu is { } menu &&
+            Workspace is { } workspace &&
+            e.Type == ControlInputEventType.PointerDown &&
+            e.Button == MouseButton.Right &&
+            Contains(_viewport, e.Position.X, e.Position.Y))
+        {
+            int index = GetItemIndexAt(e.Position);
+
+            if (index >= 0 && !Items[index].IsEnabled)
+            {
+                args.Handled = true;
+                return;
+            }
+
+            if (index < 0 || !MultiSelect || !_selected.Contains(index))
+                SelectedIndex = index;
+
+            args.Handled = true;
+
+            if (ReferenceEquals(Workspace, workspace) &&
+                ReferenceEquals(ContextMenu, menu) &&
+                menu.Workspace is null && IsAvailable())
+                menu.Show(workspace, workspace.PointerPosition, this);
+
+            return;
+        }
+
         if (ItemsPresenter is { } host && e.Type != ControlInputEventType.KeyDown)
         {
             if (e.Type == ControlInputEventType.PointerDown && e.Button == MouseButton.Left)
