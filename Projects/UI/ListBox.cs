@@ -996,16 +996,16 @@ public partial class ListBox : ContainerControl
             e.Button == MouseButton.Right &&
             Contains(_viewport, e.Position.X, e.Position.Y))
         {
-            int index = GetItemIndexAt(e.Position);
+            int contextIndex = GetItemIndexAt(e.Position);
 
-            if (index >= 0 && !Items[index].IsEnabled)
+            if (contextIndex >= 0 && !Items[contextIndex].IsEnabled)
             {
                 args.Handled = true;
                 return;
             }
 
-            if (index < 0 || !MultiSelect || !_selected.Contains(index))
-                SelectedIndex = index;
+            if (contextIndex < 0 || !MultiSelect || !_selected.Contains(contextIndex))
+                SelectedIndex = contextIndex;
 
             args.Handled = true;
 
