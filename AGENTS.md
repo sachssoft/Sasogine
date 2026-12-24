@@ -693,3 +693,14 @@ No affected changes may be committed or pushed until the violation is resolved.
 - Use CanExecute and its change notifications as the single source of action availability across all bound controls. Do not duplicate availability checks in UI code.
 - Commands forward cross-component action requests through the established Request mechanism. Keep UI independent of the receiving implementation. Each application action has one authoritative implementation.
 - Follow an MVVM-oriented separation of UI and action logic without introducing a separate MVVM framework or unnecessary abstractions. Use the existing project framework; do not add Sasogine dependencies to unrelated projects merely to satisfy this rule.
+
+## Native-first implementation policy
+
+- Always inspect existing framework APIs, controls, components and source code before implementing new functionality.
+- Prefer and reuse existing native functionality whenever available.
+- If native functionality is missing or insufficient, stop and consult the project owner before proceeding.
+- Explain the available alternatives and obtain explicit approval before implementing a solution.
+- Never introduce custom solutions, workarounds, replacement implementations, project-specific controls or additional abstractions without explicit owner approval.
+- Never extend the underlying framework without prior owner approval.
+- Do not assume that missing functionality justifies a custom implementation.
+- This policy applies to all development tasks, not only UI development.
