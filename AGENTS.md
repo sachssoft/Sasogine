@@ -658,6 +658,28 @@ Invalid examples:
 A versioning violation is a blocking error, not a cosmetic issue.
 No affected changes may be committed or pushed until the violation is resolved.
 
+### Strict Version Change Authorization
+
+- MUST NOT change any Sasogine version without explicit project owner approval.
+- MUST obtain separate approval for every proposed version increment.
+- Approval of a feature, implementation, bug fix, commit or push does not authorize a version change.
+- MUST use the existing planned version for all development changes.
+- MUST NOT increment versions for individual features, fixes, development steps or completed implementations.
+- MUST NOT introduce temporary, intermediate or four-component release versions.
+- MUST NOT change published package metadata during ordinary development.
+- MUST NOT create, rename or remove version-specific changelog files without explicit approval.
+- MUST NOT change release status, release dates, tags or package versions without explicit approval.
+- MUST read the complete active changelog before modifying it.
+- MUST preserve the existing planned changelog and its category ordering.
+- MUST keep versioning rules from other projects separate from Sasogine.
+- MUST NOT infer version change authorization from Green House or any other dependent project.
+- MUST stop and consult the project owner when versioning information is missing, ambiguous or contradictory.
+- MUST treat version validation success as a technical check, not as authorization to change versions.
+- MUST execute version validation before every commit, including documentation-only commits.
+
+The project owner is the sole authority for version increments and release transitions.
+Completing a feature never authorizes a version increment.
+
 ### Mandatory Versioning Validation Gate
 
 - MUST execute `Tools/Validation/Validate-Versioning.ps1` before committing version-related changes.
