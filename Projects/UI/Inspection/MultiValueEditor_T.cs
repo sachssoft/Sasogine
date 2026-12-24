@@ -3,7 +3,7 @@ using System.ComponentModel;
 
 namespace Sachssoft.Engine.Controls.Inspection;
 /// <summary>
-/// Edits a composite value as one horizontal row of equally sized, named numeric fields.
+/// Edits a composite value using equally sized, named numeric fields arranged in one or more rows.
 /// </summary>
 /// <typeparam name = "T">The composite value type, such as a vector, size or point.</typeparam>
 public sealed class MultiValueEditor<T> : Grid where T : struct
@@ -32,10 +32,27 @@ public sealed class MultiValueEditor<T> : Grid where T : struct
     public event EventHandler? ValueChanged;
 
     /// <summary>
-    /// Creates a row from a value and explicitly described components.
+    /// Creates a single row from a value and explicitly described components.
     /// </summary>
+    /// <param name="value">The initial composite value.</param>
+    /// <param name="components">The numeric component descriptions.</param>
     public MultiValueEditor(T value, params ValueComponent<T>[] components)
+        : this(value, int.MaxValue, components)
     {
+    }
+
+    /// <summary>
+    /// Creates a composite editor with a specified maximum number of columns.
+    /// </summary>
+    /// <param name="value">The initial composite value.</param>
+    /// <param name="columns">The maximum number of components per row.</param>
+    /// <param name="components">The numeric component descriptions.</param>
+    /// <exception cref="ArgumentOutOfRangeException">The column count is less than one.</exception>
+    /// <exception cref="ArgumentNullException">The component array is null.</exception>
+    /// <exception cref="ArgumentException">The component descriptions are empty or invalid.</exception>
+    public MultiValueEditor(T value, int columns, params ValueComponent<T>[] components)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
         ArgumentNullException.ThrowIfNull(components);
         if (components.Length == 0)
             throw new ArgumentException("At least one component is required.", nameof(components));
@@ -43,12 +60,21 @@ public sealed class MultiValueEditor<T> : Grid where T : struct
         _editors = new ValueTextBox[components.Length];
         _editorView = Array.AsReadOnly(_editors);
         StyleId = "Inspector.MultiValue";
+
+        int columnCount = Math.Min(columns, _components.Length);
+        int rowCount = 1 + (_components.Length - 1) / columnCount;
+
+        for (int column = 0; column < columnCount; column++)
+            Columns.Add(new GridColumn { Width = GridLength.Proportion() });
+
+        for (int row = 0; row < rowCount; row++)
+            Rows.Add(new GridRow { Height = GridLength.Auto });
+
         for (int index = 0; index < _components.Length; index++)
         {
             ValueComponent<T> component = _components[index];
             if (component.Read is null || component.WithValue is null)
                 throw new ArgumentException("Default component descriptions are not valid.", nameof(components));
-            Columns.Add(new GridColumn { Width = GridLength.Proportion() });
             var cell = new Grid
             {
                 StyleId = "Inspector.Component"
@@ -84,7 +110,7 @@ public sealed class MultiValueEditor<T> : Grid where T : struct
             cell.Children.Add(editor);
             cell.Cells.Put(editor, column: 1);
             Children.Add(cell);
-            Cells.Put(cell, column: index);
+            Cells.Put(cell, row: index / columnCount, column: index % columnCount);
         }
 
         _value = value;
