@@ -530,9 +530,41 @@ A task is complete only when all applicable conditions are satisfied:
 - Preserve existing released versions unless explicitly authorized to edit them.
 
 **Mandatory changelog acceptance gate (no exceptions):**
-- Read the entire affected version before editing.
-- After every edit or merge, inspect the diff and verify allowed headings, project order, category order, project assignment, brevity, duplicates, subject-first wording, repetitive generic lead-ins, and coverage of actual changes.
-- A failed check blocks the commit until corrected. Report unresolved issues. Never claim compliance without checking.
+
+These requirements are blocking repository rules, not optional formatting preferences. They apply to every contributor and AI agent, including documentation-only tasks, commits, merges and automated changes.
+
+Before editing:
+- Read the complete Changelog section of AGENTS.md and the entire active version file.
+- Identify the actual affected projects and classify each change before writing any entry.
+- Preserve the existing planned version, filename and release status.
+- Never infer authorization to change version metadata from implementation or commit approval.
+
+During editing:
+- MUST use the exact project group order: Basic, Templates, Toolkit, Controls, Platforms, CLI, Misc.
+- MUST use the exact category order within each group: Feature, Change, Improve, Bug.
+- MUST keep each category contiguous and each project heading unique.
+- MUST assign changes to their actual owning projects. Misc is not a fallback for avoiding classification.
+- MUST split cross-project features into distinct project-specific results when their responsibilities differ.
+- MUST NOT duplicate the same result across project groups.
+- MUST begin entries with the affected feature, type, subsystem or behavior.
+- MUST NOT use generic introductory verbs prohibited by the changelog wording rules.
+- MUST target at most 120 characters per entry and justify every necessary exception.
+- MUST preserve all existing meaningful entries unless consolidation or correction is explicitly justified.
+- MUST NOT introduce prose semicolons or unauthorized headings.
+
+After editing and before committing:
+- Read the entire resulting version file again, not only the changed lines.
+- Verify every project heading, category, entry assignment, entry length and wording.
+- Verify that no existing changes were lost and that every implementation change is represented.
+- Inspect the complete staged changelog diff.
+- Execute the mandatory version validation script.
+- Report the actual validation results before committing.
+- Treat every unresolved violation as a blocking error.
+- Never commit or push a noncompliant changelog.
+- Never bypass validation because of urgency, task size, model limitations or previous successful builds.
+- Never claim changelog compliance without completing every applicable check.
+
+Successful compilation, automated tests or version validation alone do not establish changelog compliance. The complete changelog must independently satisfy every rule above.
 
 ### Build and Testing
 - Never run builds, tests, or publish commands unless explicitly requested.
