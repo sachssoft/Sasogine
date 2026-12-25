@@ -126,6 +126,7 @@ public sealed class UIRegistry
     {
         var styles = new StyleRegistry();
         styles.Register("Control", new Style());
+        styles.Register("SceneViewport", new Style("SceneViewport", "Control"));
         // Named layout styles remain available as explicit style bases; layout instances have no implicit style.
         styles.Register("Panel", new Style { BasedOn = "Control" });
         styles.Register(nameof(ItemsControl), new Style { BasedOn = "Panel", Padding = Insets2.Zero });

@@ -56,6 +56,16 @@ public sealed class Workspace : Element, IDisposable
     public float DpiScale => _dpi / 96f;
 
     /// <summary>
+    /// Gets or sets whether the workspace respects the native window safe area.
+    /// </summary>
+    /// <remarks>
+    /// Defaults to false. Changes apply during the next hosted update.
+    /// Applies to hosted updates targeting the backbuffer, not offscreen render targets.
+    /// The graphics backbuffer and application rendering remain unchanged.
+    /// </remarks>
+    public bool RespectSafeArea { get; set; }
+
+    /// <summary>
     /// Gets or sets an optional callback selecting a sampler for each native-rendered texture.
     /// </summary>
     /// <remarks>
@@ -688,12 +698,54 @@ public sealed class Workspace : Element, IDisposable
     {
         InitializeGraphics(device);
         Rectangle bounds = viewport ?? device.Viewport.Bounds;
+
+        if (RespectSafeArea && device.RenderTargetCount == 0 &&
+            application.GetService<Sachssoft.Engine.Services.Platform.ISafeAreaService>() is { } safeArea &&
+            safeArea.TryGetInsets(out PixelInsets2 insets))
+        {
+            Rectangle client = application.Window.ClientBounds;
+            var presentation = device.PresentationParameters;
+            int width = presentation.BackBufferWidth;
+            int height = presentation.BackBufferHeight;
+
+            bounds = CalculateSafeAreaBounds(bounds, client, width, height, insets);
+        }
+        bool acceptingInput = (active ?? application.IsActive) &&
+            bounds.Width > 0 && bounds.Height > 0;
+
         float dpi = Dpi;
         ControlInputFrame frame = (_hostInput ??= new ControlInputSampler()).SampleReusable(
             input.Mouse, input.Keyboard, input.Touches, bounds, dpi / 96f, gameTime.ElapsedGameTime,
-            active ?? application.IsActive, PreferTouchInput, _hostPrimaryMouseEvents);
+            acceptingInput, PreferTouchInput, _hostPrimaryMouseEvents);
         ProcessFrameCore(frame, _hostLayout!, bounds, dpi);
-        UpdateHostCursor(application, (active ?? application.IsActive) && bounds.Contains(input.Mouse.X, input.Mouse.Y) && HasHoveredHyperlink);
+        UpdateHostCursor(application, acceptingInput && bounds.Contains(input.Mouse.X, input.Mouse.Y) && HasHoveredHyperlink);
+    }
+
+    /// <summary>Restricts a backbuffer viewport to the native client safe area.</summary>
+    /// <param name="bounds">The requested backbuffer viewport.</param>
+    /// <param name="client">The native client bounds.</param>
+    /// <param name="width">The backbuffer width.</param>
+    /// <param name="height">The backbuffer height.</param>
+    /// <param name="insets">The native client safe area insets.</param>
+    /// <returns>The restricted viewport, or the original viewport when dimensions are unavailable.</returns>
+    internal static Rectangle CalculateSafeAreaBounds(Rectangle bounds, Rectangle client, int width, int height, PixelInsets2 insets)
+    {
+        if (client.Width <= 0 || client.Height <= 0 || width <= 0 || height <= 0)
+            return bounds;
+
+        double scaleX = (double)width / client.Width;
+        double scaleY = (double)height / client.Height;
+
+        int left = (int)Math.Ceiling(Math.Clamp(insets.Left, 0, client.Width) * scaleX);
+        int top = (int)Math.Ceiling(Math.Clamp(insets.Top, 0, client.Height) * scaleY);
+        int right = (int)Math.Ceiling(Math.Clamp(insets.Right, 0, client.Width) * scaleX);
+        int bottom = (int)Math.Ceiling(Math.Clamp(insets.Bottom, 0, client.Height) * scaleY);
+
+        var safeBounds = new Rectangle(left, top,
+            Math.Max(0, width - left - right),
+            Math.Max(0, height - top - bottom));
+
+        return Rectangle.Intersect(bounds, safeBounds);
     }
 
     /// <summary>Changes the native cursor only when the managed hyperlink hover state changes.</summary>

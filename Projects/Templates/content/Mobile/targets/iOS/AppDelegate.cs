@@ -2,6 +2,8 @@
 using Foundation;
 using UIKit;
 using Sachssoft.Engine;
+using Sachssoft.Engine.Platform.iOS;
+using Sachssoft.Engine.Services.Platform;
 
 namespace SASOGINE_ROOT_NAMESPACE;
 
@@ -14,7 +16,9 @@ public sealed class AppDelegate : UIApplicationDelegate
     /// <inheritdoc />
     public override bool FinishedLaunching(UIApplication application, NSDictionary launchOptions)
     {
-        _game = new SasogineTemplateApp(new GameConfiguration());
+        var configuration = new GameConfiguration();
+        configuration.Services.AddSingleton<ISafeAreaService>(new iOSSafeAreaService());
+        _game = new SasogineTemplateApp(configuration);
         _game.Run();
         return true;
     }

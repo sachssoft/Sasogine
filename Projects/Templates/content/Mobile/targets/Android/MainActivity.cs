@@ -5,6 +5,8 @@ using Android.OS;
 using Android.Views;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
+using Sachssoft.Engine.Platform.Android;
+using Sachssoft.Engine.Services.Platform;
 
 namespace SASOGINE_ROOT_NAMESPACE;
 
@@ -19,7 +21,9 @@ public sealed class MainActivity : AndroidGameActivity
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-        _game = new SasogineTemplateApp(new GameConfiguration());
+        var configuration = new GameConfiguration();
+        configuration.Services.AddSingleton<ISafeAreaService>(new AndroidSafeAreaService());
+        _game = new SasogineTemplateApp(configuration);
         SetContentView((View)_game.Services.GetService(typeof(View))!);
         _game.Run();
     }

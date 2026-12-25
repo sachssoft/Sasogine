@@ -14,4 +14,10 @@
     <ProjectReference Include="../../src/SasogineTemplate.csproj" />
     <PackageReference Include="Sachssoft.Sasogine.$(SasogineBackend)" Version="$(SasogineVersion)" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(SasogineBackend)' == 'DesktopGL'">
+    <DefineConstants>$(DefineConstants);SASOGINE_DESKTOPGL</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SasogineBackend)' == 'DesktopGL'">
+    <PackageReference Include="Sachssoft.Sasogine.Platform.MacOs" Version="$(SasogineVersion)" />
+  </ItemGroup>
 </Project>

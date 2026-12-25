@@ -8,6 +8,7 @@ using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Text;
 using Sachssoft.Engine.Input;
 using Sachssoft.Engine.Scenes;
+using Sachssoft.Engine.Services.Platform;
 
 namespace Sachssoft.Engine.Controls.Examples;
 /// <summary>Compares native rendering against the retained SpriteBatch path on real GPU targets.</summary>
@@ -39,8 +40,11 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         }
     };
     /// <inheritdoc/>
-    protected override void ConfigureApplication(ApplicationConfiguration configuration) =>
+    protected override void ConfigureApplication(ApplicationConfiguration configuration)
+    {
+        configuration.Services.AddSingleton<ISafeAreaService>(new SafeAreaTestService());
         configuration.StartScene = static _ => new BenchmarkScene();
+    }
     protected override void LoadContent()
     {
         base.LoadContent();
@@ -253,6 +257,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         }
         CheckWorkspaceSkins();
         CheckHostedWorkspace();
+        CheckHostedSafeArea();
         CheckTextureSamplers();
         CheckImageAlphaModes();
         var view = new ControlsExampleView();
@@ -474,6 +479,131 @@ internal sealed class RenderValidationApplication : GameApplicationBase
             GraphicsDevice.Viewport = original;
         }
     }
+
+    /// <summary>Provides deterministic native client insets for hosted GPU validation.</summary>
+    private sealed class SafeAreaTestService : ISafeAreaService
+    {
+        /// <summary>Gets or sets the simulated native client insets.</summary>
+        internal PixelInsets2 Insets { get; set; }
+
+        /// <summary>Gets or sets whether native insets are available.</summary>
+        internal bool Available { get; set; } = true;
+
+        /// <inheritdoc/>
+        public bool TryGetInsets(out PixelInsets2 insets)
+        {
+            insets = Insets;
+            return Available;
+        }
+    }
+
+    /// <summary>Validates hosted safe area layout, drawing and graphics state restoration.</summary>
+    private void CheckHostedSafeArea()
+    {
+        var service = (SafeAreaTestService)GetService<ISafeAreaService>()!;
+        var device = GraphicsDevice;
+        var targets = device.GetRenderTargets();
+        var originalViewport = device.Viewport;
+        var originalScissor = device.ScissorRectangle;
+
+        using var workspace = new Workspace(new Grid { Background = Color.Green }) { Dpi = 192 };
+        workspace.Initialize(this);
+
+        var frame = new GameContext(this);
+        var time = new GameTime(TimeSpan.Zero, TimeSpan.FromMilliseconds(16));
+        frame.SetFrameTime(time);
+        InputSnapshot input = default;
+
+        try
+        {
+            device.SetRenderTarget(null);
+            var viewport = device.Viewport.Bounds;
+            var client = Window.ClientBounds;
+            var presentation = device.PresentationParameters;
+            int width = presentation.BackBufferWidth;
+            int height = presentation.BackBufferHeight;
+
+            service.Insets = new PixelInsets2(20, 30, 40, 50);
+
+            workspace.Update(frame, input, viewport, active: false);
+            if (!workspace.Size.Equals(new Size2(viewport.Width / 2f, viewport.Height / 2f)))
+                throw new InvalidOperationException("Disabled safe area must preserve the viewport.");
+
+            workspace.RespectSafeArea = true;
+
+            var expected = Workspace.CalculateSafeAreaBounds(viewport, client, width, height, service.Insets);
+            workspace.Update(frame, input, viewport, active: false);
+
+            if (!workspace.Size.Equals(new Size2(expected.Width / 2f, expected.Height / 2f)))
+                throw new InvalidOperationException("Hosted safe area must restrict the logical layout.");
+
+            var beforeDraw = device.Viewport;
+            var scissor = new Rectangle(5, 5, 100, 100);
+            device.ScissorRectangle = scissor;
+
+            workspace.Draw(time);
+
+            if (!device.Viewport.Equals(beforeDraw) || device.ScissorRectangle != scissor)
+                throw new InvalidOperationException("Safe area drawing must restore viewport and scissor.");
+
+            service.Insets = new PixelInsets2(60, 10, 20, 40);
+            expected = Workspace.CalculateSafeAreaBounds(viewport, client, width, height, service.Insets);
+            workspace.Update(frame, input, viewport, active: false);
+
+            if (!workspace.Size.Equals(new Size2(expected.Width / 2f, expected.Height / 2f)))
+                throw new InvalidOperationException("Changed native insets must update the hosted layout.");
+
+            service.Available = false;
+            workspace.Update(frame, input, viewport, active: false);
+
+            if (!workspace.Size.Equals(new Size2(viewport.Width / 2f, viewport.Height / 2f)))
+                throw new InvalidOperationException("Unavailable safe area must preserve the viewport.");
+
+            service.Available = true;
+            service.Insets = new PixelInsets2(client.Width, client.Height, client.Width, client.Height);
+            workspace.Update(frame, input, viewport, active: false);
+
+            if (workspace.Size.Width != 0 && workspace.Size.Height != 0)
+                throw new InvalidOperationException("Fully covered safe area must have no usable layout.");
+
+            workspace.Draw(time);
+
+            if (!device.Viewport.Equals(beforeDraw) || device.ScissorRectangle != scissor)
+                throw new InvalidOperationException("Empty safe area drawing must preserve graphics state.");
+
+            device.SetRenderTarget(_target);
+            var targetViewport = device.Viewport;
+            var targetScissor = device.ScissorRectangle;
+
+            workspace.Update(frame, input, targetViewport.Bounds, active: false);
+
+            if (!workspace.Size.Equals(new Size2(targetViewport.Width / 2f, targetViewport.Height / 2f)))
+                throw new InvalidOperationException("Offscreen layout must ignore native safe area insets.");
+
+            workspace.Draw(time);
+
+            if (device.RenderTargetCount != 1 ||
+                !ReferenceEquals(device.GetRenderTargets()[0].RenderTarget, _target) ||
+                !device.Viewport.Equals(targetViewport) || device.ScissorRectangle != targetScissor)
+                throw new InvalidOperationException("Offscreen safe area drawing must preserve graphics state.");
+
+            Console.WriteLine("PASS: Hosted safe area layout, DPI, dynamic insets, empty area and offscreen graphics state.");
+        }
+        finally
+        {
+            service.Insets = PixelInsets2.Zero;
+            service.Available = true;
+
+            if (targets.Length == 0)
+                device.SetRenderTarget(null);
+            else
+                device.SetRenderTargets(targets);
+
+            device.Viewport = originalViewport;
+            device.ScissorRectangle = originalScissor;
+        }
+    }
+
 
     /// <summary>Checks automatic selection, lazy factories, caching, and ownership on a graphics device.</summary>
     private void CheckWorkspaceSkins()

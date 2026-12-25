@@ -20,3 +20,76 @@ Frames produced by ControlInputSampler.Sample and SampleReusable retain Physical
 Explicitly constructed ControlInputFrame values without viewport metadata remain the advanced logical-coordinate API. Their sizes/events are already logical; their draw context must still match those dimensions and its explicit scale. This preserves custom render passes and deterministic logical replays. The application owns fonts and render targets; DPI does not recreate the logical font or load resources each frame.
 
 The four UI examples use the physical-viewport update path. LogoInspector supports --dpi 144 and --verify-resize; the latter checks actual window sizes and rendering at fixed and changed DPI. Zero-sized minimized viewports are skipped by the examples before updating or drawing.
+
+## Native safe area
+
+`Workspace.RespectSafeArea` optionally restricts the workspace to the safe
+content area of the native game window. It defaults to `false` to preserve
+existing application layouts.
+
+Enable this feature by setting `Workspace.RespectSafeArea` to `true`.
+
+The hosted workspace update obtains the current insets from `ISafeAreaService`,
+converts native client coordinates into backbuffer coordinates and intersects
+the resulting safe bounds with the requested viewport.
+
+Layout, pointer input, overlays and drawing use the resulting workspace bounds.
+DPI scaling remains independent of safe area restrictions.
+
+The application can continue rendering gameplay across the entire backbuffer.
+Only the workspace is restricted to the safe content area.
+
+### Platform services
+
+| Platform | Service | Implementation |
+| --- | --- | --- |
+| Android | AndroidSafeAreaService | System bars, display cutouts and system gestures |
+| iOS | iOSSafeAreaService | Native UIKit view safe area |
+| macOS | MacOsSafeAreaService | Native Cocoa content view safe area through SDL2 |
+| Windows | DefaultSafeAreaService | Zero insets for ordinary client areas |
+| Linux | DefaultSafeAreaService | Zero insets for ordinary client areas |
+
+Native platform services are registered by the corresponding application
+templates. Existing applications must register the appropriate service before
+application services are locked.
+
+Applications can provide their own `ISafeAreaService` implementation.
+
+Insets use the same coordinate units as `GameWindow.ClientBounds`. They are
+not necessarily physical display pixels or backbuffer pixels.
+
+`TryGetInsets` returns `false` when native safe area information is unavailable.
+The workspace then retains its requested viewport.
+
+Android retrieves native insets asynchronously on the UI thread. Cached values
+are refreshed periodically and invalidated when the client dimensions change.
+
+iOS and macOS native queries require the native main thread.
+The macOS implementation targets SDL2-based DesktopGL applications on macOS 11
+or later.
+
+Safe area restrictions are applied during hosted updates when no render target
+is bound. Applications using custom render passes or manual input sampling
+remain responsible for selecting the appropriate viewport.
+
+### Validation status
+
+Automated validation covers safe area geometry, asymmetric insets, independent
+coordinate scaling, viewport intersection, DPI and simulated mouse and
+multi-touch input.
+
+Hosted DesktopGL GPU validation passes in both standard and half-pixel modes,
+including dynamic insets, unavailable native values, empty safe areas,
+offscreen rendering and graphics state restoration.
+
+The UI validation suite passes 67 test groups with 4166 assertions,
+including 23 safe area assertions.
+
+Basic, Controls, Windows, Linux and macOS compile successfully for .NET 8,
+.NET 9 and .NET 10. Android and iOS compile successfully for .NET 10.
+Mobile .NET 8 and .NET 9 builds remain unverified due to local SDK and
+workload compatibility limitations.
+
+Native device behavior, coordinate conversion, display rotation, Retina scaling,
+display cutouts, application templates and Native AOT compatibility require
+additional platform-specific testing.

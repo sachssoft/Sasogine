@@ -14,4 +14,7 @@
     <ProjectReference Include="../../src/SasogineTemplate.csproj" />
     <PackageReference Include="Sachssoft.Sasogine.$(SasogineBackend)" Version="$(SasogineVersion)" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Sachssoft.Sasogine.Platform.MacOs" Version="$(SasogineVersion)" />
+  </ItemGroup>
 </Project>

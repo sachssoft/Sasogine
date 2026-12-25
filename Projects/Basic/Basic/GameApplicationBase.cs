@@ -183,6 +183,9 @@ public abstract class GameApplicationBase : Game, IServiceProvider
             if (configuration.Activator is not null && configuration.Registry is not null)
                 throw new GameException("Configure either Activator or Registry, not both.");
 
+            if (!Configuration.Services.TryGet<ISafeAreaService>(out _))
+                Configuration.Services.AddSingleton<ISafeAreaService>(new DefaultSafeAreaService());
+
             Configuration.Services.Lock();
             _context = Own(configuration.Context is { } context
                 ? CreateComponent(context, nameof(configuration.Context))

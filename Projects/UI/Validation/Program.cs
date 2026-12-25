@@ -52,6 +52,7 @@ internal static class Program
                 return 0;
             }
 
+            Run("Native safe area defaults, scaling and viewport restriction", () => Sachssoft.Engine.Controls.Validation.SafeAreaChecks.Run(Check));
             Run("Generated control style metadata", () =>
             {
                 var metadata = new UIRegistry().Metadata;
@@ -1177,8 +1178,15 @@ internal static class Program
                 Frame(nr);
                 number.Value = 99;
                 Check(number.Value == 2);
+                number.BeginEdit();
+                Frame(nr);
+                Check(number.IsEditing, "Numeric text editing must be active");
                 number.Editor.Text = "-1.3";
-                Check(number.CommitEdit() && number.Value == -1.5f);
+                Check(number.CommitEdit() && number.Value == -1.5f, "Dot decimal input must commit and snap to step");
+                number.Editor.Text = "-1,2";
+                Check(number.CommitEdit() && number.Value == -1f, "Comma decimal input must commit and snap to step");
+                number.Editor.Text = "-1.3";
+                Check(number.CommitEdit() && number.Value == -1.5f, "Repeated numeric edits must commit correctly");
                 number.Editor.Text = "invalid";
                 Check(!number.CommitEdit() && number.Value == -1.5f && number.Editor.HasError);
                 bool rejected = false;
@@ -1192,6 +1200,7 @@ internal static class Program
                 }
 
                 Check(rejected);
+                number.CancelEdit();
                 number.BeginEdit();
                 Frame(nr);
                 number.Editor.Text = "1.2";

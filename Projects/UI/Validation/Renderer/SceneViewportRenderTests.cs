@@ -111,7 +111,7 @@ internal static class SceneViewportRenderTests
             HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start,
             Render = pass =>
             {
-                if (pass.Bounds != new Rectangle(0, 0, 100, 62) || pass.Opacity != 1)
+                if (pass.Bounds != new Rectangle(0, 0, 100, 63) || pass.Opacity != 1)
                     throw new InvalidOperationException("Unexpected offscreen scene viewport.");
                 last = (RenderTarget2D)device.GetRenderTargets()[0].RenderTarget;
                 first ??= last;
@@ -131,7 +131,7 @@ internal static class SceneViewportRenderTests
             workspace.Draw(draw);
             workspace.Draw(draw);
             if (first is null || !ReferenceEquals(first, last) || !ReferenceEquals(output, device.GetRenderTargets()[0].RenderTarget) ||
-                !view.TryGetRenderPosition(new Point(100, 50), out Point pixel) || pixel != new Point(50, 24) ||
+                !view.TryGetRenderPosition(new Point(100, 50), out Point pixel) || pixel != new Point(50, 25) ||
                 !view.TryPick(new Vector2(80, 40), out Color color) || color != Color.CornflowerBlue)
                 throw new InvalidOperationException("Owned viewport did not preserve its target, coordinate mapping, or sample.");
         }

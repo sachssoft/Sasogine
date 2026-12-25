@@ -171,9 +171,14 @@ internal static class AdaptiveTilePanelChecks
         for (int i = 0; i < 1000; i++) scrollWorkspace.Update(scrollFrame, layout);
         check(GC.GetAllocatedBytesForCurrentThread() == before && ((MeasureProbe)scrolling.Children[0]).Measurements == scrollMeasures,
             "Adaptive tiles in a ScrollViewer retain their cache without steady frame allocations");
+        panel.StyleId = nameof(AdaptiveTilePanel);
+        workspace.Update(frame, layout);
         workspace.Styles[nameof(AdaptiveTilePanel)].PreferredTileSize = new Size2(90, 60);
         panel.ResetStyleProperty(nameof(AdaptiveTilePanel.PreferredTileSize));
         workspace.Update(frame, layout);
         check(panel.PreferredTileSize == new Size2(90, 60), "Central style revisions apply the typed preferred size");
+        workspace.Styles[nameof(AdaptiveTilePanel)].PreferredTileSize = new Size2(120, 80);
+        workspace.Update(frame, layout);
+        check(panel.PreferredTileSize == new Size2(120, 80), "Explicit layout styles retain live typed property updates");
     }
 }

@@ -11,5 +11,6 @@
   <ItemGroup>
     <ProjectReference Include="../../src/SasogineTemplate.csproj" />
     <PackageReference Include="MonoGame.Framework.iOS" Version="$(SasogineMonoGameVersion)" />
+    <PackageReference Include="Sachssoft.Sasogine.Platform.iOS" Version="$(SasogineVersion)" />
   </ItemGroup>
 </Project>
