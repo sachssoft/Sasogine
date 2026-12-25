@@ -518,6 +518,187 @@ internal static class Program
                 root.Update(frame, layout);
                 Check(panel.Measurements > measured && text.DesiredSize.Height > 32, "Wrapping must retain full layout invalidation");
             });
+            Run("Explicit workspace layout updates", () =>
+            {
+                var probe = new MeasureProbe();
+                using var root = new Workspace(probe);
+                bool rejected = false;
+
+                try
+                {
+                    root.UpdateLayout();
+                }
+                catch (InvalidOperationException)
+                {
+                    rejected = true;
+                }
+
+                Check(rejected, "Explicit layout requires an initialized frame");
+                Frame(root);
+
+                int measured = probe.Measurements;
+                int arranged = probe.Arrangements;
+
+                probe.Width = 90;
+                root.UpdateLayout();
+                Check(probe.Bounds.Width == 90, "Explicit layout must update bounds immediately");
+                Check(probe.Measurements > measured && probe.Arrangements > arranged);
+
+                measured = probe.Measurements;
+                arranged = probe.Arrangements;
+
+                for (int i = 0; i < 100; i++)
+                    root.UpdateLayout();
+
+                Check(probe.Measurements == measured && probe.Arrangements == arranged,
+                    "Unchanged explicit layout must preserve cached geometry");
+
+                probe.Opacity = .5f;
+                root.UpdateLayout();
+                Check(probe.Measurements == measured && probe.Arrangements == arranged,
+                    "Visual changes must not invalidate geometry");
+
+                probe.FailMeasure = true;
+                probe.Width = 110;
+                rejected = false;
+
+                try
+                {
+                    root.UpdateLayout();
+                }
+                catch (InvalidOperationException e) when (e.Message == "Measure failure")
+                {
+                    rejected = true;
+                }
+
+                Check(rejected, "Measurement failures must propagate");
+                probe.FailMeasure = false;
+                root.UpdateLayout();
+                Check(probe.Bounds.Width == 110, "Explicit layout must recover after measurement failure");
+
+                probe.FailArrange = true;
+                probe.Width = 130;
+                rejected = false;
+
+                try
+                {
+                    root.UpdateLayout();
+                }
+                catch (InvalidOperationException e) when (e.Message == "Arrange failure")
+                {
+                    rejected = true;
+                }
+
+                Check(rejected, "Arrangement failures must propagate");
+                probe.FailArrange = false;
+                root.UpdateLayout();
+                Check(probe.Bounds.Width == 130, "Explicit layout must recover after arrangement failure");
+
+                var button = new Button
+                {
+                    Width = 100,
+                    Height = 40,
+                    HorizontalAlignment = LayoutAlignment.Start,
+                    VerticalAlignment = LayoutAlignment.Start
+                };
+
+                using var inputRoot = new Workspace(button);
+                int clicks = 0;
+                bool reentryRejected = false;
+
+                button.Clicked += (_, _) =>
+                {
+                    clicks++;
+
+                    try
+                    {
+                        inputRoot.UpdateLayout();
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        reentryRejected = true;
+                    }
+                };
+
+                Frame(inputRoot);
+                Frame(inputRoot, P(ControlInputEventType.PointerDown));
+                inputRoot.UpdateLayout();
+                Check(button.IsHeld && !button.IsPressed && clicks == 0);
+
+                Frame(inputRoot, P(ControlInputEventType.PointerUp));
+                Check(button.IsPressed && clicks == 1 && reentryRejected);
+
+                button.Width = 120;
+                inputRoot.UpdateLayout();
+                Check(button.Bounds.Width == 120);
+                Check(button.IsPressed && clicks == 1,
+                    "Explicit layout must preserve frame input state without repeating activation");
+
+                Frame(inputRoot);
+                Check(!button.IsPressed && clicks == 1);
+
+                root.Dispose();
+                rejected = false;
+
+                try
+                {
+                    root.UpdateLayout();
+                }
+                catch (ObjectDisposedException)
+                {
+                    rejected = true;
+                }
+
+                Check(rejected, "Disposed workspaces must reject explicit layout updates");
+            });
+            Run("Explicit layout lifecycle and allocation validation", () =>
+            {
+                var probe = new TreeMutationProbe();
+                using var root = new Workspace(probe);
+                Frame(root);
+
+                int updates = probe.Updates;
+                probe.Width = 100;
+                root.UpdateLayout();
+                Check(probe.Bounds.Width == 100);
+                Check(probe.Updates == updates, "Explicit layout must not update controls");
+
+                for (int i = 0; i < 200; i++)
+                    root.UpdateLayout();
+
+                long before = GC.GetAllocatedBytesForCurrentThread();
+
+                for (int i = 0; i < 1000; i++)
+                    root.UpdateLayout();
+
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                Check(bytes == 0, "Stable explicit layout must allocate zero managed bytes");
+                Check(probe.Updates == updates);
+                Console.WriteLine($"BENCHMARK: 1000 explicit layout updates: {bytes} bytes.");
+
+                Frame(root);
+                Check(probe.Updates == updates + 1);
+
+                var button = new Button
+                {
+                    Width = 100,
+                    Height = 40,
+                    HorizontalAlignment = LayoutAlignment.Start,
+                    VerticalAlignment = LayoutAlignment.Start
+                };
+
+                using var hoverRoot = new Workspace(button);
+                Frame(hoverRoot, P(ControlInputEventType.PointerMove, 80, 20));
+                Check(button.IsPointerOver);
+
+                button.Width = 40;
+                hoverRoot.UpdateLayout();
+                Check(button.Bounds.Width == 40);
+                Check(button.IsPointerOver, "Explicit layout must defer hover updates");
+
+                Frame(hoverRoot);
+                Check(!button.IsPointerOver, "The next regular frame must refresh hover");
+            });
             Run("Separate visual, arrange and measure invalidation", () => InvalidationChecks.Run(Check, Layout));
             Run("Persistent layout and text caches with targeted invalidation", () =>
             {

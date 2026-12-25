@@ -93,3 +93,18 @@ workload compatibility limitations.
 Native device behavior, coordinate conversion, display rotation, Retina scaling,
 display cutouts, application templates and Native AOT compatibility require
 additional platform-specific testing.
+
+## Explicit layout updates
+
+Call `Workspace.UpdateLayout()` after changing control properties outside
+the regular workspace update when the new layout must be available immediately.
+
+A successfully processed frame is required. The method retains the logical
+size, viewport, DPI and layout context of that frame.
+
+Pending layout work uses the existing layout engine and cached measurements.
+Input sampling, input dispatch, frame bindings, posted actions, control updates
+and tooltip timing are not repeated. Hover is refreshed during the next
+regular frame.
+
+The method must run on the workspace thread outside update and drawing.

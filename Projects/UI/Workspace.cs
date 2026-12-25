@@ -820,6 +820,43 @@ public sealed class Workspace : Element, IDisposable
     /// Processes ordered input, updates controls once, commits mutations, and finalizes layout.
     /// </summary>
     public void ProcessFrame(ControlInputFrame frame, ControlLayoutContext layout) => ProcessFrameCore(frame, layout, frame?.PhysicalViewport, Dpi);
+
+    /// <summary>
+    /// Processes pending layout changes using the last successfully processed frame.
+    /// </summary>
+    /// <remarks>
+    /// Preserves the current logical size, viewport and frame DPI.
+    /// Does not sample or dispatch input, advance control updates, process frame
+    /// bindings, execute posted actions or advance tooltip timing.
+    /// Pointer hover is refreshed during the next regular frame.
+    /// Call on the workspace thread outside update and drawing.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">The workspace has been disposed.</exception>
+    /// <exception cref="InvalidOperationException">No frame has been processed successfully or the workspace is busy.</exception>
+    public void UpdateLayout()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        if (_busy || !_hasFrame)
+            throw new InvalidOperationException("Process a UI frame before updating layout; UI processing cannot be reentered.");
+
+        _busy = true;
+        VisualInvalidationEpoch = unchecked(VisualInvalidationEpoch + 1);
+
+        try
+        {
+            if (_fontRegistryRevision != Fonts.Revision)
+                InvalidateFonts();
+
+            Layout(refreshHover: false);
+        }
+        finally
+        {
+            VisualInvalidationEpoch = unchecked(VisualInvalidationEpoch + 1);
+            _busy = false;
+        }
+    }
+
     private void ProcessFrameCore(ControlInputFrame frame, ControlLayoutContext layout, Rectangle? viewport, float frameDpi)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -1190,7 +1227,7 @@ public sealed class Workspace : Element, IDisposable
                     PrepareTree(child, dirtyOnly);
     }
 
-    private void Layout()
+    private void Layout(bool refreshHover = true)
     {
         Commit();
         if (_fontsDirty)
@@ -1285,7 +1322,7 @@ public sealed class Workspace : Element, IDisposable
         if (scrollCount > 0)
             LayoutAnchoredPopups();
 
-        if (geometryChanged)
+        if (geometryChanged && refreshHover)
             RefreshHover();
     }
 

@@ -537,6 +537,20 @@ internal sealed class RenderValidationApplication : GameApplicationBase
             if (!workspace.Size.Equals(new Size2(expected.Width / 2f, expected.Height / 2f)))
                 throw new InvalidOperationException("Hosted safe area must restrict the logical layout.");
 
+            var processedSize = workspace.Size;
+            var processedInsets = service.Insets;
+            workspace.Dpi = 144;
+            service.Insets = PixelInsets2.Zero;
+            workspace.Content.Padding = new Insets2(8);
+            workspace.UpdateLayout();
+
+            if (!workspace.Size.Equals(processedSize))
+                throw new InvalidOperationException("Explicit layout must preserve processed DPI and safe area.");
+
+            workspace.Draw(time);
+            workspace.Dpi = 192;
+            service.Insets = processedInsets;
+
             var beforeDraw = device.Viewport;
             var scissor = new Rectangle(5, 5, 100, 100);
             device.ScissorRectangle = scissor;
