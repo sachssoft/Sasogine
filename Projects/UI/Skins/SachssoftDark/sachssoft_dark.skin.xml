@@ -751,6 +751,11 @@
     </Style>
       <Style key="DropDownButton" basedOn="Button" />
     <Style key="SplitButton" basedOn="Control" />
+    <Style key="Border" basedOn="Control">
+      <Part name="Background">
+        <State name="Normal" region="{TextureRegion panel_raised}" />
+      </Part>
+    </Style>
     <Style key="GroupBox" basedOn="Control">
       <Value property="Background" value="#1C2330" />
       <Value property="BorderColor" value="#38475C" />
