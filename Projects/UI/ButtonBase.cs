@@ -55,6 +55,11 @@ public abstract partial class ButtonBase : ContentControl
     private static readonly PropertyChangedEventArgs PressedArgs = new(nameof(IsPressed));
 
     /// <summary>
+    /// Identifies a change to the initial press pulse.
+    /// </summary>
+    private static readonly PropertyChangedEventArgs JustPressedArgs = new(nameof(IsJustPressed));
+
+    /// <summary>
     /// Identifies a change to the release pulse.
     /// </summary>
     private static readonly PropertyChangedEventArgs ReleasedArgs = new(nameof(IsReleased));
@@ -83,6 +88,11 @@ public abstract partial class ButtonBase : ContentControl
     /// Stores the activation pulse for the current update.
     /// </summary>
     private bool _isPressed;
+
+    /// <summary>
+    /// Stores the initial press pulse for the current update.
+    /// </summary>
+    private bool _isJustPressed;
 
     /// <summary>
     /// Stores the input release pulse for the current update.
@@ -184,6 +194,19 @@ public abstract partial class ButtonBase : ContentControl
     public virtual bool IsHeld => (_pointerArmed && IsPointerOver) || _keyArmed.HasValue;
 
     /// <summary>
+    /// Gets whether an initial activation input was pressed during the current update frame.
+    /// </summary>
+    /// <remarks>
+    /// Remains true for the current frame even when the input is released
+    /// within that frame. Repeated and programmatic activations do not set this property.
+    /// </remarks>
+    public bool IsJustPressed
+    {
+        get => _isJustPressed;
+        protected set => SetNotify(ref _isJustPressed, value, JustPressedArgs);
+    }
+
+    /// <summary>
     /// Gets whether the button was activated during the current update frame.
     /// </summary>
     public bool IsPressed
@@ -253,7 +276,13 @@ public abstract partial class ButtonBase : ContentControl
         if (input.Type == ControlInputEventType.PointerDown && input.Button == MouseButton.Left)
         {
             context.CapturePointer(this);
-            _pointerArmed = true;
+
+            if (!_pointerArmed)
+            {
+                _pointerArmed = true;
+                IsJustPressed = true;
+            }
+
             args.Handled = true;
         }
         else if (input.Type == ControlInputEventType.PointerUp && input.Button == MouseButton.Left && _pointerArmed)
@@ -271,7 +300,10 @@ public abstract partial class ButtonBase : ContentControl
         else if (input.Type == ControlInputEventType.KeyDown && IsFocused && input.Key is Keys.Enter or Keys.Space)
         {
             if (!input.IsRepeat && !_keyArmed.HasValue)
+            {
                 _keyArmed = input.Key;
+                IsJustPressed = true;
+            }
 
             args.Handled = true;
         }
@@ -367,6 +399,7 @@ public abstract partial class ButtonBase : ContentControl
     internal override void BeginFrame()
     {
         base.BeginFrame();
+        IsJustPressed = false;
         IsPressed = IsReleased = false;
     }
 

@@ -172,6 +172,7 @@ public partial class RepeatButton : ButtonBase
             _pointer = input.Pointer;
 
             context.CapturePointer(this);
+            IsJustPressed = true;
             Begin();
 
             args.Handled = true;
@@ -198,6 +199,7 @@ public partial class RepeatButton : ButtonBase
                 _held = true;
                 _keyboard = true;
                 _key = input.Key;
+                IsJustPressed = true;
 
                 Begin();
             }

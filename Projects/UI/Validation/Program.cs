@@ -245,11 +245,19 @@ internal static class Program
                 var root = new Workspace(button);
                 Frame(root);
                 Frame(root, P(ControlInputEventType.PointerDown));
-                Check(button.IsHeld && !button.IsPressed);
-                Frame(root, P(ControlInputEventType.PointerUp));
-                Check(button.IsPressed && button.IsReleased && !button.IsHeld);
+                Check(button.IsJustPressed && button.IsHeld && !button.IsPressed);
                 Frame(root);
-                Check(!button.IsPressed && !button.IsReleased);
+                Check(!button.IsJustPressed && button.IsHeld);
+                Frame(root, P(ControlInputEventType.PointerUp));
+                Check(!button.IsJustPressed && button.IsPressed && button.IsReleased && !button.IsHeld);
+                Frame(root);
+                Check(!button.IsJustPressed && !button.IsPressed && !button.IsReleased);
+                Frame(root, P(ControlInputEventType.PointerDown), P(ControlInputEventType.PointerUp));
+                Check(button.IsJustPressed && button.IsPressed && button.IsReleased && !button.IsHeld);
+                Frame(root);
+                Check(!button.IsJustPressed);
+                button.PerformClick();
+                Check(button.IsPressed && !button.IsJustPressed);
                 Frame(root, P(ControlInputEventType.PointerDown), new ControlInputEvent(ControlInputEventType.Deactivate));
                 Check(!button.IsHeld && root.CapturedControl is null);
                 int calls = 0;
@@ -262,6 +270,113 @@ internal static class Program
                 Click(root);
                 Check(calls == 1 && !button.IsEnabled);
             });
+            Run("Button initial press polling across input devices", () =>
+            {
+                var button = new Button
+                {
+                    Width = 100,
+                    Height = 40,
+                    HorizontalAlignment = LayoutAlignment.Start,
+                    VerticalAlignment = LayoutAlignment.Start
+                };
+
+                using var root = new Workspace(button);
+                Frame(root);
+
+                Frame(root, P(ControlInputEventType.PointerDown, id: 5));
+                Check(button.IsJustPressed && button.IsHeld && !button.IsPressed);
+
+                Frame(root);
+                Check(!button.IsJustPressed && button.IsHeld);
+
+                Frame(root, P(ControlInputEventType.PointerUp, id: 5));
+                Check(!button.IsJustPressed && button.IsPressed && button.IsReleased);
+
+                Frame(root, P(ControlInputEventType.PointerDown, id: 6),
+                    P(ControlInputEventType.PointerUp, id: 6));
+                Check(button.IsJustPressed && button.IsPressed && button.IsReleased && !button.IsHeld);
+
+                root.UpdateLayout();
+                Check(button.IsJustPressed && button.IsPressed && button.IsReleased);
+
+                Frame(root);
+                Check(!button.IsJustPressed && !button.IsPressed && !button.IsReleased);
+
+                root.Focus(button);
+                Frame(root, new ControlInputEvent(ControlInputEventType.KeyDown, Key: Keys.Space));
+                Check(button.IsJustPressed && button.IsHeld && !button.IsPressed);
+
+                Frame(root, new ControlInputEvent(ControlInputEventType.KeyDown, Key: Keys.Space));
+                Check(!button.IsJustPressed && button.IsHeld);
+
+                Frame(root, new ControlInputEvent(ControlInputEventType.KeyUp, Key: Keys.Space));
+                Check(!button.IsJustPressed && button.IsPressed && button.IsReleased);
+
+                Frame(root);
+                button.PerformClick();
+                Check(button.IsPressed && !button.IsJustPressed);
+
+                Frame(root);
+                button.IsEnabled = false;
+                Click(root);
+                Check(!button.IsJustPressed && !button.IsPressed);
+            });
+
+            Run("RepeatButton initial press and allocation validation", () =>
+            {
+                var button = new RepeatButton
+                {
+                    Width = 100,
+                    Height = 40,
+                    RepeatDelay = 0.1f,
+                    RepeatInterval = 0.05f,
+                    HorizontalAlignment = LayoutAlignment.Start,
+                    VerticalAlignment = LayoutAlignment.Start
+                };
+
+                using var root = new Workspace(button);
+                int clicks = 0;
+                button.Clicked += (_, _) => clicks++;
+
+                Frame(root);
+                Frame(root, P(ControlInputEventType.PointerDown));
+                Check(button.IsJustPressed && button.IsPressed && button.IsHeld && clicks == 1);
+
+                for (int i = 0; i < 20; i++)
+                {
+                    Frame(root);
+                    Check(!button.IsJustPressed);
+                }
+
+                Check(clicks > 1, "Timed repetitions must activate without another initial press");
+
+                Frame(root, P(ControlInputEventType.PointerUp));
+                Check(!button.IsJustPressed && !button.IsHeld);
+
+                root.Focus(button);
+                Frame(root, new ControlInputEvent(ControlInputEventType.KeyDown, Key: Keys.Space));
+                Check(button.IsJustPressed && button.IsHeld);
+
+                Frame(root, new ControlInputEvent(ControlInputEventType.KeyDown, Key: Keys.Space, IsRepeat: true));
+                Check(!button.IsJustPressed && button.IsHeld);
+
+                Frame(root, new ControlInputEvent(ControlInputEventType.KeyUp, Key: Keys.Space));
+                Check(!button.IsJustPressed && !button.IsHeld);
+
+                var idle = new ControlInputFrame(Size, TimeSpan.FromSeconds(.016));
+
+                for (int i = 0; i < 100; i++)
+                    root.Update(idle, Layout);
+
+                long before = GC.GetAllocatedBytesForCurrentThread();
+
+                for (int i = 0; i < 1000; i++)
+                    root.Update(idle, Layout);
+
+                long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+                Check(bytes == 0, "Idle RepeatButton updates must allocate zero bytes");
+            });
+
             Run("Immediate control ownership, atomic transfers and deferred traversal", () => ControlTreeChecks.Run(Check, Layout));
             Run("Touch scroll, child click arbitration, nested handoff and mouse opt-in", () => ScrollViewerSwipeChecks.Run(Check, Layout));
             Run("Carousel pages, gestures, transitions, styles and cached traversal", () => CarouselChecks.Run(Check, Layout));
@@ -623,7 +738,7 @@ internal static class Program
                 Frame(inputRoot);
                 Frame(inputRoot, P(ControlInputEventType.PointerDown));
                 inputRoot.UpdateLayout();
-                Check(button.IsHeld && !button.IsPressed && clicks == 0);
+                Check(button.IsJustPressed && button.IsHeld && !button.IsPressed && clicks == 0);
 
                 Frame(inputRoot, P(ControlInputEventType.PointerUp));
                 Check(button.IsPressed && clicks == 1 && reentryRejected);
