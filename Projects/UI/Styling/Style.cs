@@ -1111,6 +1111,26 @@ public sealed class Style
         set => this["Stretch"] = ShorthandConverters.Format("StretchMode", value);
     }
     /// <summary>
+    /// Gets or sets the premultiplied image outline modulation color.
+    /// The default is transparent.
+    /// </summary>
+    public Color OutlineColor
+    {
+        get => _values.TryGetValue(nameof(OutlineColor), out object? text) ? ShorthandConverters.Convert<Color>("Color", text) : Color.Transparent;
+        set => this[nameof(OutlineColor)] = ShorthandConverters.Format("Color", value);
+    }
+
+    /// <summary>
+    /// Gets or sets the image outline thickness in logical UI units.
+    /// The default is zero.
+    /// </summary>
+    public float OutlineThickness
+    {
+        get => _values.TryGetValue(nameof(OutlineThickness), out object? text) ? ShorthandConverters.Convert<float>("Single", text) : 0f;
+        set => this[nameof(OutlineThickness)] = ShorthandConverters.Format("Single", value);
+    }
+
+    /// <summary>
     /// Gets or sets the alpha representation applied to image sources.
     /// </summary>
     public TextureAlphaMode AlphaMode

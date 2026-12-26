@@ -34,6 +34,12 @@ public partial class Image : Control
     /// <summary>Stores the optional explicit texture crop.</summary>
     private Rectangle? _storedSourceRectangle;
 
+    private static readonly System.ComponentModel.PropertyChangedEventArgs OutlineColorChangedArgs = new(nameof(OutlineColor));
+    private static readonly System.ComponentModel.PropertyChangedEventArgs OutlineThicknessChangedArgs = new(nameof(OutlineThickness));
+
+    private StyleProperty<Color> _styleOutlineColor = new(Color.Transparent);
+    private StyleProperty<float> _styleOutlineThickness = new(0f);
+
     /// <summary>Stores the effective premultiplied tint.</summary>
     private StyleProperty<Color> _styleTint = new(Color.White);
 
@@ -113,6 +119,50 @@ public partial class Image : Control
             if (_styleAlphaMode.SetLocal(value))
                 NotifyPropertyChanged(AlphaModeChangedArgs);
         }
+    }
+
+    /// <summary>
+    /// Gets or sets the premultiplied modulation color of the image outline.
+    /// The default is transparent, which disables outline rendering.
+    /// </summary>
+    /// <remarks>
+    /// Black produces a source-independent silhouette.
+    /// Other colors are multiplied by the source texture colors.
+    /// </remarks>
+    [StyleProperty(Category = "Appearance")]
+    public Color OutlineColor
+    {
+        get => _styleOutlineColor.Value;
+        set
+        {
+            if (_styleOutlineColor.SetLocal(value))
+                NotifyPropertyChanged(OutlineColorChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the outline thickness in logical UI units.
+    /// Zero disables outline rendering.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The value is negative or not finite.
+    /// </exception>
+    [StyleProperty(Category = "Appearance", Min = 0)]
+    public float OutlineThickness
+    {
+        get => _styleOutlineThickness.Value;
+        set
+        {
+            ValidateOutlineThickness(value);
+            if (_styleOutlineThickness.SetLocal(value))
+                NotifyPropertyChanged(OutlineThicknessChangedArgs);
+        }
+    }
+
+    private static void ValidateOutlineThickness(float value)
+    {
+        if (!float.IsFinite(value) || value < 0f)
+            throw new ArgumentOutOfRangeException(nameof(value));
     }
 
     /// <summary>Gets or sets the region stored in the style property.</summary>
@@ -240,6 +290,12 @@ public partial class Image : Control
                 }
             }
 
+            if (OutlineColor.A > 0 && OutlineThickness > 0f && region is TextureRegion plainRegion)
+            {
+                DrawImage(context, plainRegion.Texture, (Rectangle)plainRegion.SourceBounds, b);
+                return;
+            }
+
             using (context.PushClipScope(b))
                 context.DrawTextureRegion(region, b, Tint, AlphaMode);
 
@@ -262,6 +318,19 @@ public partial class Image : Control
         if (source.Width <= 0 || source.Height <= 0 || b.Width <= 0 || b.Height <= 0)
             return;
 
+        Bounds2 clip = b;
+        float outline = OutlineColor.A > 0 ? OutlineThickness : 0f;
+
+        if (outline > 0f)
+        {
+            outline = MathF.Min(outline, MathF.Min(b.Width, b.Height) / 2f);
+            b = new Bounds2(b.X + outline, b.Y + outline,
+                b.Width - outline * 2f, b.Height - outline * 2f);
+
+            if (b.Width <= 0f || b.Height <= 0f)
+                return;
+        }
+
         float w = source.Width, h = source.Height;
         if (Stretch == StretchMode.Fill)
         {
@@ -276,8 +345,15 @@ public partial class Image : Control
         }
         else if (Stretch != StretchMode.None)
             throw new InvalidOperationException("Invalid image stretch mode.");
-        using (context.PushClipScope(b))
-            context.DrawTexture(texture, source, new Bounds2(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h), Tint, AlphaMode);
+        Bounds2 destination = new(b.X + (b.Width - w) / 2, b.Y + (b.Height - h) / 2, w, h);
+
+        using (context.PushClipScope(clip))
+        {
+            if (outline > 0f)
+                context.DrawTextureOutline(texture, source, destination, OutlineColor, outline, AlphaMode);
+
+            context.DrawTexture(texture, source, destination, Tint, AlphaMode);
+        }
     }
 
     /// <summary>Resolves an image region while distinguishing legacy skin entries from runtime overrides.</summary>
@@ -367,6 +443,16 @@ public partial class Image : Control
                     if (_styleStretch.Apply(stretch))
                         NotifyPropertyChanged(StretchChangedArgs);
                     break;
+                case nameof(OutlineColor):
+                    if (_styleOutlineColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                        NotifyPropertyChanged(OutlineColorChangedArgs);
+                    break;
+                case nameof(OutlineThickness):
+                    float thickness = Converters.Convert<float>("Single", entry.Value);
+                    ValidateOutlineThickness(thickness);
+                    if (_styleOutlineThickness.Apply(thickness))
+                        NotifyPropertyChanged(OutlineThicknessChangedArgs);
+                    break;
                 case nameof(Tint):
                     if (_styleTint.Apply(Converters.Convert<Color>("Color", entry.Value)))
                         NotifyPropertyChanged(TintChangedArgs);
@@ -386,6 +472,10 @@ public partial class Image : Control
                 return _styleRegion.HasLocalValue;
             case nameof(Stretch):
                 return _styleStretch.HasLocalValue;
+            case nameof(OutlineColor):
+                return _styleOutlineColor.HasLocalValue;
+            case nameof(OutlineThickness):
+                return _styleOutlineThickness.HasLocalValue;
             case nameof(Tint):
                 return _styleTint.HasLocalValue;
             default:
@@ -413,6 +503,14 @@ public partial class Image : Control
                 if (_styleStretch.ClearLocal())
                     NotifyPropertyChanged(StretchChangedArgs);
                 return;
+            case nameof(OutlineColor):
+                if (_styleOutlineColor.ClearLocal())
+                    NotifyPropertyChanged(OutlineColorChangedArgs);
+                return;
+            case nameof(OutlineThickness):
+                if (_styleOutlineThickness.ClearLocal())
+                    NotifyPropertyChanged(OutlineThicknessChangedArgs);
+                return;
             case nameof(Tint):
                 if (_styleTint.ClearLocal())
                     NotifyPropertyChanged(TintChangedArgs);
@@ -434,6 +532,10 @@ public partial class Image : Control
             NotifyPropertyChanged(RegionChangedArgs);
         if (_styleStretch.BeginStyle(StretchMode.Uniform))
             NotifyPropertyChanged(StretchChangedArgs);
+        if (_styleOutlineColor.BeginStyle(Color.Transparent))
+            NotifyPropertyChanged(OutlineColorChangedArgs);
+        if (_styleOutlineThickness.BeginStyle(0f))
+            NotifyPropertyChanged(OutlineThicknessChangedArgs);
         if (_styleTint.BeginStyle(Color.White))
             NotifyPropertyChanged(TintChangedArgs);
     }
@@ -451,6 +553,10 @@ public partial class Image : Control
             NotifyPropertyChanged(RegionChangedArgs);
         if (_styleStretch.CommitStyle())
             NotifyPropertyChanged(StretchChangedArgs);
+        if (_styleOutlineColor.CommitStyle())
+            NotifyPropertyChanged(OutlineColorChangedArgs);
+        if (_styleOutlineThickness.CommitStyle())
+            NotifyPropertyChanged(OutlineThicknessChangedArgs);
         if (_styleTint.CommitStyle())
             NotifyPropertyChanged(TintChangedArgs);
     }

@@ -82,6 +82,56 @@ internal static class Program
                 Check(ControlAlpha.StraightTint(new Color(128, 64, 0, 128), 64) == new Color(255, 128, 0, 64));
                 Check(ControlAlpha.StraightTint(Color.Transparent, 0) == Color.Transparent);
             });
+            Run("Image outline defaults, validation and style overrides", () =>
+            {
+                var image = new Image { StyleId = "OutlinedImage" };
+                Check(image.OutlineColor == Color.Transparent, "Outline must be transparent by default.");
+                Check(image.OutlineThickness == 0f, "Outline must be disabled by default.");
+
+                foreach (float invalid in new[] { -1f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+                {
+                    bool rejected = false;
+                    try { image.OutlineThickness = invalid; }
+                    catch (ArgumentOutOfRangeException) { rejected = true; }
+
+                    Check(rejected, "Invalid outline thickness must be rejected.");
+                    Check(image.OutlineThickness == 0f, "Rejected thickness must not modify the property.");
+                }
+
+                using var root = new Workspace(image);
+                var style = new Style("OutlinedImage", "Image")
+                {
+                    OutlineColor = Color.Black,
+                    OutlineThickness = 3f
+                };
+
+                root.Styles.Register(style);
+                Frame(root);
+
+                Check(image.OutlineColor == Color.Black, "Styled outline color must apply.");
+                Check(image.OutlineThickness == 3f, "Styled outline thickness must apply.");
+
+                image.OutlineColor = Color.Transparent;
+                image.OutlineThickness = 1f;
+                Frame(root);
+
+                Check(image.OutlineColor == Color.Transparent, "Local outline color must override style.");
+                Check(image.OutlineThickness == 1f, "Local outline thickness must override style.");
+
+                image.ResetStyleProperty(nameof(Image.OutlineColor));
+                image.ResetStyleProperty(nameof(Image.OutlineThickness));
+                Frame(root);
+
+                Check(image.OutlineColor == Color.Black, "Reset must restore styled outline color.");
+                Check(image.OutlineThickness == 3f, "Reset must restore styled outline thickness.");
+
+                var properties = new UIRegistry().Metadata.GetProperties(typeof(Image)).ToDictionary(p => p.Name);
+                Check(properties.ContainsKey(nameof(Image.OutlineColor)), "Outline color metadata is missing.");
+                Check(properties.ContainsKey(nameof(Image.OutlineThickness)), "Outline thickness metadata is missing.");
+                Check(properties[nameof(Image.OutlineColor)].DefaultValue is Color color && color == Color.Transparent);
+                Check(properties[nameof(Image.OutlineThickness)].DefaultValue is float thickness && thickness == 0f);
+            });
+
             Run("Joystick pointer capture and neutral output", () => JoystickCaptureChecks.Run(Check, Layout));
             Run("Exact rotated and nested clip geometry", () => ClipPlanesChecks.Run(Check));
             Run("Items, panel templates and editable canvas transforms", CanvasItemsChecks.Run);

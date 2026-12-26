@@ -226,6 +226,125 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         }
     }
 
+    /// <summary>Validates image outlines on both UI rendering backends.</summary>
+    private void CheckImageOutlines()
+    {
+        using var texture = new Texture2D(GraphicsDevice, 16, 8);
+        var data = new Color[128];
+
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 16; x++)
+                data[y * 16 + x] = Color.White;
+
+        texture.SetData(data);
+
+        var image = new Image
+        {
+            Source = texture,
+            Width = 64,
+            Height = 64,
+            Stretch = StretchMode.Fill,
+            HorizontalAlignment = LayoutAlignment.Start,
+            VerticalAlignment = LayoutAlignment.Start,
+            OutlineColor = Color.Black,
+            OutlineThickness = 3f
+        };
+
+        using var workspace = new Workspace(image)
+        {
+            TextureSamplerSelector = _ => SamplerState.PointClamp
+        };
+
+        var layout = new ControlLayoutContext(_font!);
+        var frame = new ControlInputFrame(new Size2(1160, 760), TimeSpan.Zero);
+        Color background = new(9, 14, 23);
+
+        foreach (var renderer in new[] { ControlRenderer.FrameBatch, ControlRenderer.SpriteBatch })
+        {
+            using var draw = new ControlDrawContext(this, _font!, new Rectangle(0, 0, 1160, 760), 1, renderer);
+
+            foreach (bool atlas in new[] { false, true })
+            {
+                image.SourceRectangle = atlas ? new Rectangle(8, 0, 8, 8) : null;
+                image.OutlineColor = Color.Black;
+                image.OutlineThickness = 3f;
+                workspace.Update(frame, layout);
+
+                Color[] pixels = Render(workspace, draw, null);
+
+                if (pixels[32 * 1160 + 32] != Color.White)
+                    throw new InvalidOperationException($"Outline modified source colors: {renderer}, atlas={atlas}.");
+
+                if (pixels[32 * 1160 + 1] != Color.Black)
+                    throw new InvalidOperationException($"Outline is missing: {renderer}, atlas={atlas}.");
+
+                if (pixels[32 * 1160 + 64] != background || pixels[64 * 1160 + 32] != background)
+                    throw new InvalidOperationException($"Outline exceeded control bounds: {renderer}, atlas={atlas}.");
+
+                image.OutlineThickness = 0f;
+                workspace.Update(frame, layout);
+                Color[] disabled = Render(workspace, draw, null);
+
+                image.OutlineColor = Color.Transparent;
+                image.OutlineThickness = 3f;
+                workspace.Update(frame, layout);
+                Color[] transparent = Render(workspace, draw, null);
+
+                if (!disabled.AsSpan().SequenceEqual(transparent))
+                    throw new InvalidOperationException($"Disabled outlines differ: {renderer}, atlas={atlas}.");
+
+                if (disabled[32 * 1160 + 1] != Color.White)
+                    throw new InvalidOperationException($"Disabled outline changed image bounds: {renderer}, atlas={atlas}.");
+            }
+
+            // Validate a registered region containing a transparent silhouette.
+            using var atlasTexture = new Texture2D(GraphicsDevice, 16, 8);
+            var atlasData = new Color[128];
+
+            for (int y = 0; y < 8; y++)
+                for (int x = 0; x < 8; x++)
+                    atlasData[y * 16 + x] = Color.Red;
+
+            for (int y = 2; y < 6; y++)
+                for (int x = 10; x < 14; x++)
+                    atlasData[y * 16 + x] = Color.White;
+
+            atlasTexture.SetData(atlasData);
+
+            workspace.Registry.TextureRegions.Register($"OutlineTestRegion-{renderer}",
+                new TextureRegion(atlasTexture, new PixelBounds2(8, 0, 8, 8)));
+
+            image.Source = null;
+            image.SourceRectangle = null;
+            image.Region = $"OutlineTestRegion-{renderer}";
+            image.OutlineColor = Color.Black;
+            image.OutlineThickness = 3f;
+            workspace.Update(frame, layout);
+
+            Color[] silhouette = Render(workspace, draw, null);
+
+            if (silhouette[32 * 1160 + 32] != Color.White)
+                throw new InvalidOperationException($"Registered region source colors changed: {renderer}.");
+
+            if (silhouette[32 * 1160 + 8] != background)
+                throw new InvalidOperationException($"Transparent silhouette background changed: {renderer}.");
+
+            if (!silhouette.Contains(Color.Black))
+                throw new InvalidOperationException($"Registered region outline is missing: {renderer}.");
+
+            if (silhouette.Contains(Color.Red))
+                throw new InvalidOperationException($"Adjacent atlas region leaked: {renderer}.");
+
+            image.Region = string.Empty;
+            image.Source = texture;
+            image.SourceRectangle = null;
+
+            Console.WriteLine($"IMAGE OUTLINE ATLAS: {renderer} passed");
+
+            Console.WriteLine($"IMAGE OUTLINE: {renderer} passed");
+        }
+    }
+
     private void AllocationProbe()
     {
         using var root = new Workspace(new TextBlock { Text = "Native cached text", Width = 200, Height = 60, Background = Color.Black.ToBrush() });
@@ -258,6 +377,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
             return;
         }
         CheckBrushReattachment();
+        CheckImageOutlines();
         CheckBrushRendering();
         Console.WriteLine("PASS: brush reattachment and texture rendering");
         CheckWorkspaceSkins();

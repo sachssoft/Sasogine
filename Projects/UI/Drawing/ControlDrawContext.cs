@@ -51,6 +51,9 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
 
     /// <summary>Identifies the sampler used by the currently active compatibility batch.</summary>
     private SamplerState? _legacySampler;
+
+    /// <summary>Resolves optional texture-specific sampler states.</summary>
+    private Func<Texture2D, SamplerState?>? _textureSamplerSelector;
     private Rectangle _viewport;
     private float _scale;
     private float _opacity = 1;
@@ -189,6 +192,8 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// <param name="selector">The optional per-texture sampler resolver.</param>
     internal void SetTextureSamplerSelector(Func<Texture2D, SamplerState?>? selector)
     {
+        _textureSamplerSelector = selector;
+
         if (_frameBatch is not null)
             _frameBatch.TextureSamplerSelector = selector;
     }
@@ -870,7 +875,7 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
         }
         else
         {
-            EnsureLegacy(alphaMode);
+            EnsureLegacy(alphaMode, _textureSamplerSelector?.Invoke(texture));
             _batch!.Draw(texture, position, source, color, rotation, origin, scale, effects, depth);
         }
     }
@@ -1108,4 +1113,48 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
         _transformedSceneTarget?.Dispose();
         _disposed = true;
     }
+
+    /// <summary>
+    /// Draws an approximate texture silhouette outline using offset texture submissions.
+    /// </summary>
+    /// <param name="texture">The borrowed source texture.</param>
+    /// <param name="source">The source rectangle in pixels.</param>
+    /// <param name="destination">The original image bounds in local coordinates.</param>
+    /// <param name="color">The premultiplied outline modulation color.</param>
+    /// <param name="thickness">The outline thickness in logical UI units.</param>
+    /// <param name="alphaMode">The source texture's alpha representation.</param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The thickness is negative or not finite.
+    /// </exception>
+    /// <remarks>
+    /// Black produces a silhouette independent of the source RGB values.
+    /// Other colors are multiplied by the source RGB values.
+    /// Overlapping submissions may accumulate opacity along translucent edges.
+    /// </remarks>
+    public void DrawTextureOutline(Texture2D texture, Rectangle source, Bounds2 destination,
+        Color color, float thickness, TextureAlphaMode alphaMode)
+    {
+        if (!float.IsFinite(thickness) || thickness < 0f)
+            throw new ArgumentOutOfRangeException(nameof(thickness));
+
+        if (thickness == 0f || color.A == 0)
+            return;
+
+        int radius = (int)MathF.Ceiling(MathF.Min(thickness, 8f));
+        float step = thickness / radius;
+
+        for (int y = -radius; y <= radius; y++)
+        {
+            for (int x = -radius; x <= radius; x++)
+            {
+                if ((x == 0 && y == 0) || x * x + y * y > radius * radius)
+                    continue;
+
+                DrawTexture(texture, source,
+                    new Bounds2(destination.X + x * step, destination.Y + y * step,
+                        destination.Width, destination.Height), color, alphaMode);
+            }
+        }
+    }
+
 }
