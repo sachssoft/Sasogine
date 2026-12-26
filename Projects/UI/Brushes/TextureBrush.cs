@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Controls.Drawing;
@@ -18,6 +19,15 @@ public sealed class TextureBrush : Brush
     /// Stores the alpha representation of the region's source textures.
     /// </summary>
     private TextureAlphaMode _alphaMode = TextureAlphaMode.Premultiplied;
+
+    /// <summary>Stores the premultiplied texture tint.</summary>
+    private Color _tint = Color.White;
+
+    /// <summary>Identifies changes to the texture alpha mode.</summary>
+    private static readonly PropertyChangedEventArgs AlphaModeChangedArgs = new(nameof(AlphaMode));
+
+    /// <summary>Identifies changes to the texture tint.</summary>
+    private static readonly PropertyChangedEventArgs TintChangedArgs = new(nameof(Tint));
 
     /// <summary>
     /// Initializes a brush that fills its destination with the entire texture.
@@ -80,7 +90,7 @@ public sealed class TextureBrush : Brush
         set
         {
             ControlAlpha.Validate(value);
-            _alphaMode = value;
+            SetNotify(ref _alphaMode, value, AlphaModeChangedArgs);
         }
     }
 
@@ -97,9 +107,9 @@ public sealed class TextureBrush : Brush
     /// </summary>
     public Color Tint
     {
-        get;
-        set;
-    } = Color.White;
+        get => _tint;
+        set => SetNotify(ref _tint, value, TintChangedArgs);
+    }
 
     /// <inheritdoc/>
     public override void Draw(ControlDrawContext context, Bounds2 destination)

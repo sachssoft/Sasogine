@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls;
@@ -65,7 +66,7 @@ internal static class BorderChecks
         workspace.SetSkin(skin);
         border.StyleId = "Border.Test";
         workspace.Update(frame, layout);
-        check(border.Background == new Color(55, 42, 32) && border.Padding.Equals(new Insets2(9)), "Border style resolves background and padding from XML");
+        check(border.Background.ToColor() == new Color(55, 42, 32) && border.Padding.Equals(new Insets2(9)), "Border style resolves background and padding from XML");
         check(skin.Find(border, "Frame", "Normal", workspace.Registry.Styles, out SkinRegion? region) && region == skin["frame"], "Border resolves its independent native skin frame");
         CheckInsets(9);
         workspace.Registry.Styles["Border.Test"]["ContentHorizontalAlignment"] = "Center";

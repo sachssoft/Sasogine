@@ -586,7 +586,7 @@ public sealed partial class ComboBox : ContainerControl
             return;
         string text = _selectedCaption ?? SelectedItem?.Text ?? ConfigPlaceholder;
         using (context.PushClipScope(new Bounds2(Padding.Left, Padding.Top, MathF.Max(0, Bounds.Width - Padding.Horizontal - 28), MathF.Max(0, Bounds.Height - Padding.Vertical))))
-            context.DrawText(font, text, new Vector2(Padding.Left, (Bounds.Height - font.Measure(text).Height) / 2), IsAvailable() ? ConfigTextColor : ConfigDisabledTextColor);
+            context.DrawText(font, text, new Vector2(Padding.Left, (Bounds.Height - font.Measure(text).Height) / 2), IsAvailable() ? ConfigForeground : ConfigDisabledForeground);
     }
 
     /// <summary>

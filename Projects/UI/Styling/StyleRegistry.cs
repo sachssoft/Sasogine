@@ -127,7 +127,7 @@ public sealed class StyleRegistry
         control.ApplyStyle(style);
     }
 
-    internal bool TryResolve(string id, string property, out string? value)
+    internal bool TryResolve(string id, string property, out object? value)
     {
         int depth = 0;
         string? current = id;

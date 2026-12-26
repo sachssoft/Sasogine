@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -27,13 +28,13 @@ internal sealed class ControlsExampleView
     {
         var tabs = new TabControl()
         {
-            Background = Color.Transparent
+            Background = Color.Transparent.ToBrush()
         };
         Workspace = new Workspace(tabs);
         var registry = Workspace.Registry;
-        registry.Styles.Register("Gallery.Page", new Style { BasedOn = "StackPanel", Padding = new Insets2(24), Spacing = 14, Background = new Color(17, 24, 35) });
-        registry.Styles.Register("Gallery.Column", new Style { BasedOn = "StackPanel", Width = 340, Spacing = 10, Padding = new Insets2(16), Background = new Color(25, 35, 49) });
-        registry.Styles.Register("Gallery.Heading", new Style { BasedOn = "Label", TextColor = new Color(65, 199, 223), Height = 28 });
+        registry.Styles.Register("Gallery.Page", new Style { BasedOn = "StackPanel", Padding = new Insets2(24), Spacing = 14, Background = new Color(17, 24, 35).ToBrush() });
+        registry.Styles.Register("Gallery.Column", new Style { BasedOn = "StackPanel", Width = 340, Spacing = 10, Padding = new Insets2(16), Background = new Color(25, 35, 49).ToBrush() });
+        registry.Styles.Register("Gallery.Heading", new Style { BasedOn = "Label", Foreground = new Color(65, 199, 223).ToBrush(), Height = 28 });
         var page = new StackPanel()
         {
             StyleId = "Gallery.Page"
@@ -187,7 +188,7 @@ internal sealed class ControlsExampleView
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8,
-            Background = Color.Transparent
+            Background = Color.Transparent.ToBrush()
         };
         openContent.Add(new Image() { Region = "icon_folder_open", Width = 20, Height = 20 });
         openContent.Add(new Label() { Text = "Open file...", VerticalAlignment = LayoutAlignment.Center });
@@ -223,9 +224,9 @@ internal sealed class ControlsExampleView
     /// <param name="skin">The active skin.</param>
     public void ApplyPalette(ControlSkin skin)
     {
-        Workspace.Registry.Styles["Gallery.Page"].Background = skin.GetColor("canvas");
+        Workspace.Registry.Styles["Gallery.Page"].Background = skin.GetColor("canvas").ToBrush();
         Workspace.Registry.Styles["Gallery.Column"].Remove("Background");
-        Workspace.Registry.Styles["Gallery.Heading"].TextColor = skin.GetColor("accent");
+        Workspace.Registry.Styles["Gallery.Heading"].Foreground = skin.GetColor("accent").ToBrush();
     }
 
     /// <summary>Polls activation pulses immediately after the root processes input.</summary>

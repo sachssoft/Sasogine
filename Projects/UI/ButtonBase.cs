@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -379,7 +380,7 @@ public abstract partial class ButtonBase : ContentControl
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
-        Color background = !IsAvailable() ? DisabledBackground
+        Brush background = !IsAvailable() ? DisabledBackground
             : IsHeld ? PressedBackground
             : IsPointerOver ? HoverBackground
             : Background;

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Components.Definitions.Inspectors;
 using System.ComponentModel;
@@ -519,7 +520,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
         };
         var binding = Bind(read, write, value =>
         {
-            swatch.Background = value;
+            swatch.Background = value.ToBrush();
             label.Text = $"#{value.R:X2}{value.G:X2}{value.B:X2}";
         }, source, propertyName);
         editor.Clicked += (_, _) =>
@@ -600,7 +601,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
-        if (style.Values.TryGetValue(nameof(LabelInlineMinWidth), out string? text))
+        if (style.Values.TryGetValue(nameof(LabelInlineMinWidth), out object? text))
         {
             float value = Converters.Convert<float>("Single", text);
             ValidateLabelInlineMinWidth(value);

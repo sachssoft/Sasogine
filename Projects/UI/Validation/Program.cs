@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Input.Touch;
@@ -229,7 +230,7 @@ internal static class Program
                     if (e.PropertyName == nameof(button.Padding))
                         paddingChanges++;
                 };
-                root.Styles["Accent"]["TextColor"] = "#FF0000";
+                root.Styles["Accent"]["Foreground"] = "#FF0000";
                 Frame(root);
                 Check(paddingChanges == 0, "Style inheritance must not expose fallback transitions");
             });
@@ -835,8 +836,8 @@ internal static class Program
                     root.Update(frame, layout);
                 Check(font.Measurements == initial && text.Bounds.Equals(bounds));
                 text.Text = "Cached";
-                text.Background = Color.Red;
-                text.TextColor = Color.Green;
+                text.Background = Color.Red.ToBrush();
+                text.Foreground = Color.Green.ToBrush();
                 text.Opacity = .5f;
                 root.Update(frame, layout);
                 Check(font.Measurements == initial, "Visual changes must preserve text metrics");
@@ -1626,7 +1627,7 @@ internal static class Program
                 Frame(root);
                 Check(rules.Calls == 1 && ReferenceEquals(cached, editor.Tokens));
                 editor.Language = ScriptLanguage.Python;
-                editor.KeywordColor = Color.Gold;
+                editor.Keyword = Color.Gold.ToBrush();
                 Frame(root);
                 Check(rules.Calls == 1, "Unused built-in language or palette changes must not reclassify custom syntax");
                 var font = new CountingFont
@@ -1969,20 +1970,20 @@ internal static class Program
                     Check(skin.TryGetColor("text", out Color text) && text == skin.GetColor("text"));
                     root.SetSkin(skin);
                     Frame(root);
-                    Check(button.TextColor == text);
+                    Check(button.Foreground == text);
                     root.Registry.Styles["Button"]["Opacity"] = "0.85";
                 }
 
                 root.SetSkin(skins[0]);
                 Frame(root);
-                Check(button.TextColor == skins[0].GetColor("text"));
+                Check(button.Foreground == skins[0].GetColor("text"));
                 Check(button.Opacity == .85f, "Application properties not declared by a new skin must survive theme switching");
-                button.TextColor = Color.Magenta;
+                button.Foreground = Color.Magenta.ToBrush();
                 foreach (var skin in skins)
                 {
                     root.SetSkin(skin);
                     Frame(root);
-                    Check(button.TextColor == Color.Magenta, "Local control assignments must take priority over every skin");
+                    Check(button.Foreground.ToColor() == Color.Magenta, "Local control assignments must take priority over every skin");
                 }
 
                 int styles = root.Registry.Styles.Count;

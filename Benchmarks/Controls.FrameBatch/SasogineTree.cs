@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls.Drawing;
@@ -26,7 +27,7 @@ internal sealed class SasogineTree : IBenchmarkTree
             Padding = Insets2.Zero,
             Margin = Insets2.Zero,
             Spacing = 0,
-            Background = Color.Transparent
+            Background = Color.Transparent.ToBrush()
         };
         _buttons = new Button[spec.Count];
         for (int row = 0; row < spec.Rows; row++)
@@ -38,17 +39,17 @@ internal sealed class SasogineTree : IBenchmarkTree
                 Padding = Insets2.Zero,
                 Margin = Insets2.Zero,
                 Spacing = 2,
-                Background = Color.Transparent
+                Background = Color.Transparent.ToBrush()
             };
             for (int column = 0; column < spec.Columns; column++)
             {
                 var text = new TextBlock
                 {
                     Text = "UI",
-                    TextColor = Color.White,
+                    Foreground = Color.White.ToBrush(),
                     Padding = Insets2.Zero,
                     Margin = Insets2.Zero,
-                    Background = Color.Transparent,
+                    Background = Color.Transparent.ToBrush(),
                     HorizontalAlignment = LayoutAlignment.Center,
                     VerticalAlignment = LayoutAlignment.Center
                 };
@@ -62,10 +63,10 @@ internal sealed class SasogineTree : IBenchmarkTree
                     Padding = Insets2.Zero,
                     Margin = Insets2.Zero,
                     BorderThickness = 0,
-                    Background = new Color(35, 49, 66),
-                    HoverBackground = new Color(35, 49, 66),
-                    PressedBackground = new Color(35, 49, 66),
-                    FocusColor = Color.Transparent
+                    Background = new Color(35, 49, 66).ToBrush(),
+                    HoverBackground = new Color(35, 49, 66).ToBrush(),
+                    PressedBackground = new Color(35, 49, 66).ToBrush(),
+                    FocusedBorder = Color.Transparent.ToBrush()
                 };
                 line.Add(button);
                 _buttons[row * spec.Columns + column] = button;

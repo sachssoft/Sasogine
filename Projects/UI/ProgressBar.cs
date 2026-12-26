@@ -137,7 +137,7 @@ public sealed partial class ProgressBar : OrientedRangeControl
             string text = Fraction.ToString("P0", System.Globalization.CultureInfo.InvariantCulture);
             var font = GetFont(context);
             Size2 size = font.Measure(text);
-            context.DrawText(font, text, new Vector2(track.X + (track.Width - size.Width) / 2, track.Y + (track.Height - size.Height) / 2), IsAvailable() ? TextColor : DisabledTextColor);
+            context.DrawText(font, text, new Vector2(track.X + (track.Width - size.Width) / 2, track.Y + (track.Height - size.Height) / 2), IsAvailable() ? Foreground : DisabledForeground);
         }
     }
 

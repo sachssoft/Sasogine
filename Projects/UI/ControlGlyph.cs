@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using System;
 
@@ -23,7 +24,7 @@ internal sealed class ControlGlyph : Control
         var b = new Bounds2(0, 0, Bounds.Width, Bounds.Height);
         Vector2 c = new(b.Width / 2, b.Height / 2);
         float r = MathF.Max(1, MathF.Min(b.Width, b.Height) / 2 - 2);
-        Color color = IsAvailable() ? ConfigTextColor : ConfigDisabledTextColor;
+        Brush color = IsAvailable() ? ConfigForeground : ConfigDisabledForeground;
         if (_kind == ControlGlyphKind.Calendar)
         {
             context.StrokeRectangle(new Bounds2(c.X - r, c.Y - r, r * 2, r * 2), color, 1);
@@ -51,7 +52,7 @@ internal sealed class ControlGlyph : Control
 
         bool vertical = _kind is ControlGlyphKind.Up or ControlGlyphKind.Down;
         bool end = _kind is ControlGlyphKind.Down or ControlGlyphKind.Right;
-        if (context.DrawSkinStylePart(vertical ? "ScrollBar.Vertical" : "ScrollBar.Horizontal", end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", IsAvailable() ? Color.White : ConfigDisabledTextColor))
+        if ((IsAvailable() || ConfigDisabledForeground.TryGetColor(out _)) && context.DrawSkinStylePart(vertical ? "ScrollBar.Vertical" : "ScrollBar.Horizontal", end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", IsAvailable() ? Color.White : ConfigDisabledForeground.ToColor()))
             return;
         Vector2 tip = _kind switch
         {

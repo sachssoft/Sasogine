@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Gameplay.Curves;
@@ -21,8 +22,8 @@ public partial class CurveControl : Control
     /// <summary>Identifies changes to Curve.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs CurveChangedArgs = new(nameof(Curve));
 
-    /// <summary>Identifies changes to CurveColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveColorChangedArgs = new(nameof(CurveColor));
+    /// <summary>Identifies changes to CurveStroke.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CurveStrokeChangedArgs = new(nameof(CurveStroke));
 
     /// <summary>Identifies changes to CurveLineThickness.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs CurveLineThicknessChangedArgs = new(nameof(CurveLineThickness));
@@ -33,8 +34,8 @@ public partial class CurveControl : Control
     /// <summary>Identifies changes to CurveViewMinimum.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs CurveViewMinimumChangedArgs = new(nameof(CurveViewMinimum));
 
-    /// <summary>Identifies changes to GridColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs GridColorChangedArgs = new(nameof(GridColor));
+    /// <summary>Identifies changes to Grid.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs GridChangedArgs = new(nameof(Grid));
 
     /// <summary>Identifies changes to Interpolation.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs InterpolationChangedArgs = new(nameof(Interpolation));
@@ -42,8 +43,8 @@ public partial class CurveControl : Control
     /// <summary>Identifies changes to IsReadOnly.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs IsReadOnlyChangedArgs = new(nameof(IsReadOnly));
 
-    /// <summary>Identifies changes to PointColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs PointColorChangedArgs = new(nameof(PointColor));
+    /// <summary>Identifies changes to Point.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs PointChangedArgs = new(nameof(Point));
 
     /// <summary>Identifies changes to PointRadius.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs PointRadiusChangedArgs = new(nameof(PointRadius));
@@ -106,13 +107,13 @@ public partial class CurveControl : Control
     private MouseButton _button;
 
     /// <summary>Stores grid color.</summary>
-    private StyleProperty<Color> _gridColor = new(new Color(43, 57, 76));
+    private StyleProperty<Brush> _styleGrid = new(new Color(43, 57, 76).ToBrush());
 
-    /// <summary>Stores style curve color.</summary>
-    private StyleProperty<Color> _styleCurveColor = new(new Color(65, 199, 223));
+    /// <summary>Stores style curve stroke brush.</summary>
+    private StyleProperty<Brush> _styleCurveStroke = new(new Color(65, 199, 223).ToBrush());
 
-    /// <summary>Stores style point color.</summary>
-    private StyleProperty<Color> _stylePointColor = new(new Color(227, 234, 244));
+    /// <summary>Stores style point brush.</summary>
+    private StyleProperty<Brush> _stylePoint = new(new Color(227, 234, 244).ToBrush());
 
     /// <summary>Stores style interpolation.</summary>
     private StyleProperty<CurveInterpolation?> _styleInterpolation = new(null);
@@ -499,37 +500,41 @@ public partial class CurveControl : Control
     [StyleProperty(Category = "Appearance")]
     public float PointRadius { get => ConfigPointRadius; set => ConfigPointRadius = value; }
 
-    internal Color ConfigCurveColor
+    internal Brush ConfigCurveStroke
     {
-        get => _styleCurveColor.Value;
+        get => _styleCurveStroke.Value;
         set
         {
-            if (_styleCurveColor.SetLocal(value))
-                NotifyPropertyChanged(CurveColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleCurveStroke.SetLocal(value))
+                NotifyPropertyChanged(CurveStrokeChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or sets CurveColor; a local assignment overrides the style.
+    /// Gets or sets CurveStroke; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color CurveColor { get => ConfigCurveColor; set => ConfigCurveColor = value; }
+    public Brush CurveStroke { get => ConfigCurveStroke; set => ConfigCurveStroke = value; }
 
-    internal Color ConfigPointColor
+    internal Brush ConfigPoint
     {
-        get => _stylePointColor.Value;
+        get => _stylePoint.Value;
         set
         {
-            if (_stylePointColor.SetLocal(value))
-                NotifyPropertyChanged(PointColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_stylePoint.SetLocal(value))
+                NotifyPropertyChanged(PointChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or sets PointColor; a local assignment overrides the style.
+    /// Gets or sets Point; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color PointColor { get => ConfigPointColor; set => ConfigPointColor = value; }
+    public Brush Point { get => ConfigPoint; set => ConfigPoint = value; }
 
     internal Vector2 ConfigCurveViewMinimum
     {
@@ -578,21 +583,23 @@ public partial class CurveControl : Control
     /// </summary>
     public EditableCurve DefaultCurve { get => ConfigDefaultCurve; }
 
-    internal Color ConfigGridColor
+    internal Brush ConfigGrid
     {
-        get => _gridColor.Value;
+        get => _styleGrid.Value;
         set
         {
-            if (_gridColor.SetLocal(value))
-                NotifyPropertyChanged(GridColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleGrid.SetLocal(value))
+                NotifyPropertyChanged(GridChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or sets the curve grid color.
+    /// Gets or sets the curve grid brush.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color GridColor { get => ConfigGridColor; set => ConfigGridColor = value; }
+    public Brush Grid { get => ConfigGrid; set => ConfigGrid = value; }
 
     private void TrackCurve()
     {
@@ -1284,9 +1291,9 @@ public partial class CurveControl : Control
         {
             switch (entry.Key)
             {
-                case nameof(GridColor):
-                    if (_gridColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(GridColorChangedArgs);
+                case nameof(Grid):
+                    if (_styleGrid.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(GridChangedArgs);
                     break;
                 case nameof(IsReadOnly):
                     if (_styleIsReadOnly.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
@@ -1336,13 +1343,13 @@ public partial class CurveControl : Control
                     if (_stylePointRadius.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(PointRadiusChangedArgs);
                     break;
-                case nameof(CurveColor):
-                    if (_styleCurveColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(CurveColorChangedArgs);
+                case nameof(CurveStroke):
+                    if (_styleCurveStroke.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(CurveStrokeChangedArgs);
                     break;
-                case nameof(PointColor):
-                    if (_stylePointColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(PointColorChangedArgs);
+                case nameof(Point):
+                    if (_stylePoint.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(PointChangedArgs);
                     break;
                 case nameof(CurveViewMinimum):
                     if (_styleCurveViewMinimum.Apply(Converters.Convert<Vector2>("Vector2", entry.Value)))
@@ -1385,10 +1392,10 @@ public partial class CurveControl : Control
                 return _styleCurveLineThickness.HasLocalValue;
             case nameof(PointRadius):
                 return _stylePointRadius.HasLocalValue;
-            case nameof(CurveColor):
-                return _styleCurveColor.HasLocalValue;
-            case nameof(PointColor):
-                return _stylePointColor.HasLocalValue;
+            case nameof(CurveStroke):
+                return _styleCurveStroke.HasLocalValue;
+            case nameof(Point):
+                return _stylePoint.HasLocalValue;
             case nameof(CurveViewMinimum):
                 return _styleCurveViewMinimum.HasLocalValue;
             case nameof(CurveViewMaximum):
@@ -1453,13 +1460,13 @@ public partial class CurveControl : Control
                 if (_stylePointRadius.ClearLocal())
                     NotifyPropertyChanged(PointRadiusChangedArgs);
                 return;
-            case nameof(CurveColor):
-                if (_styleCurveColor.ClearLocal())
-                    NotifyPropertyChanged(CurveColorChangedArgs);
+            case nameof(CurveStroke):
+                if (_styleCurveStroke.ClearLocal())
+                    NotifyPropertyChanged(CurveStrokeChangedArgs);
                 return;
-            case nameof(PointColor):
-                if (_stylePointColor.ClearLocal())
-                    NotifyPropertyChanged(PointColorChangedArgs);
+            case nameof(Point):
+                if (_stylePoint.ClearLocal())
+                    NotifyPropertyChanged(PointChangedArgs);
                 return;
             case nameof(CurveViewMinimum):
                 if (_styleCurveViewMinimum.ClearLocal())
@@ -1479,7 +1486,7 @@ public partial class CurveControl : Control
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        _gridColor.BeginStyle(new Color(43, 57, 76));
+        _styleGrid.BeginStyle(new Color(43, 57, 76).ToBrush());
         if (_styleIsReadOnly.BeginStyle(false))
             NotifyPropertyChanged(IsReadOnlyChangedArgs);
         if (_styleSelectedIndex.BeginStyle(-1))
@@ -1504,10 +1511,10 @@ public partial class CurveControl : Control
             NotifyPropertyChanged(CurveLineThicknessChangedArgs);
         if (_stylePointRadius.BeginStyle(5f))
             NotifyPropertyChanged(PointRadiusChangedArgs);
-        if (_styleCurveColor.BeginStyle(new Color(65, 199, 223)))
-            NotifyPropertyChanged(CurveColorChangedArgs);
-        if (_stylePointColor.BeginStyle(new Color(227, 234, 244)))
-            NotifyPropertyChanged(PointColorChangedArgs);
+        if (_styleCurveStroke.BeginStyle(new Color(65, 199, 223).ToBrush()))
+            NotifyPropertyChanged(CurveStrokeChangedArgs);
+        if (_stylePoint.BeginStyle(new Color(227, 234, 244).ToBrush()))
+            NotifyPropertyChanged(PointChangedArgs);
         if (_styleCurveViewMinimum.BeginStyle(Vector2.Zero))
             NotifyPropertyChanged(CurveViewMinimumChangedArgs);
         if (_styleCurveViewMaximum.BeginStyle(Vector2.One))
@@ -1544,15 +1551,15 @@ public partial class CurveControl : Control
             NotifyPropertyChanged(CurveLineThicknessChangedArgs);
         if (_stylePointRadius.CommitStyle())
             NotifyPropertyChanged(PointRadiusChangedArgs);
-        if (_styleCurveColor.CommitStyle())
-            NotifyPropertyChanged(CurveColorChangedArgs);
-        if (_stylePointColor.CommitStyle())
-            NotifyPropertyChanged(PointColorChangedArgs);
+        if (_styleCurveStroke.CommitStyle())
+            NotifyPropertyChanged(CurveStrokeChangedArgs);
+        if (_stylePoint.CommitStyle())
+            NotifyPropertyChanged(PointChangedArgs);
         if (_styleCurveViewMinimum.CommitStyle())
             NotifyPropertyChanged(CurveViewMinimumChangedArgs);
         if (_styleCurveViewMaximum.CommitStyle())
             NotifyPropertyChanged(CurveViewMaximumChangedArgs);
-        if (_gridColor.CommitStyle())
-            NotifyPropertyChanged(GridColorChangedArgs);
+        if (_styleGrid.CommitStyle())
+            NotifyPropertyChanged(GridChangedArgs);
     }
 }

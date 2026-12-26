@@ -58,7 +58,7 @@ internal sealed class LogoCanvas : Control
             context.DrawLine(new(x, 0), new(x, Bounds.Height), grid);
         for (float y = 24; y < Bounds.Height; y += 32)
             context.DrawLine(new(0, y), new(Bounds.Width, y), grid);
-        context.DrawText(context.DefaultFont, "ENTITY / LOGO", new(24, 22), TextColor);
+        context.DrawText(context.DefaultFont, "ENTITY / LOGO", new(24, 22), Foreground);
         if (!_entity.IsVisible)
             return;
         float scale = MathF.Min(Bounds.Width / 760, Bounds.Height / 670);
@@ -71,7 +71,7 @@ internal sealed class LogoCanvas : Control
         }
 
         var font = TitleFont ?? context.DefaultFont;
-        context.DrawText(font, _entity.Title, new((Bounds.Width - _titleSize.Width) / 2, Bounds.Height * .72f), TextColor);
+        context.DrawText(font, _entity.Title, new((Bounds.Width - _titleSize.Width) / 2, Bounds.Height * .72f), Foreground);
         context.DrawText(context.DefaultFont, _entity.Subtitle, new((Bounds.Width - _subtitleSize.Width) / 2, Bounds.Height * .72f + 64), new Color(139, 157, 184));
         context.DrawText(context.DefaultFont, "Definition → Entity → cached geometry", new(24, Bounds.Height - 42), new Color(139, 157, 184));
     }

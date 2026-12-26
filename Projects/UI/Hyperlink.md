@@ -17,7 +17,7 @@ link.NavigateRequested += (_, _) => Navigate(link.NavigateUri!);
 
 Activation order is `Clicked`, command execution, `IsVisited = true`, then `NavigateRequested` when a target exists. Changing the URI's original text, including its fragment, resets `IsVisited`. Applications can also reset or set this state directly.
 
-Central styles and local overrides support `TextColor`, `HoverTextColor`, `PressedTextColor`, `VisitedTextColor`, `DisabledTextColor` and `Underline`. Held state takes priority over hover/focus, followed by visited and normal colors. Disabled links use the disabled color. All five bundled skins provide link colors without requiring a new atlas texture.
+Central styles and local overrides support `Foreground`, `HoverForeground`, `PressedForeground`, `VisitedForeground`, `DisabledForeground` and `Underline`. Held state takes priority over hover/focus, followed by visited and normal colors. Disabled links use the disabled color. All five bundled skins provide link colors without requiring a new atlas texture.
 
 Text content reuses one presenter across assignments. Underline geometry is measured only with changed text, wrapping or font resources; state color changes retain geometry. Fonts with ink metrics place one-unit underlines one to two logical units below the bottom of the lowercase letter a, consistently across lines. Descenders may intersect the underline. Extra layout height is reserved when necessary. Fonts without ink metrics retain their logical-height-based underline placement. To wrap generated text, configure its existing TextBlock presenter:
 

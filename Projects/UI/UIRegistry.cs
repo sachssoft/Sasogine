@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Graphics.Text;
@@ -24,6 +25,7 @@ public sealed class UIRegistry
     {
         Fonts = fonts ?? new FontRegistry();
         FontBackend = fontBackend;
+        Converters = new ValueConverterRegistry(Brushes);
         Styles = CreateStandardStyles();
         Register("Panel", static () => new Panel());
         Register(nameof(ItemsControl), static () => new ItemsControl());
@@ -64,7 +66,10 @@ public sealed class UIRegistry
     /// <summary>
     /// Gets explicit style converters.
     /// </summary>
-    public ValueConverterRegistry Converters { get; } = new();
+    public ValueConverterRegistry Converters
+    {
+        get;
+    }
     /// <summary>
     /// Gets the explicit built-in and application-specific inspector editor factories.
     /// </summary>
@@ -131,14 +136,14 @@ public sealed class UIRegistry
         styles.Register("Panel", new Style { BasedOn = "Control" });
         styles.Register(nameof(ItemsControl), new Style { BasedOn = "Panel", Padding = Insets2.Zero });
         styles.Register(nameof(SegmentedControl), new Style { BasedOn = nameof(ItemsControl), IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Horizontal, Spacing = 0 });
-        styles.Register("SegmentedControl.Segment", new Style { BasedOn = "ContentControl", IsFocusable = false, Padding = new Insets2(12, 7), MinHeight = 32, Background = new Color(48, 52, 64), HoverBackground = new Color(64, 72, 92), PressedBackground = new Color(36, 84, 132), DisabledBackground = new Color(32, 34, 40) });
+        styles.Register("SegmentedControl.Segment", new Style { BasedOn = "ContentControl", IsFocusable = false, Padding = new Insets2(12, 7), MinHeight = 32, Background = new Color(48, 52, 64).ToBrush(), HoverBackground = new Color(64, 72, 92).ToBrush(), PressedBackground = new Color(36, 84, 132).ToBrush(), DisabledBackground = new Color(32, 34, 40).ToBrush() });
         styles.Register(nameof(Canvas), new Style { BasedOn = "Panel", Padding = Insets2.Zero, IsFocusable = true });
         styles.Register("StackPanel", new Style { BasedOn = "Panel" });
-        styles.Register("Inspector.MultiValue", new Style { BasedOn = "Grid", Spacing = 4, Background = Color.Transparent, BorderThickness = 0 });
-        styles.Register("Inspector.PropertyMenu", new Style { BasedOn = "Control", IsFocusable = true, Width = 26, Height = 30, Padding = Insets2.Zero, Background = new Color(32, 35, 42), HoverBackground = new Color(53, 59, 70), PressedBackground = new Color(23, 26, 32), DisabledBackground = new Color(28, 30, 35), TextColor = new Color(230, 233, 239), DisabledTextColor = new Color(115, 121, 132), BorderThickness = 0, VerticalAlignment = LayoutAlignment.Start });
-        styles.Register("Inspector.Component", new Style { BasedOn = "Grid", Spacing = 2, Background = Color.Transparent, BorderThickness = 0 });
+        styles.Register("Inspector.MultiValue", new Style { BasedOn = "Grid", Spacing = 4, Background = Color.Transparent.ToBrush(), BorderThickness = 0 });
+        styles.Register("Inspector.PropertyMenu", new Style { BasedOn = "Control", IsFocusable = true, Width = 26, Height = 30, Padding = Insets2.Zero, Background = new Color(32, 35, 42).ToBrush(), HoverBackground = new Color(53, 59, 70).ToBrush(), PressedBackground = new Color(23, 26, 32).ToBrush(), DisabledBackground = new Color(28, 30, 35).ToBrush(), Foreground = new Color(230, 233, 239).ToBrush(), DisabledForeground = new Color(115, 121, 132).ToBrush(), BorderThickness = 0, VerticalAlignment = LayoutAlignment.Start });
+        styles.Register("Inspector.Component", new Style { BasedOn = "Grid", Spacing = 2, Background = Color.Transparent.ToBrush(), BorderThickness = 0 });
         styles.Register("Label", new Style { BasedOn = "Control" });
-        styles.Register("Button", new Style { BasedOn = "ContentControl", IsFocusable = true, Padding = new Insets2(12, 7), Background = new Color(48, 52, 64), ContentHorizontalAlignment = LayoutAlignment.Center, HoverBackground = new Color(64, 72, 92), PressedBackground = new Color(36, 84, 132), DisabledBackground = new Color(32, 34, 40), FocusColor = new Color(100, 180, 255) });
+        styles.Register("Button", new Style { BasedOn = "ContentControl", IsFocusable = true, Padding = new Insets2(12, 7), Background = new Color(48, 52, 64).ToBrush(), ContentHorizontalAlignment = LayoutAlignment.Center, HoverBackground = new Color(64, 72, 92).ToBrush(), PressedBackground = new Color(36, 84, 132).ToBrush(), DisabledBackground = new Color(32, 34, 40).ToBrush(), FocusedBorder = new Color(100, 180, 255).ToBrush() });
         AddStandardStyles(styles);
         return styles;
     }
@@ -156,7 +161,7 @@ public sealed class UIRegistry
     /// Gets or sets file system.
     /// </summary>
     public IFileDialogProvider FileSystem { get; set; } = new LocalFileDialogProvider();
-    internal System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, Color>> SkinColors { get; } = new(System.StringComparer.Ordinal);
+    internal System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, Brush>> SkinBrushes { get; } = new(System.StringComparer.Ordinal);
 
     private void RegisterControls()
     {
@@ -245,69 +250,69 @@ public sealed class UIRegistry
         styles.Register("Carousel.Previous", new Style { BasedOn = "Button", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0 });
         styles.Register("Carousel.Next", new Style { BasedOn = "Button", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0 });
         styles.Register(nameof(PageIndicator), new Style { BasedOn = "Control", Padding = Insets2.Zero, Orientation = Orientation.Horizontal, IsFocusable = false });
-        styles.Register("PageIndicator.Dot", new Style { BasedOn = "ToggleButton", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent });
-        styles.Register("Carousel.Indicator", new Style { BasedOn = "PageIndicator.Dot", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent });
-        styles.Register("IconValueDisplay", new Style { BasedOn = "Control", UseStyle = true, Spacing = 8, Padding = new Insets2(10, 6), Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1 });
+        styles.Register("PageIndicator.Dot", new Style { BasedOn = "ToggleButton", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent.ToBrush() });
+        styles.Register("Carousel.Indicator", new Style { BasedOn = "PageIndicator.Dot", Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, BorderThickness = 0, Background = Color.Transparent.ToBrush() });
+        styles.Register("IconValueDisplay", new Style { BasedOn = "Control", UseStyle = true, Spacing = 8, Padding = new Insets2(10, 6), Background = new Color(28, 35, 48).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1 });
         styles.Register("HeaderContentControl", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("EdgePanel", new Style { BasedOn = "StackPanel", Orientation = Orientation.Horizontal });
-        styles.Register("GroupBox", new Style { BasedOn = "HeaderContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch, Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1 });
+        styles.Register("GroupBox", new Style { BasedOn = "HeaderContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch, Background = new Color(28, 35, 48).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1 });
         styles.Register("Expander", new Style { BasedOn = "GroupBox" });
         styles.Register(nameof(Header), new Style { BasedOn = "GroupBox" });
         styles.Register("ValueTextBox", new Style { BasedOn = "Control" });
-        styles.Register("ValueBar", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, MinHeight = 32, Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), HoverBackground = new Color(32, 68, 83), PressedBackground = new Color(65, 130, 153), BorderThickness = 1 });
+        styles.Register("ValueBar", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, MinHeight = 32, Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), HoverBackground = new Color(32, 68, 83).ToBrush(), PressedBackground = new Color(65, 130, 153).ToBrush(), BorderThickness = 1 });
         styles.Register("ValueTextBox.Range", new Style { BasedOn = "ValueBar" });
         styles.Register("ValueTextBox.Editor", new Style { BasedOn = "TextBox", MinWidth = 0, MinHeight = 0, Padding = new Insets2(8, 4) });
         styles.Register("ValueTextBox.Arrow", new Style { BasedOn = "RepeatButton", MinWidth = 0, MinHeight = 0, Padding = Insets2.Zero });
-        styles.Register("Chart", new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), Padding = new Insets2(8) });
+        styles.Register("Chart", new Style { BasedOn = "Control", Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), Padding = new Insets2(8) });
         styles.Register("ScriptTextBox", new Style { BasedOn = "TextBox" });
-        styles.Register("CurveControl", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(12), Background = new Color(16, 23, 34), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 160, TextColor = new Color(157, 179, 201) });
+        styles.Register("CurveControl", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(12), Background = new Color(16, 23, 34).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1, MinHeight = 160, Foreground = new Color(157, 179, 201).ToBrush() });
         styles.Register("TreeView", new Style { BasedOn = "ListBox", Padding = new Insets2(2), IsFocusable = true });
-        styles.Register("Calendar", new Style { BasedOn = "Control", Padding = new Insets2(8), IsFocusable = true, Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1 });
+        styles.Register("Calendar", new Style { BasedOn = "Control", Padding = new Insets2(8), IsFocusable = true, Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1 });
         styles.Register("Calendar.DayText", new Style { BasedOn = "TextBlock" });
-        styles.Register("Calendar.OutsideDayText", new Style { BasedOn = "Calendar.DayText", TextColor = new Color(115, 132, 153) });
-        styles.Register("Calendar.Day", new Style { BasedOn = "Button", Padding = Insets2.Zero, Background = Color.Transparent });
-        styles.Register("Calendar.SelectedDay", new Style { BasedOn = "Calendar.Day", Background = new Color(33, 70, 84), BorderColor = new Color(65, 199, 223), BorderThickness = 1 });
-        styles.Register("Calendar.OutsideDay", new Style { BasedOn = "Calendar.Day", TextColor = new Color(115, 132, 153) });
-        styles.Register("Calendar.Today", new Style { BasedOn = "Calendar.Day", BorderColor = new Color(65, 199, 223), BorderThickness = 1 });
-        styles.Register("DatePicker", new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
-        styles.Register("DatePicker.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });
-        styles.Register(nameof(TimePicker), new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
-        styles.Register("TimePicker.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });
+        styles.Register("Calendar.OutsideDayText", new Style { BasedOn = "Calendar.DayText", Foreground = new Color(115, 132, 153).ToBrush() });
+        styles.Register("Calendar.Day", new Style { BasedOn = "Button", Padding = Insets2.Zero, Background = Color.Transparent.ToBrush() });
+        styles.Register("Calendar.SelectedDay", new Style { BasedOn = "Calendar.Day", Background = new Color(33, 70, 84).ToBrush(), Border = new Color(65, 199, 223).ToBrush(), BorderThickness = 1 });
+        styles.Register("Calendar.OutsideDay", new Style { BasedOn = "Calendar.Day", Foreground = new Color(115, 132, 153).ToBrush() });
+        styles.Register("Calendar.Today", new Style { BasedOn = "Calendar.Day", Border = new Color(65, 199, 223).ToBrush(), BorderThickness = 1 });
+        styles.Register("DatePicker", new Style { BasedOn = "Control", Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1, MinHeight = 36 });
+        styles.Register("DatePicker.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent.ToBrush(), BorderThickness = 0, MinHeight = 0 });
+        styles.Register(nameof(TimePicker), new Style { BasedOn = "Control", Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1, MinHeight = 36 });
+        styles.Register("TimePicker.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent.ToBrush(), BorderThickness = 0, MinHeight = 0 });
         styles.Register("TimePicker.DropDown", new Style { BasedOn = "Button", Padding = Insets2.Zero, MinWidth = 0 });
         styles.Register("TimePicker.Popup", new Style { BasedOn = nameof(Popup) });
         styles.Register("TimePicker.Component", new Style { BasedOn = "NumericSpinner", MinWidth = 0 });
         styles.Register("TimePicker.Action", new Style { BasedOn = "Button", MinWidth = 64 });
-        styles.Register("TimePicker.Error", new Style { BasedOn = "Label", TextColor = new Color(255, 115, 115) });
+        styles.Register("TimePicker.Error", new Style { BasedOn = "Label", Foreground = new Color(255, 115, 115).ToBrush() });
         styles.Register("RepeatButton", new Style { BasedOn = "Button" });
-        styles.Register("NumericSpinner", new Style { BasedOn = "Control", Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92), BorderThickness = 1, MinHeight = 36 });
-        styles.Register("NumericSpinner.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent, BorderThickness = 0, MinHeight = 0 });
+        styles.Register("NumericSpinner", new Style { BasedOn = "Control", Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1, MinHeight = 36 });
+        styles.Register("NumericSpinner.Editor", new Style { BasedOn = "TextBox", Background = Color.Transparent.ToBrush(), BorderThickness = 0, MinHeight = 0 });
         styles.Register("NumericSpinner.Arrow", new Style { BasedOn = "RepeatButton", Padding = Insets2.Zero, MinHeight = 0 });
         styles.Register(nameof(ProgressBar), new Style { BasedOn = "Control", IsFocusable = false, IsHitTestVisible = false, Padding = Insets2.Zero });
         styles.Register(nameof(Separator), new Style { BasedOn = "Control", IsFocusable = false, IsHitTestVisible = false, Padding = Insets2.Zero });
-        styles.Register("Spinner", new Style { BasedOn = "Control", TextColor = new Color(65, 199, 223), IsHitTestVisible = false });
+        styles.Register("Spinner", new Style { BasedOn = "Control", Foreground = new Color(65, 199, 223).ToBrush(), IsHitTestVisible = false });
         styles.Register("PasswordBox", new Style { BasedOn = "TextBox" });
-        styles.Register("ToolTip", new Style { BasedOn = "ContentControl", Background = new Color(36, 46, 62), BorderColor = new Color(65, 199, 223), BorderThickness = 1, Padding = new Insets2(10), IsHitTestVisible = false });
-        styles.Register("VirtualJoystick", new Style { BasedOn = "Control", Padding = new Insets2(8), Radius = 64, ThumbSize = new Size2(40), DeadZone = .12f, Background = Color.Transparent, BorderColor = new Color(56, 71, 92), PressedBackground = new Color(65, 199, 223), TextColor = new Color(157, 179, 201), DisabledBackground = new Color(50, 58, 70) });
+        styles.Register("ToolTip", new Style { BasedOn = "ContentControl", Background = new Color(36, 46, 62).ToBrush(), Border = new Color(65, 199, 223).ToBrush(), BorderThickness = 1, Padding = new Insets2(10), IsHitTestVisible = false });
+        styles.Register("VirtualJoystick", new Style { BasedOn = "Control", Padding = new Insets2(8), Radius = 64, ThumbSize = new Size2(40), DeadZone = .12f, Background = Color.Transparent.ToBrush(), Border = new Color(56, 71, 92).ToBrush(), PressedBackground = new Color(65, 199, 223).ToBrush(), Foreground = new Color(157, 179, 201).ToBrush(), DisabledBackground = new Color(50, 58, 70).ToBrush() });
         styles.Register("Grid", new Style { BasedOn = "Control", Padding = Insets2.Zero });
         styles.Register("TabControl", new Style { BasedOn = "Control", Padding = Insets2.Zero });
-        styles.Register("TabItem", new Style { BasedOn = "ContentControl", Padding = new Insets2(12), Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1, ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
+        styles.Register("TabItem", new Style { BasedOn = "ContentControl", Padding = new Insets2(12), Background = new Color(28, 35, 48).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1, ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("TabControl.Header", new Style { BasedOn = "ToggleButton", Height = 38, Padding = new Insets2(14, 6) });
-        styles.Register("DataTable", new Style { BasedOn = "ListBox", HeaderHeight = 34, BorderColor = new Color(43, 57, 76), MinHeight = 80 });
+        styles.Register("DataTable", new Style { BasedOn = "ListBox", HeaderHeight = 34, Border = new Color(43, 57, 76).ToBrush(), MinHeight = 80 });
         styles.Register("ContentControl", new Style { BasedOn = "Control" });
         styles.Register(nameof(Border), new Style { BasedOn = nameof(ContentControl), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
-        styles.Register(nameof(Hyperlink), new Style { BasedOn = "ContentControl", IsFocusable = true, Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start, TextColor = new Color(80, 170, 255), ContentHorizontalAlignment = LayoutAlignment.Start, ContentVerticalAlignment = LayoutAlignment.Center });
+        styles.Register(nameof(Hyperlink), new Style { BasedOn = "ContentControl", IsFocusable = true, Padding = Insets2.Zero, MinWidth = 0, MinHeight = 0, HorizontalAlignment = LayoutAlignment.Start, VerticalAlignment = LayoutAlignment.Start, Foreground = new Color(80, 170, 255).ToBrush(), ContentHorizontalAlignment = LayoutAlignment.Start, ContentVerticalAlignment = LayoutAlignment.Center });
         styles.Register("InspectorView", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Start });
         styles.Register("Image", new Style { BasedOn = "Control" });
-        styles["Control"].FocusColor = new Color(65, 199, 223);
+        styles["Control"].FocusedBorder = new Color(65, 199, 223).ToBrush();
         styles.Register(nameof(ToggleButtonBase), new Style { BasedOn = "Button" });
         styles.Register(nameof(ToggleButton), new Style { BasedOn = nameof(ToggleButtonBase) });
-        styles.Register(nameof(ToggleSwitch), new Style { BasedOn = "ToggleButton", IsFocusable = true, MinWidth = 52, MinHeight = 44, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start, Background = new Color(75, 85, 100), PressedBackground = new Color(65, 199, 223), DisabledBackground = new Color(50, 57, 67) });
+        styles.Register(nameof(ToggleSwitch), new Style { BasedOn = "ToggleButton", IsFocusable = true, MinWidth = 52, MinHeight = 44, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start, Background = new Color(75, 85, 100).ToBrush(), PressedBackground = new Color(65, 199, 223).ToBrush(), DisabledBackground = new Color(50, 57, 67).ToBrush() });
         styles.Register("CheckBox", new Style { BasedOn = "ToggleButton", IsFocusable = true, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start });
         styles.Register(nameof(SelectorButton), new Style { BasedOn = nameof(ToggleButtonBase) });
         styles.Register(nameof(RadioButton), new Style { BasedOn = nameof(SelectorButton), IsFocusable = true, Padding = Insets2.Zero, ContentHorizontalAlignment = LayoutAlignment.Start });
         styles.Register("Slider.Horizontal", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Horizontal, MinHeight = 24 });
         styles.Register("Slider.Vertical", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Vertical, MinWidth = 24 });
-        styles.Register("RotationControl", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(8), MinWidth = 100, MinHeight = 100, Background = new Color(17, 24, 35), BorderColor = new Color(65, 83, 105), TextColor = new Color(65, 199, 223) });
+        styles.Register("RotationControl", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(8), MinWidth = 100, MinHeight = 100, Background = new Color(17, 24, 35).ToBrush(), Border = new Color(65, 83, 105).ToBrush(), Foreground = new Color(65, 199, 223).ToBrush() });
         styles.Register(nameof(TimelineControl), new Style { BasedOn = nameof(Control), IsFocusable = true, Padding = Insets2.Zero, MinWidth = 180, MinHeight = 100 });
         styles.Register(nameof(GridSplitter), new Style { BasedOn = nameof(Control), IsFocusable = true, Padding = Insets2.Zero, BorderThickness = 0 });
         styles.Register("TextBlock", new Style { BasedOn = "Label" });
@@ -319,8 +324,8 @@ public sealed class UIRegistry
         styles.Register("ScrollBar.Vertical", new Style { BasedOn = "Control", IsFocusable = true, Padding = Insets2.Zero, Orientation = Orientation.Vertical });
         styles.Register("ScrollBar", new Style { BasedOn = "ScrollBar.Vertical" });
         styles.Register("ScrollViewer", new Style { IsSwipeEnabled = true, IsMouseDragEnabled = false, SwipeThreshold = 12, BasedOn = "Panel", Padding = Insets2.Zero });
-        styles.Register("TextBox", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(10, 6), MinHeight = 32, Background = new Color(20, 28, 40), BorderColor = new Color(56, 71, 92) });
-        styles.Register("ListBox", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(2), Background = new Color(20, 28, 40) });
+        styles.Register("TextBox", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(10, 6), MinHeight = 32, Background = new Color(20, 28, 40).ToBrush(), Border = new Color(56, 71, 92).ToBrush() });
+        styles.Register("ListBox", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(2), Background = new Color(20, 28, 40).ToBrush() });
         styles.Register("AssetView", new Style { BasedOn = "ListBox" });
         styles.Register("AssetPickerDialog", new Style { BasedOn = "Dialog", Title = "Choose asset", Width = 720, Height = 520 });
         styles.Register("ReferencePicker", new Style { BasedOn = "ContentControl", MinHeight = 32 });
@@ -328,9 +333,9 @@ public sealed class UIRegistry
         styles.Register("WrapPanel", new Style { BasedOn = "Panel", Padding = Insets2.Zero, Spacing = 8 });
         styles.Register("TiledPanel", new Style { BasedOn = "Panel", Padding = Insets2.Zero, Spacing = 8 });
         styles.Register(nameof(AdaptiveTilePanel), new Style { BasedOn = "Panel", Padding = Insets2.Zero, Spacing = 8 });
-        styles.Register("MenuBar", new Style { BasedOn = "Control", IsFocusable = true, Height = 36, Padding = Insets2.Zero, BorderColor = new Color(56, 71, 92) });
+        styles.Register("MenuBar", new Style { BasedOn = "Control", IsFocusable = true, Height = 36, Padding = Insets2.Zero, Border = new Color(56, 71, 92).ToBrush() });
         styles.Register("ContextMenu", new Style { BasedOn = "Control", IsFocusable = true, Padding = new Insets2(6) });
-        styles.Register(nameof(Popup), new Style { BasedOn = nameof(ContentControl), Background = new Color(28, 35, 48), BorderColor = new Color(56, 71, 92), BorderThickness = 1, Padding = new Insets2(6), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
+        styles.Register(nameof(Popup), new Style { BasedOn = nameof(ContentControl), Background = new Color(28, 35, 48).ToBrush(), Border = new Color(56, 71, 92).ToBrush(), BorderThickness = 1, Padding = new Insets2(6), ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch });
         styles.Register("Window", new Style { BasedOn = "ContentControl", ContentHorizontalAlignment = LayoutAlignment.Stretch, ContentVerticalAlignment = LayoutAlignment.Stretch, Width = 560, Height = 360, MinWidth = 220, MinHeight = 120, Padding = new Insets2(16), TitlebarHeight = 36 });
         styles.Register("Dialog", new Style { BasedOn = "Window" });
         styles.Register("FileDialog.ConfirmButton", new Style { BasedOn = "Button", Width = 90, Height = 32 });

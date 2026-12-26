@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 
 namespace Sachssoft.Engine.Controls.Examples;
@@ -14,7 +15,7 @@ internal sealed class ControlsStylingPage : StackPanel
         var buttons = new WrapPanel { Spacing = 8 };
         buttons.Add(new Button { Content = "Default", Width = 160, Height = 36 });
         buttons.Add(new Button { Content = "Disabled", IsEnabled = false, Width = 160, Height = 36 });
-        buttons.Add(new Button { Content = "Local text color", TextColor = Color.Gold, Width = 160, Height = 36 });
+        buttons.Add(new Button { Content = "Local text color", Foreground = Color.Gold.ToBrush(), Width = 160, Height = 36 });
         Add(buttons);
         Add(new Separator());
 

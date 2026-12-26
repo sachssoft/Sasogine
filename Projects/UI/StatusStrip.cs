@@ -34,7 +34,7 @@ public partial class StatusStrip : ContentControl
     public override void ApplyStyle(Style style)
     {
         base.ApplyStyle(style);
-        if (style.Values.TryGetValue(nameof(Length), out string? text) && _length.Apply(Converters.Convert<GridLength>("GridLength", text)))
+        if (style.Values.TryGetValue(nameof(Length), out object? text) && _length.Apply(Converters.Convert<GridLength>("GridLength", text)))
             NotifyPropertyChanged(LengthChangedArgs);
     }
 

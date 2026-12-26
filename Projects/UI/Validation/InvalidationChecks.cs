@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls;
@@ -118,8 +119,8 @@ internal static class InvalidationChecks
         workspace.Update(frame, layout);
         check(root.Measurements == rootMeasures && branch.Measurements == branchMeasures && child.Measurements == childMeasures && root.Arrangements == rootArranges && child.Arrangements == childArranges, "Visual invalidation performs neither measurement nor arrangement");
         revision = root.VisualRevision;
-        child.Background = Color.Red;
-        child.BorderColor = Color.Blue;
+        child.Background = Color.Red.ToBrush();
+        child.Border = Color.Blue.ToBrush();
         child.Opacity = .5f;
         workspace.Update(frame, layout);
         check(root.VisualRevision > revision && root.Measurements == rootMeasures && root.Arrangements == rootArranges, "Color and opacity changes invalidate visuals while preserving geometry");

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -55,12 +56,12 @@ internal static class HyperlinkChecks
         check(workspace.Registry.Create(nameof(Hyperlink)) is Hyperlink, "The hyperlink factory is built in");
         var presenter = (HyperlinkTextPresenter)link.ContentPresenter!;
         check(link.Bounds.Width == 72 && link.Bounds.Height == 16 && presenter.UnderlineSegments.Count == 1, "Default links size to their text with a cached underline");
-        check(link.EffectiveTextColor == link.TextColor && !link.IsVisited, "An idle unvisited link uses its normal text color");
+        check(link.EffectiveForeground == link.Foreground && !link.IsVisited, "An idle unvisited link uses its normal text color");
         Frame(new ControlInputEvent(ControlInputEventType.PointerMove, new Vector2(10, 8)));
-        check(link.EffectiveTextColor == link.HoverTextColor && executions == 0, "Hover changes appearance without activation");
+        check(link.EffectiveForeground == link.HoverForeground && executions == 0, "Hover changes appearance without activation");
         check(workspace.HasHoveredHyperlink, "Mouse hover over hyperlink content requests a hand cursor");
         Frame(new ControlInputEvent(ControlInputEventType.PointerDown, new Vector2(10, 8)));
-        check(link.IsHeld && link.EffectiveTextColor == link.PressedTextColor && executions == 0, "Pointer down shows the held state without requesting navigation");
+        check(link.IsHeld && link.EffectiveForeground == link.PressedForeground && executions == 0, "Pointer down shows the held state without requesting navigation");
         Frame(new ControlInputEvent(ControlInputEventType.PointerUp, new Vector2(10, 8)));
         check(link.IsPressed && link.IsVisited && executions == 1 && requests == 1, "Pointer release activates the command and navigation request once");
         check(string.Join(",", order) == "Clicked,Command,Visited,Navigate", "Activation preserves button event ordering before navigation");
@@ -68,7 +69,7 @@ internal static class HyperlinkChecks
         check(!workspace.HasHoveredHyperlink, "Leaving the hyperlink clears the hand cursor request");
         workspace.Focus(null);
         workspace.Update(idle, layout);
-        check(!link.IsPressed && link.EffectiveTextColor == link.VisitedTextColor, "Polling resets next frame and visited links use their state color");
+        check(!link.IsPressed && link.EffectiveForeground == link.VisitedForeground, "Polling resets next frame and visited links use their state color");
         link.NavigateUri = new Uri("https://www.sachssoft.com/#next");
         check(!link.IsVisited, "Changing only a URI fragment resets the visited state");
         workspace.Focus(link);
@@ -83,7 +84,7 @@ internal static class HyperlinkChecks
         allowed = false;
         workspace.Update(idle, layout);
         link.PerformClick();
-        check(!link.IsEnabled && executions == 3 && requests == 3 && link.EffectiveTextColor == link.DisabledTextColor, "CanExecute blocks commands and navigation while showing the disabled color");
+        check(!link.IsEnabled && executions == 3 && requests == 3 && link.EffectiveForeground == link.DisabledForeground, "CanExecute blocks commands and navigation while showing the disabled color");
         check(!workspace.HasHoveredHyperlink, "Disabled hyperlinks do not request the hand cursor");
         allowed = true;
         link.IsEnabled = false;
@@ -115,24 +116,24 @@ internal static class HyperlinkChecks
         var style = new Style
         {
             BasedOn = nameof(Hyperlink),
-            HoverTextColor = Color.Red,
+            HoverForeground = Color.Red.ToBrush(),
             Underline = false
         };
         workspace.Styles.Register("Test.Hyperlink", style);
         link.StyleId = "Test.Hyperlink";
         workspace.Update(idle, layout);
-        check(link.HoverTextColor == Color.Red && !link.Underline, "Link presentation resolves from central styles");
-        link.HoverTextColor = Color.Green;
-        style.HoverTextColor = Color.Blue;
+        check(link.HoverForeground.ToColor() == Color.Red && !link.Underline, "Link presentation resolves from central styles");
+        link.HoverForeground = Color.Green.ToBrush();
+        style.HoverForeground = Color.Blue.ToBrush();
         workspace.Update(idle, layout);
-        check(link.HoverTextColor == Color.Green, "Local link colors override live style revisions");
-        link.ResetStyleProperty(nameof(Hyperlink.HoverTextColor));
-        check(link.HoverTextColor == Color.Blue, "Reset restores the current styled link color");
+        check(link.HoverForeground.ToColor() == Color.Green, "Local link colors override live style revisions");
+        link.ResetStyleProperty(nameof(Hyperlink.HoverForeground));
+        check(link.HoverForeground.ToColor() == Color.Blue, "Reset restores the current styled link color");
         int measurements = font.Measurements;
         workspace.Focus(null);
         link.IsVisited = false;
         link.Underline = true;
-        link.VisitedTextColor = Color.Purple;
+        link.VisitedForeground = Color.Purple.ToBrush();
         workspace.Update(idle, layout);
         check(font.Measurements == measurements, "Link color and visited state changes do not remeasure text");
         font.Scale = 1.5f;
@@ -188,12 +189,12 @@ internal static class HyperlinkChecks
             themedWorkspace.Update(idle, layout);
             check(themed.IsFocusable && themed.Padding.Equals(Insets2.Zero) && themed.Underline,
                 "Skins retain hyperlink keyboard and text-only layout defaults: " + skinName);
-            check(themed.TextColor == skin.GetColor("accent") && themed.DisabledTextColor == skin.GetColor("muted"),
+            check(themed.Foreground == skin.GetColor("accent") && themed.DisabledForeground == skin.GetColor("muted"),
                 "Link colors resolve through the skin palette: " + skinName);
             Color visitedColor = skinName == "Light" ? new Color(112, 74, 166)
                 : skinName == "Medieval" ? new Color(185, 149, 198) : new Color(178, 147, 232);
-            check(themed.HoverTextColor == skin.GetColor("text") && themed.PressedTextColor == skin.GetColor("accent")
-                && themed.VisitedTextColor == visitedColor, "Skins apply all hyperlink-specific state colors: " + skinName);
+            check(themed.HoverForeground == skin.GetColor("text") && themed.PressedForeground == skin.GetColor("accent")
+                && themed.VisitedForeground == visitedColor, "Skins apply all hyperlink-specific state colors: " + skinName);
             themedWorkspace.Focus(themed);
             themedWorkspace.Update(new ControlInputFrame(idle.Size, TimeSpan.Zero, new[]
             {

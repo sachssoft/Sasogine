@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
@@ -10,7 +11,7 @@ namespace LayoutCacheProbe;
 /// <summary>Checks that drawing never measures text or rebuilds its prepared placement.</summary>
 internal sealed class CacheApplication : GameApplicationBase
 {
-    private readonly TextBlock _text = new() { Text = "Cached text", Width = 500, Height = 150, Padding = new Insets2(16), Background = new Color(35,49,66), TextColor = Color.White };
+    private readonly TextBlock _text = new() { Text = "Cached text", Width = 500, Height = 150, Padding = new Insets2(16), Background = new Color(35,49,66).ToBrush(), Foreground = Color.White.ToBrush() };
     private Workspace? _workspace;
     private ProbeFont? _font;
     private ControlDrawContext? _draw;
@@ -61,7 +62,7 @@ internal sealed class CacheApplication : GameApplicationBase
         _text.TextHorizontalAlignment = LayoutAlignment.End;
         Prepare(); DrawChecked();
         if (_font.Measurements != baseline || _font.LastPosition.X <= initial.X) throw new InvalidOperationException("Cached alignment did not update.");
-        _text.TextColor = Color.Yellow;
+        _text.Foreground = Color.Yellow.ToBrush();
         _text.Opacity = .75f;
         Prepare(); DrawChecked();
         if (_font.Measurements != baseline) throw new InvalidOperationException("Visual change measured text.");

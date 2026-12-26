@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using System.ComponentModel;
 
 namespace Sachssoft.Engine.Controls.Inspection;
@@ -13,11 +14,11 @@ public sealed partial class InspectorPropertyMenu : Button
     private readonly ContextMenu _menu = new()
     {
         UseSkin = false,
-        Background = new Color(28, 31, 38),
-        HoverBackground = new Color(53, 59, 70),
-        TextColor = new Color(230, 233, 239),
-        DisabledTextColor = new Color(115, 121, 132),
-        BorderColor = new Color(65, 71, 83),
+        Background = new Color(28, 31, 38).ToBrush(),
+        HoverBackground = new Color(53, 59, 70).ToBrush(),
+        Foreground = new Color(230, 233, 239).ToBrush(),
+        DisabledForeground = new Color(115, 121, 132).ToBrush(),
+        Border = new Color(65, 71, 83).ToBrush(),
         BorderThickness = 1
     };
 
@@ -152,9 +153,9 @@ public sealed partial class InspectorPropertyMenu : Button
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
-        Color background = !IsAvailable() ? DisabledBackground : IsHeld ? PressedBackground : IsPointerOver ? HoverBackground : Background;
+        Brush background = !IsAvailable() ? DisabledBackground : IsHeld ? PressedBackground : IsPointerOver ? HoverBackground : Background;
         context.FillRectangle(LocalBounds, background);
-        Color color = IsAvailable() ? TextColor : DisabledTextColor;
+        Brush color = IsAvailable() ? Foreground : DisabledForeground;
         float x = Bounds.Width / 2 - 1.5f, y = Bounds.Height / 2 - 7.5f;
         for (int i = 0; i < 3; i++)
             context.FillRectangle(new Bounds2(x, y + i * 6, 3, 3), color);

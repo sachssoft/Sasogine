@@ -18,13 +18,13 @@ internal sealed class ExpanderHeaderButton : ToggleButton
         float y = Bounds.Height / 2;
         if (IsChecked == true)
         {
-            context.DrawLine(new(10, y - 2), new(14, y + 2), TextColor, 2);
-            context.DrawLine(new(14, y + 2), new(18, y - 2), TextColor, 2);
+            context.DrawLine(new(10, y - 2), new(14, y + 2), Foreground, 2);
+            context.DrawLine(new(14, y + 2), new(18, y - 2), Foreground, 2);
         }
         else
         {
-            context.DrawLine(new(12, y - 4), new(16, y), TextColor, 2);
-            context.DrawLine(new(16, y), new(12, y + 4), TextColor, 2);
+            context.DrawLine(new(12, y - 4), new(16, y), Foreground, 2);
+            context.DrawLine(new(16, y), new(12, y + 4), Foreground, 2);
         }
     }
 }

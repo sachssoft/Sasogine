@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -43,7 +44,7 @@ public partial class TabControl : ContainerControl
     private readonly ScrollViewer _headerView = new()
     {
         VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
-        Background = Color.Transparent,
+        Background = Color.Transparent.ToBrush(),
         BorderThickness = 0
     };
 
@@ -53,7 +54,7 @@ public partial class TabControl : ContainerControl
         Orientation = Orientation.Horizontal,
         Spacing = 4,
         Padding = new Insets2(1),
-        Background = Color.Transparent
+        Background = Color.Transparent.ToBrush()
     };
 
     /// <summary>Stores the page clipping bounds beside the header strip.</summary>

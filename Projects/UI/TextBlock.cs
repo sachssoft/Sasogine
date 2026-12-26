@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using System;
@@ -277,13 +278,13 @@ public partial class TextBlock : Control
     /// <param name="context">The current drawing context.</param>
     protected virtual void DrawText(ControlDrawContext context)
     {
-        DrawText(context, IsAvailable() ? TextColor : DisabledTextColor);
+        DrawText(context, IsAvailable() ? Foreground : DisabledForeground);
     }
 
-    /// <summary>Draws the cached text layout using a derived control's state color.</summary>
+    /// <summary>Draws the cached text layout using a derived control's state brush.</summary>
     /// <param name="context">The current drawing context.</param>
-    /// <param name="color">The resolved text color.</param>
-    protected void DrawText(ControlDrawContext context, Color color) =>
+    /// <param name="color">The resolved text brush.</param>
+    protected void DrawText(ControlDrawContext context, Brush color) =>
         context.DrawText(_measuredFont!, _displayText, _textPosition, color, _textScaleX);
 
     /// <summary>

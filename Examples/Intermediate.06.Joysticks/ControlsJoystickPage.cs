@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Gameplay.Curves;
 using System;
@@ -19,7 +20,7 @@ public sealed class ControlsJoystickPage : Grid
     {
         Padding = new Insets2(20);
         Spacing = 12;
-        Background = new Color(17, 24, 35);
+        Background = new Color(17, 24, 35).ToBrush();
         _stickView = _sticks.AsReadOnly();
         Rows.Add(new GridRow { Height = GridLength.Auto });
         Rows.Add(new GridRow { Height = GridLength.Auto });
@@ -28,7 +29,7 @@ public sealed class ControlsJoystickPage : Grid
         var gridChild1 = new Label()
         {
             Text = "VIRTUAL JOYSTICKS / MOUSE + MULTITOUCH",
-            TextColor = new Color(65, 199, 223),
+            Foreground = new Color(65, 199, 223).ToBrush(),
             Height = 28
         };
         Children.Add(gridChild1);
@@ -70,8 +71,8 @@ public sealed class ControlsJoystickPage : Grid
             {
                 Padding = new Insets2(14),
                 Spacing = 6,
-                Background = new Color(25, 35, 49),
-                BorderColor = new Color(43, 57, 76),
+                Background = new Color(25, 35, 49).ToBrush(),
+                Border = new Color(43, 57, 76).ToBrush(),
                 BorderThickness = 1
             };
             card.Rows.Add(new GridRow { Height = GridLength.Auto });
@@ -80,7 +81,7 @@ public sealed class ControlsJoystickPage : Grid
             var gridChild3 = new Label()
             {
                 Text = title,
-                TextColor = new Color(65, 199, 223),
+                Foreground = new Color(65, 199, 223).ToBrush(),
                 Height = 24
             };
             card.Children.Add(gridChild3);

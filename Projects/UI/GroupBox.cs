@@ -52,7 +52,7 @@ public partial class GroupBox : HeaderContentControl
         if (!context.DrawSkinPart(this, "Background", LocalBounds))
         {
             context.FillRectangle(LocalBounds, Background);
-            context.StrokeRectangle(LocalBounds, BorderColor, MathF.Max(1, BorderThickness));
+            context.StrokeRectangle(LocalBounds, Border, MathF.Max(1, BorderThickness));
         }
     }
 

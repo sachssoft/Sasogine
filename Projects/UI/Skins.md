@@ -97,10 +97,10 @@ Use `{Kind Name}` to distinguish registered resources from literal values. The s
 - `{Font name}` in FontName style values; the existing font lookup resolves the family.
 - `{Style name}` in basedOn and CloseButtonStyle.
 
-A state may alternatively use `value="{TextureRegion name}"` or `value="{Brush name}"`. Specify only one resource attribute. Existing unbraced resource names remain accepted. Direct brush-valued Control properties and general control-document markup are separate API work; the current Color-valued background properties are not changed by this syntax migration.
+A state may alternatively use `value="{TextureRegion name}"` or `value="{Brush name}"`. Specify only one resource attribute. Existing unbraced resource names remain accepted. Visual Control properties use Brush values. Color palette references remain supported for solid colors.
 
 ```xml
-<Value property="TextColor" value="{Color text}" />
+<Value property="Foreground" value="{Color text}" />
 <State name="Normal" region="{TextureRegion button_normal}" />
 <State name="Hover" brush="{Brush Button.Fill}" />
 ```

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 
 namespace Sachssoft.Engine.Controls.Examples;
@@ -50,7 +51,7 @@ internal sealed class LogoInspectorView : IDisposable
             Spacing = 2
         };
         heading.Add(new TextBlock { Text = "SASOGINE   /   ENTITY INSPECTOR" });
-        heading.Add(new TextBlock { Text = "Live definition editing · expandable groups · tracked collections", TextColor = new Color(139, 157, 184) });
+        heading.Add(new TextBlock { Text = "Live definition editing · expandable groups · tracked collections", Foreground = new Color(139, 157, 184).ToBrush() });
         page.Children.Add(heading);
         page.Cells.Put(heading, 0, 0, columnSpan: 2);
         page.Children.Add(Canvas);
@@ -106,7 +107,7 @@ internal sealed class LogoInspectorView : IDisposable
         page.Children.Add(InspectorTabs);
         page.Cells.Put(InspectorTabs, 1, 1);
         Workspace = new Workspace(page);
-        Workspace.Styles.Register("Logo.Canvas", new Style { BasedOn = "Control", Background = new Color(12, 18, 29), TextColor = new Color(237, 243, 255) });
+        Workspace.Styles.Register("Logo.Canvas", new Style { BasedOn = "Control", Background = new Color(12, 18, 29).ToBrush(), Foreground = new Color(237, 243, 255).ToBrush() });
     }
 
     private static void DescribeAccent(InspectorView fields, LogoAccentDefinition item)

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -332,7 +333,8 @@ public sealed partial class ScrollBar : OrientedRangeControl
             bool end = i == 1;
             Bounds2 b = AxisRect(end ? AxisLength - Arrow : 0, Arrow);
             context.DrawSkinStylePart(style, end ? "IncreaseButton" : "DecreaseButton", b, state);
-            context.DrawSkinStylePart(style, end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", IsAvailable() ? Color.White : ConfigDisabledTextColor);
+            if (IsAvailable() || ConfigDisabledForeground.TryGetColor(out _))
+                context.DrawSkinStylePart(style, end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", IsAvailable() ? Color.White : ConfigDisabledForeground.ToColor());
         }
     }
 

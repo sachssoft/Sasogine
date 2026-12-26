@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
@@ -535,7 +536,7 @@ public sealed partial class RotationControl : Control
         Vector2 center = _center - new Vector2(Bounds.X, Bounds.Y);
         string state = !IsEnabled ? "Disabled" : IsEditing ? "Pressed" : IsPointerOver ? "Hover" : "Normal";
         var area = new Bounds2(center.X - _radius, center.Y - _radius, _radius * 2, _radius * 2);
-        Color ink = IsEnabled ? ConfigTextColor : ConfigDisabledTextColor;
+        Brush ink = IsEnabled ? ConfigForeground : ConfigDisabledForeground;
         if (!c.DrawSkinPart(this, "Dial", area, state))
         {
             Vector2 previous = center + new Vector2(_radius, 0);
@@ -543,7 +544,7 @@ public sealed partial class RotationControl : Control
             {
                 float a = j * float.Tau / 96;
                 Vector2 next = center + new Vector2(float.Cos(a), float.Sin(a)) * _radius;
-                c.DrawLine(previous, next, BorderColor, 2);
+                c.DrawLine(previous, next, Border, 2);
                 previous = next;
             }
         }
@@ -552,7 +553,7 @@ public sealed partial class RotationControl : Control
         {
             float a = j * float.Tau / 12;
             Vector2 axis = new(float.Cos(a), float.Sin(a));
-            c.DrawLine(center + axis * (_radius - 6), center + axis * _radius, BorderColor, j % 3 == 0 ? 2 : 1);
+            c.DrawLine(center + axis * (_radius - 6), center + axis * _radius, Border, j % 3 == 0 ? 2 : 1);
         }
 
         float radians = AngleDegrees * float.Pi / 180;

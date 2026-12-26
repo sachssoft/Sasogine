@@ -38,8 +38,8 @@ Alle neuen Einstellungen unterstützen Styles, lokale Overrides und `ResetStyleP
 
 ## Appearance
 
-- `ShowTitlebar`, `TitleHorizontalAlignment`, `TitleVerticalAlignment`, `TitlePadding`, `TitlebarBackground`, `TitlebarTextColor` and `TitlebarFontSize` customize the title bar independently of the content.
+- `ShowTitlebar`, `TitleHorizontalAlignment`, `TitleVerticalAlignment`, `TitlePadding`, `TitlebarBackground`, `TitlebarForeground` and `TitlebarFontSize` customize the title bar independently of the content.
 - `CloseButtonWidth`, `CloseButtonHeight` (null = available title-bar height), `CloseButtonMargin` and `CloseButtonIconSize` configure the same geometry for rendering and hit testing. The default margin remains zero for compatibility.
 - `CloseButtonStyle` optionally selects an XML-skin style with `CloseButton` and `CloseGlyph` parts. Missing parts fall back to the window skin.
-- `ShowShadow`, `ShadowColor`, `ShadowOpacity`, `ShadowSize` and `ShadowOffset` configure the shadow drawn outside the window. It uses the existing NineSlice shadow or a rectangle-based fallback, without new shaders, effects or render targets. Shadows do not participate in layout or input.
+- `ShowShadow`, `Shadow`, `ShadowOpacity`, `ShadowSize` and `ShadowOffset` configure the shadow drawn outside the window. It uses the existing NineSlice shadow or a rectangle-based fallback, without new shaders, effects or render targets. Shadows do not participate in layout or input.
 - These settings support typed styles, XML skins, local overrides and style resets. Title-only font sizing requires a resizable registered font and a workspace.

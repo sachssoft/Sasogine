@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -29,8 +30,8 @@ public sealed partial class TimelineControl : ContainerControl
     /// <summary>Identifies changes to <see cref="Duration"/>.</summary>
     private static readonly PropertyChangedEventArgs DurationArgs = new(nameof(Duration));
 
-    /// <summary>Identifies changes to <see cref="GridColor"/>.</summary>
-    private static readonly PropertyChangedEventArgs GridColorArgs = new(nameof(GridColor));
+    /// <summary>Identifies changes to <see cref="Grid"/>.</summary>
+    private static readonly PropertyChangedEventArgs GridArgs = new(nameof(Grid));
 
     /// <summary>Identifies changes to <see cref="IsEditing"/>.</summary>
     private static readonly PropertyChangedEventArgs IsEditingArgs = new(nameof(IsEditing));
@@ -56,8 +57,8 @@ public sealed partial class TimelineControl : ContainerControl
     /// <summary>Identifies changes to <see cref="PlaybackRate"/>.</summary>
     private static readonly PropertyChangedEventArgs PlaybackRateArgs = new(nameof(PlaybackRate));
 
-    /// <summary>Identifies changes to <see cref="PlayheadColor"/>.</summary>
-    private static readonly PropertyChangedEventArgs PlayheadColorArgs = new(nameof(PlayheadColor));
+    /// <summary>Identifies changes to <see cref="Playhead"/>.</summary>
+    private static readonly PropertyChangedEventArgs PlayheadArgs = new(nameof(Playhead));
 
     /// <summary>Identifies changes to <see cref="ResizeHandleWidth"/>.</summary>
     private static readonly PropertyChangedEventArgs ResizeHandleWidthArgs = new(nameof(ResizeHandleWidth));
@@ -137,17 +138,17 @@ public sealed partial class TimelineControl : ContainerControl
     /// <summary>Stores the button that started the captured gesture.</summary>
     private MouseButton _button;
 
-    /// <summary>Stores the style value and local override for GridColor.</summary>
-    private StyleProperty<Color> _styleGridColor = new(Color.Gray * 0.5f);
+    /// <summary>Stores the style value and local override for Grid.</summary>
+    private StyleProperty<Brush> _styleGrid = new((Color.Gray * 0.5f).ToBrush());
 
     /// <summary>Stores the style value and local override for ItemBackground.</summary>
-    private StyleProperty<Color> _styleItemBackground = new(new Color(57, 112, 165));
+    private StyleProperty<Brush> _styleItemBackground = new(new Color(57, 112, 165).ToBrush());
 
-    /// <summary>Stores the style value and local override for PlayheadColor.</summary>
-    private StyleProperty<Color> _stylePlayheadColor = new(new Color(255, 183, 55));
+    /// <summary>Stores the style value and local override for Playhead.</summary>
+    private StyleProperty<Brush> _stylePlayhead = new(new Color(255, 183, 55).ToBrush());
 
     /// <summary>Stores the style value and local override for SelectedItemBackground.</summary>
-    private StyleProperty<Color> _styleSelectedItemBackground = new(new Color(48, 148, 210));
+    private StyleProperty<Brush> _styleSelectedItemBackground = new(new Color(48, 148, 210).ToBrush());
 
     /// <summary>Stores the style value and local override for ResizeHandleWidth.</summary>
     private StyleProperty<float> _styleResizeHandleWidth = new(6f);
@@ -349,11 +350,13 @@ public sealed partial class TimelineControl : ContainerControl
 
     /// <summary>Gets or sets the default block fill color. Local assignments override styling.</summary>
     [StyleProperty(Category = "Appearance")]
-    public Color ItemBackground
+    public Brush ItemBackground
     {
         get => _styleItemBackground.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
+
             if (_styleItemBackground.SetLocal(value))
                 NotifyPropertyChanged(ItemBackgroundArgs);
         }
@@ -361,11 +364,13 @@ public sealed partial class TimelineControl : ContainerControl
 
     /// <summary>Gets or sets the fill color of the selected block. Local assignments override styling.</summary>
     [StyleProperty(Category = "Appearance")]
-    public Color SelectedItemBackground
+    public Brush SelectedItemBackground
     {
         get => _styleSelectedItemBackground.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
+
             if (_styleSelectedItemBackground.SetLocal(value))
                 NotifyPropertyChanged(SelectedItemBackgroundArgs);
         }
@@ -373,25 +378,29 @@ public sealed partial class TimelineControl : ContainerControl
 
     /// <summary>Gets or sets the row separator and time grid color. Local assignments override styling.</summary>
     [StyleProperty(Category = "Appearance")]
-    public Color GridColor
+    public Brush Grid
     {
-        get => _styleGridColor.Value;
+        get => _styleGrid.Value;
         set
         {
-            if (_styleGridColor.SetLocal(value))
-                NotifyPropertyChanged(GridColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleGrid.SetLocal(value))
+                NotifyPropertyChanged(GridArgs);
         }
     }
 
     /// <summary>Gets or sets the playhead and ruler indicator color. Local assignments override styling.</summary>
     [StyleProperty(Category = "Appearance")]
-    public Color PlayheadColor
+    public Brush Playhead
     {
-        get => _stylePlayheadColor.Value;
+        get => _stylePlayhead.Value;
         set
         {
-            if (_stylePlayheadColor.SetLocal(value))
-                NotifyPropertyChanged(PlayheadColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_stylePlayhead.SetLocal(value))
+                NotifyPropertyChanged(PlayheadArgs);
         }
     }
 
@@ -685,7 +694,7 @@ public sealed partial class TimelineControl : ContainerControl
             return;
         }
 
-        if (name is nameof(ItemBackground) or nameof(SelectedItemBackground) or nameof(GridColor) or nameof(PlayheadColor) or
+        if (name is nameof(ItemBackground) or nameof(SelectedItemBackground) or nameof(Grid) or nameof(Playhead) or
             nameof(ResizeHandleWidth) or nameof(Time) or nameof(IsEditing) or nameof(WasEditCompleted) or nameof(SelectedItem) or
             nameof(SelectedTrack) or nameof(IsReadOnly) or nameof(IsPlaying) or nameof(Loop) or nameof(PlaybackRate) or
             nameof(Command) or nameof(CommandParameter) or nameof(SnapInterval) or nameof(MinimumItemDuration))
@@ -1218,26 +1227,26 @@ public sealed partial class TimelineControl : ContainerControl
                 }
                 case nameof(ItemBackground):
                 {
-                    Color value = Converters.Convert<Color>("Color", entry.Value);
+                    Brush value = Converters.Convert<Brush>("Brush", entry.Value);
                     if (_styleItemBackground.Apply(value)) NotifyPropertyChanged(ItemBackgroundArgs);
                     break;
                 }
                 case nameof(SelectedItemBackground):
                 {
-                    Color value = Converters.Convert<Color>("Color", entry.Value);
+                    Brush value = Converters.Convert<Brush>("Brush", entry.Value);
                     if (_styleSelectedItemBackground.Apply(value)) NotifyPropertyChanged(SelectedItemBackgroundArgs);
                     break;
                 }
-                case nameof(GridColor):
+                case nameof(Grid):
                 {
-                    Color value = Converters.Convert<Color>("Color", entry.Value);
-                    if (_styleGridColor.Apply(value)) NotifyPropertyChanged(GridColorArgs);
+                    Brush value = Converters.Convert<Brush>("Brush", entry.Value);
+                    if (_styleGrid.Apply(value)) NotifyPropertyChanged(GridArgs);
                     break;
                 }
-                case nameof(PlayheadColor):
+                case nameof(Playhead):
                 {
-                    Color value = Converters.Convert<Color>("Color", entry.Value);
-                    if (_stylePlayheadColor.Apply(value)) NotifyPropertyChanged(PlayheadColorArgs);
+                    Brush value = Converters.Convert<Brush>("Brush", entry.Value);
+                    if (_stylePlayhead.Apply(value)) NotifyPropertyChanged(PlayheadArgs);
                     break;
                 }
             }
@@ -1253,8 +1262,8 @@ public sealed partial class TimelineControl : ContainerControl
         nameof(ResizeHandleWidth) => _styleResizeHandleWidth.HasLocalValue,
         nameof(ItemBackground) => _styleItemBackground.HasLocalValue,
         nameof(SelectedItemBackground) => _styleSelectedItemBackground.HasLocalValue,
-        nameof(GridColor) => _styleGridColor.HasLocalValue,
-        nameof(PlayheadColor) => _stylePlayheadColor.HasLocalValue,
+        nameof(Grid) => _styleGrid.HasLocalValue,
+        nameof(Playhead) => _stylePlayhead.HasLocalValue,
         _ => base.IsStyleLocal(property)
     };
 
@@ -1281,11 +1290,11 @@ public sealed partial class TimelineControl : ContainerControl
             case nameof(SelectedItemBackground):
                 if (_styleSelectedItemBackground.ClearLocal()) NotifyPropertyChanged(SelectedItemBackgroundArgs);
                 break;
-            case nameof(GridColor):
-                if (_styleGridColor.ClearLocal()) NotifyPropertyChanged(GridColorArgs);
+            case nameof(Grid):
+                if (_styleGrid.ClearLocal()) NotifyPropertyChanged(GridArgs);
                 break;
-            case nameof(PlayheadColor):
-                if (_stylePlayheadColor.ClearLocal()) NotifyPropertyChanged(PlayheadColorArgs);
+            case nameof(Playhead):
+                if (_stylePlayhead.ClearLocal()) NotifyPropertyChanged(PlayheadArgs);
                 break;
             default: base.ResetStyleProperty(property); break;
         }
@@ -1299,10 +1308,10 @@ public sealed partial class TimelineControl : ContainerControl
         _styleRulerHeight.BeginStyle(28f);
         _styleTrackHeaderWidth.BeginStyle(140f);
         _styleResizeHandleWidth.BeginStyle(6f);
-        _styleItemBackground.BeginStyle(new Color(57, 112, 165));
-        _styleSelectedItemBackground.BeginStyle(new Color(48, 148, 210));
-        _styleGridColor.BeginStyle(Color.Gray * 0.5f);
-        _stylePlayheadColor.BeginStyle(new Color(255, 183, 55));
+        _styleItemBackground.BeginStyle(new Color(57, 112, 165).ToBrush());
+        _styleSelectedItemBackground.BeginStyle(new Color(48, 148, 210).ToBrush());
+        _styleGrid.BeginStyle((Color.Gray * 0.5f).ToBrush());
+        _stylePlayhead.BeginStyle(new Color(255, 183, 55).ToBrush());
     }
 
     /// <inheritdoc/>
@@ -1315,7 +1324,7 @@ public sealed partial class TimelineControl : ContainerControl
         if (_styleResizeHandleWidth.CommitStyle()) NotifyPropertyChanged(ResizeHandleWidthArgs);
         if (_styleItemBackground.CommitStyle()) NotifyPropertyChanged(ItemBackgroundArgs);
         if (_styleSelectedItemBackground.CommitStyle()) NotifyPropertyChanged(SelectedItemBackgroundArgs);
-        if (_styleGridColor.CommitStyle()) NotifyPropertyChanged(GridColorArgs);
-        if (_stylePlayheadColor.CommitStyle()) NotifyPropertyChanged(PlayheadColorArgs);
+        if (_styleGrid.CommitStyle()) NotifyPropertyChanged(GridArgs);
+        if (_stylePlayhead.CommitStyle()) NotifyPropertyChanged(PlayheadArgs);
     }
 }

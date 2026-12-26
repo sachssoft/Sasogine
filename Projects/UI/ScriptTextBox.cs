@@ -1,26 +1,28 @@
+using Sachssoft.Engine.Controls.Brushes;
+
 namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// An editable multiline document with cached built-in or application-defined syntax highlighting.
 /// </summary>
 public partial class ScriptTextBox : TextBox
 {
-    /// <summary>Identifies changes to CommentColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs CommentColorArgs = new(nameof(CommentColor));
+    /// <summary>Identifies changes to Comment.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CommentArgs = new(nameof(Comment));
 
     /// <summary>Identifies changes to Highlighter.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs HighlighterArgs = new(nameof(Highlighter));
 
-    /// <summary>Identifies changes to KeywordColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs KeywordColorArgs = new(nameof(KeywordColor));
+    /// <summary>Identifies changes to Keyword.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs KeywordArgs = new(nameof(Keyword));
 
     /// <summary>Identifies changes to Language.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs LanguageArgs = new(nameof(Language));
 
-    /// <summary>Identifies changes to NumberColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberColorArgs = new(nameof(NumberColor));
+    /// <summary>Identifies changes to Number.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberArgs = new(nameof(Number));
 
-    /// <summary>Identifies changes to StringColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs StringColorArgs = new(nameof(StringColor));
+    /// <summary>Identifies changes to String.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs StringArgs = new(nameof(String));
 
     /// <summary>Stores spans.</summary>
     private readonly List<SyntaxSpan> _spans = new();
@@ -47,16 +49,16 @@ public partial class ScriptTextBox : TextBox
     private List<ScriptToken> _tokens = new();
 
     /// <summary>Stores comment color.</summary>
-    private StyleProperty<Color> _CommentColor = new(new Color(115, 162, 104));
+    private StyleProperty<Brush> _Comment = new(new Color(115, 162, 104).ToBrush());
 
     /// <summary>Stores keyword color.</summary>
-    private StyleProperty<Color> _KeywordColor = new(new Color(107, 177, 255));
+    private StyleProperty<Brush> _Keyword = new(new Color(107, 177, 255).ToBrush());
 
     /// <summary>Stores number color.</summary>
-    private StyleProperty<Color> _NumberColor = new(new Color(181, 206, 168));
+    private StyleProperty<Brush> _Number = new(new Color(181, 206, 168).ToBrush());
 
     /// <summary>Stores string color.</summary>
-    private StyleProperty<Color> _StringColor = new(new Color(215, 164, 112));
+    private StyleProperty<Brush> _String = new(new Color(215, 164, 112).ToBrush());
 
     /// <summary>Stores language.</summary>
     private StyleProperty<ScriptLanguage> _Language = new(ScriptLanguage.Lua);
@@ -115,58 +117,66 @@ public partial class ScriptTextBox : TextBox
     public IReadOnlyList<ScriptToken> Tokens => _view;
 
     /// <summary>
-    /// Gets the effective KeywordColor value or assigns a local override.
+    /// Gets the effective Keyword value or assigns a local override.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color KeywordColor
+    public Brush Keyword
     {
-        get => _KeywordColor.Value;
+        get => _Keyword.Value;
         set
         {
-            if (_KeywordColor.SetLocal(value))
-                NotifyPropertyChanged(KeywordColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_Keyword.SetLocal(value))
+                NotifyPropertyChanged(KeywordArgs);
         }
     }
 
     /// <summary>
-    /// Gets the effective StringColor value or assigns a local override.
+    /// Gets the effective String value or assigns a local override.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color StringColor
+    public Brush String
     {
-        get => _StringColor.Value;
+        get => _String.Value;
         set
         {
-            if (_StringColor.SetLocal(value))
-                NotifyPropertyChanged(StringColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_String.SetLocal(value))
+                NotifyPropertyChanged(StringArgs);
         }
     }
 
     /// <summary>
-    /// Gets the effective CommentColor value or assigns a local override.
+    /// Gets the effective Comment value or assigns a local override.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color CommentColor
+    public Brush Comment
     {
-        get => _CommentColor.Value;
+        get => _Comment.Value;
         set
         {
-            if (_CommentColor.SetLocal(value))
-                NotifyPropertyChanged(CommentColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_Comment.SetLocal(value))
+                NotifyPropertyChanged(CommentArgs);
         }
     }
 
     /// <summary>
-    /// Gets the effective NumberColor value or assigns a local override.
+    /// Gets the effective Number value or assigns a local override.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color NumberColor
+    public Brush Number
     {
-        get => _NumberColor.Value;
+        get => _Number.Value;
         set
         {
-            if (_NumberColor.SetLocal(value))
-                NotifyPropertyChanged(NumberColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_Number.SetLocal(value))
+                NotifyPropertyChanged(NumberArgs);
         }
     }
 
@@ -288,16 +298,16 @@ public partial class ScriptTextBox : TextBox
             int start = position;
             while (position < end && Text[position] != '\n')
                 position++;
-            tokens.Add(new ScriptToken(line, start, Text[start..position], kind, 0) { Color = color });
+            tokens.Add(new ScriptToken(line, start, Text[start..position], kind, 0) { Foreground = color?.ToBrush() });
         }
     }
 
     /// <inheritdoc/>
-    protected override void DrawTextLine(ControlDrawContext context, IFont font, string line, int lineIndex, Vector2 position, Color color)
+    protected override void DrawTextLine(ControlDrawContext context, IFont font, string line, int lineIndex, Vector2 position, Brush brush)
     {
         if (IsPassword)
         {
-            base.DrawTextLine(context, font, line, lineIndex, position, color);
+            base.DrawTextLine(context, font, line, lineIndex, position, brush);
             return;
         }
 
@@ -307,15 +317,15 @@ public partial class ScriptTextBox : TextBox
         for (int i = range.Start; i < range.Start + range.Count; i++)
         {
             var token = _tokens[i];
-            Color tint = !IsAvailable() ? color : token.Color ?? (token.Kind switch
+            Brush foreground = !IsAvailable() ? brush : token.Foreground ?? (token.Kind switch
             {
-                ScriptTokenKind.Keyword => KeywordColor,
-                ScriptTokenKind.String => StringColor,
-                ScriptTokenKind.Comment => CommentColor,
-                ScriptTokenKind.Number => NumberColor,
-                _ => color
+                ScriptTokenKind.Keyword => Keyword,
+                ScriptTokenKind.String => String,
+                ScriptTokenKind.Comment => Comment,
+                ScriptTokenKind.Number => Number,
+                _ => brush
             });
-            context.DrawText(font, _displayTokens[i], new(position.X + token.Offset, position.Y), tint);
+            context.DrawText(font, _displayTokens[i], new(position.X + token.Offset, position.Y), foreground);
         }
     }
 
@@ -330,21 +340,21 @@ public partial class ScriptTextBox : TextBox
                     if (_Language.Apply(Converters.Convert<ScriptLanguage>("ScriptLanguage", entry.Value)))
                         NotifyPropertyChanged(LanguageArgs);
                     break;
-                case nameof(KeywordColor):
-                    if (_KeywordColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(KeywordColorArgs);
+                case nameof(Keyword):
+                    if (_Keyword.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(KeywordArgs);
                     break;
-                case nameof(StringColor):
-                    if (_StringColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(StringColorArgs);
+                case nameof(String):
+                    if (_String.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(StringArgs);
                     break;
-                case nameof(CommentColor):
-                    if (_CommentColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(CommentColorArgs);
+                case nameof(Comment):
+                    if (_Comment.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(CommentArgs);
                     break;
-                case nameof(NumberColor):
-                    if (_NumberColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(NumberColorArgs);
+                case nameof(Number):
+                    if (_Number.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(NumberArgs);
                     break;
             }
     }
@@ -353,10 +363,10 @@ public partial class ScriptTextBox : TextBox
     internal override bool IsStyleLocal(string property) => property switch
     {
         nameof(Language) => _Language.HasLocalValue,
-        nameof(KeywordColor) => _KeywordColor.HasLocalValue,
-        nameof(StringColor) => _StringColor.HasLocalValue,
-        nameof(CommentColor) => _CommentColor.HasLocalValue,
-        nameof(NumberColor) => _NumberColor.HasLocalValue,
+        nameof(Keyword) => _Keyword.HasLocalValue,
+        nameof(String) => _String.HasLocalValue,
+        nameof(Comment) => _Comment.HasLocalValue,
+        nameof(Number) => _Number.HasLocalValue,
         _ => base.IsStyleLocal(property)};
 
     /// <inheritdoc/>
@@ -368,21 +378,21 @@ public partial class ScriptTextBox : TextBox
                 if (_Language.ClearLocal())
                     NotifyPropertyChanged(LanguageArgs);
                 break;
-            case nameof(KeywordColor):
-                if (_KeywordColor.ClearLocal())
-                    NotifyPropertyChanged(KeywordColorArgs);
+            case nameof(Keyword):
+                if (_Keyword.ClearLocal())
+                    NotifyPropertyChanged(KeywordArgs);
                 break;
-            case nameof(StringColor):
-                if (_StringColor.ClearLocal())
-                    NotifyPropertyChanged(StringColorArgs);
+            case nameof(String):
+                if (_String.ClearLocal())
+                    NotifyPropertyChanged(StringArgs);
                 break;
-            case nameof(CommentColor):
-                if (_CommentColor.ClearLocal())
-                    NotifyPropertyChanged(CommentColorArgs);
+            case nameof(Comment):
+                if (_Comment.ClearLocal())
+                    NotifyPropertyChanged(CommentArgs);
                 break;
-            case nameof(NumberColor):
-                if (_NumberColor.ClearLocal())
-                    NotifyPropertyChanged(NumberColorArgs);
+            case nameof(Number):
+                if (_Number.ClearLocal())
+                    NotifyPropertyChanged(NumberArgs);
                 break;
             default:
                 base.ResetStyleProperty(property);
@@ -395,10 +405,10 @@ public partial class ScriptTextBox : TextBox
     {
         base.ResetStyledValues();
         _Language.BeginStyle(ScriptLanguage.Lua);
-        _KeywordColor.BeginStyle(new Color(107, 177, 255));
-        _StringColor.BeginStyle(new Color(215, 164, 112));
-        _CommentColor.BeginStyle(new Color(115, 162, 104));
-        _NumberColor.BeginStyle(new Color(181, 206, 168));
+        _Keyword.BeginStyle(new Color(107, 177, 255).ToBrush());
+        _String.BeginStyle(new Color(215, 164, 112).ToBrush());
+        _Comment.BeginStyle(new Color(115, 162, 104).ToBrush());
+        _Number.BeginStyle(new Color(181, 206, 168).ToBrush());
     }
 
     /// <inheritdoc/>
@@ -407,13 +417,13 @@ public partial class ScriptTextBox : TextBox
         base.CommitStyledValues();
         if (_Language.CommitStyle())
             NotifyPropertyChanged(LanguageArgs);
-        if (_KeywordColor.CommitStyle())
-            NotifyPropertyChanged(KeywordColorArgs);
-        if (_StringColor.CommitStyle())
-            NotifyPropertyChanged(StringColorArgs);
-        if (_CommentColor.CommitStyle())
-            NotifyPropertyChanged(CommentColorArgs);
-        if (_NumberColor.CommitStyle())
-            NotifyPropertyChanged(NumberColorArgs);
+        if (_Keyword.CommitStyle())
+            NotifyPropertyChanged(KeywordArgs);
+        if (_String.CommitStyle())
+            NotifyPropertyChanged(StringArgs);
+        if (_Comment.CommitStyle())
+            NotifyPropertyChanged(CommentArgs);
+        if (_Number.CommitStyle())
+            NotifyPropertyChanged(NumberArgs);
     }
 }

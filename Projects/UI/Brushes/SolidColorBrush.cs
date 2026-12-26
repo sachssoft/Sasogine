@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Controls.Drawing;
 
@@ -9,13 +10,19 @@ namespace Sachssoft.Engine.Controls.Brushes;
 /// </summary>
 public sealed class SolidColorBrush : Brush
 {
+    /// <summary>Stores the premultiplied fill color.</summary>
+    private Color _color;
+
+    /// <summary>Identifies changes to the fill color.</summary>
+    private static readonly PropertyChangedEventArgs ColorChangedArgs = new(nameof(Color));
+
     /// <summary>
     /// Initializes a brush with the specified premultiplied color.
     /// </summary>
     /// <param name="color">The fill color in premultiplied alpha representation.</param>
     public SolidColorBrush(Color color)
     {
-        Color = color;
+        _color = color;
     }
 
     /// <summary>
@@ -23,8 +30,8 @@ public sealed class SolidColorBrush : Brush
     /// </summary>
     public Color Color
     {
-        get;
-        set;
+        get => _color;
+        set => SetNotify(ref _color, value, ColorChangedArgs);
     }
 
     /// <inheritdoc/>

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Input;
@@ -54,7 +55,7 @@ public sealed class ControlsToolsPage : Grid
         };
         line.Series.Add(_frameTimes);
         line.ReferenceBands.Add(new ChartReferenceBand { Minimum = 0, Maximum = 16.7f });
-        line.ReferenceLines.Add(new ChartReferenceLine { Value = 16.7f, Color = Color.Green, Label = "60 FPS", LineStyle = ChartLineStyle.Dashed });
+        line.ReferenceLines.Add(new ChartReferenceLine { Value = 16.7f, Stroke = Color.Green.ToBrush(), Label = "60 FPS", LineStyle = ChartLineStyle.Dashed });
         left.Add(line);
         left.Add(new TextBlock { Text = "FPS / latest samples, 0–200", Height = 24 });
         var bars = new Chart

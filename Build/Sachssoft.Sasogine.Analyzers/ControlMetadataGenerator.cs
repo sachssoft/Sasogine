@@ -504,7 +504,7 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
             (!values.TryGetValue("Precision", out var p) || p.Value is int precision && precision >= 0);
     }
 
-    /// <summary>Emits constants and simple publicly accessible value-type constructions only.</summary>
+    /// <summary>Emits constants, known value-type constructions and explicitly supported conversions.</summary>
     /// <param name="operation">The initializer operation.</param>
     /// <returns>A safe source expression or null for unknown fallbacks.</returns>
     private static string? SafeValue(IOperation operation)
@@ -514,6 +514,22 @@ public sealed class ControlMetadataGenerator : IIncrementalGenerator
 
         if (operation is IConversionOperation conversion)
             return SafeValue(conversion.Operand);
+
+        if (operation is IInvocationOperation invocation)
+        {
+            var method = invocation.TargetMethod.ReducedFrom ?? invocation.TargetMethod;
+
+            if (method.Name == "ToBrush" && method.IsExtensionMethod &&
+                method.ContainingType.ToDisplayString() == "Sachssoft.Engine.Controls.Brushes.BrushExtensions" &&
+                method.Parameters.Length == 1 &&
+                method.Parameters[0].Type.ToDisplayString() == "Microsoft.Xna.Framework.Color")
+            {
+                var operand = invocation.Instance ?? invocation.Arguments.FirstOrDefault()?.Value;
+
+                if (operand is not null && SafeValue(operand) is string color)
+                    return TypeName(method.ContainingType) + ".ToBrush(" + color + ")";
+            }
+        }
 
         if (operation is IDefaultValueOperation && operation.Type is not null)
             return "default(" + TypeName(operation.Type) + ")";

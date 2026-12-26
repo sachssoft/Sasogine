@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -728,7 +729,7 @@ public partial class TreeView : ContainerControl
                     context.DrawSkinStylePart("ListBox", "Item", box, "Selected");
                 }
 
-                Color color = IsAvailable() && row.IsEnabled ? ConfigTextColor : ConfigDisabledTextColor;
+                Brush color = IsAvailable() && row.IsEnabled ? ConfigForeground : ConfigDisabledForeground;
                 float x = clip.X + row.Depth * EffectiveIndent - HorizontalScrollBar.Value;
                 if (row.Item.Items.Count > 0)
                 {

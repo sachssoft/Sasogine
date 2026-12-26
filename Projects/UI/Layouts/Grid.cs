@@ -171,9 +171,9 @@ public partial class Grid : ContainerControl
             return;
         float gap = Spacing;
         for (int r = 1; r < _rows.Count; r++)
-            context.FillRectangle(new Bounds2(Padding.Left, Padding.Top + _rows.Offset(r, gap) - gap / 2, ContentBounds.Width, 1), BorderColor);
+            context.FillRectangle(new Bounds2(Padding.Left, Padding.Top + _rows.Offset(r, gap) - gap / 2, ContentBounds.Width, 1), Border);
         for (int c = 1; c < _columns.Count; c++)
-            context.FillRectangle(new Bounds2(Padding.Left + _columns.Offset(c, gap) - gap / 2, Padding.Top, 1, ContentBounds.Height), BorderColor);
+            context.FillRectangle(new Bounds2(Padding.Left + _columns.Offset(c, gap) - gap / 2, Padding.Top, 1, ContentBounds.Height), Border);
     }
 
     /// <summary>

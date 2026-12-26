@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
@@ -314,9 +315,9 @@ public partial class MenuBar : Control
         {
             popup.Background = Background;
             popup.HoverBackground = HoverBackground;
-            popup.TextColor = TextColor;
-            popup.DisabledTextColor = DisabledTextColor;
-            popup.BorderColor = BorderColor;
+            popup.Foreground = Foreground;
+            popup.DisabledForeground = DisabledForeground;
+            popup.Border = Border;
             popup.BorderThickness = BorderThickness;
         }
 
@@ -517,7 +518,7 @@ public partial class MenuBar : Control
                 {
                     var line = Vertical ? new Bounds2(b.X + 4, b.Y + 4, MathF.Max(0, b.Width - 8), 1) : new Bounds2(b.X + 4, b.Y + 4, 1, MathF.Max(0, b.Height - 8));
                     if (!UseSkin || !context.DrawSkinPart(this, "Separator", line))
-                        context.FillRectangle(line, BorderColor);
+                        context.FillRectangle(line, Border);
                     continue;
                 }
 
@@ -525,7 +526,7 @@ public partial class MenuBar : Control
                     context.DrawSkinPart(this, "Item", b, !item.CanInvoke ? "Disabled" : i == _active ? "Hover" : "Normal");
                 else if (item.CanInvoke && i == _active)
                     context.FillRectangle(b, HoverBackground);
-                Color color = item.CanInvoke ? ConfigTextColor : ConfigDisabledTextColor;
+                Brush color = item.CanInvoke ? ConfigForeground : ConfigDisabledForeground;
                 float textX = b.X + (Vertical ? 32 : 14);
                 if (Vertical && item.IsChecked)
                 {
@@ -554,7 +555,7 @@ public partial class MenuBar : Control
                     }
                 }
                 else if (Vertical && item.ShortcutText.Length > 0)
-                    context.DrawText(font, item.ShortcutText, new Vector2(b.Right - font.Measure(item.ShortcutText).Width - 12, b.Y + (b.Height - font.Measure(item.ShortcutText).Height) / 2), ConfigDisabledTextColor);
+                    context.DrawText(font, item.ShortcutText, new Vector2(b.Right - font.Measure(item.ShortcutText).Width - 12, b.Y + (b.Height - font.Measure(item.ShortcutText).Height) / 2), ConfigDisabledForeground);
             }
     }
 

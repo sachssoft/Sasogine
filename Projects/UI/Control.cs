@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Graphics.Text;
 using System;
 
@@ -16,8 +17,8 @@ public abstract partial class Control : Element
     /// <summary>Identifies changes to Background.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs BackgroundChangedArgs = new(nameof(Background));
 
-    /// <summary>Identifies changes to BorderColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs BorderColorChangedArgs = new(nameof(BorderColor));
+    /// <summary>Identifies changes to Border.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs BorderChangedArgs = new(nameof(Border));
 
     /// <summary>Identifies changes to BorderThickness.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs BorderThicknessChangedArgs = new(nameof(BorderThickness));
@@ -28,11 +29,11 @@ public abstract partial class Control : Element
     /// <summary>Identifies changes to DisabledBackground.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs DisabledBackgroundChangedArgs = new(nameof(DisabledBackground));
 
-    /// <summary>Identifies changes to DisabledTextColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs DisabledTextColorChangedArgs = new(nameof(DisabledTextColor));
+    /// <summary>Identifies changes to DisabledForeground.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs DisabledForegroundChangedArgs = new(nameof(DisabledForeground));
 
-    /// <summary>Identifies changes to FocusColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs FocusColorChangedArgs = new(nameof(FocusColor));
+    /// <summary>Identifies changes to FocusedBorder.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs FocusedBorderChangedArgs = new(nameof(FocusedBorder));
 
     /// <summary>Identifies changes to IsFocused.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs FocusedArgs = new(nameof(IsFocused));
@@ -112,8 +113,8 @@ public abstract partial class Control : Element
     /// <summary>Identifies changes to TabIndex.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs TabIndexChangedArgs = new(nameof(TabIndex));
 
-    /// <summary>Identifies changes to TextColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs TextColorChangedArgs = new(nameof(TextColor));
+    /// <summary>Identifies changes to Foreground.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ForegroundChangedArgs = new(nameof(Foreground));
 
     /// <summary>Identifies changes to ToolTip.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ToolTipChangedArgs = new(nameof(ToolTip));
@@ -161,28 +162,28 @@ public abstract partial class Control : Element
     private Size2 _lastAvailable;
 
     /// <summary>Stores the styled or locally assigned background.</summary>
-    private StyleProperty<Color> _styleBackground = new(Color.Transparent);
+    private StyleProperty<Brush> _styleBackground = new(Color.Transparent.ToBrush());
 
-    /// <summary>Stores the styled or locally assigned border color.</summary>
-    private StyleProperty<Color> _styleBorderColor = new(Color.Transparent);
+    /// <summary>Stores the styled or locally assigned border brush.</summary>
+    private StyleProperty<Brush> _styleBorder = new(Color.Transparent.ToBrush());
 
     /// <summary>Stores the styled or locally assigned disabled background.</summary>
-    private StyleProperty<Color> _styleDisabledBackground = new(Color.Transparent);
+    private StyleProperty<Brush> _styleDisabledBackground = new(Color.Transparent.ToBrush());
 
-    /// <summary>Stores the styled or locally assigned disabled text color.</summary>
-    private StyleProperty<Color> _styleDisabledTextColor = new(new Color(97, 113, 133));
+    /// <summary>Stores the styled or locally assigned disabled foreground.</summary>
+    private StyleProperty<Brush> _styleDisabledForeground = new(new Color(97, 113, 133).ToBrush());
 
-    /// <summary>Stores the styled or locally assigned focus color.</summary>
-    private StyleProperty<Color> _styleFocusColor = new(Color.Transparent);
+    /// <summary>Stores the styled or locally assigned focused border.</summary>
+    private StyleProperty<Brush> _styleFocusedBorder = new(Color.Transparent.ToBrush());
 
     /// <summary>Stores the styled or locally assigned hover background.</summary>
-    private StyleProperty<Color> _styleHoverBackground = new(Color.Transparent);
+    private StyleProperty<Brush> _styleHoverBackground = new(Color.Transparent.ToBrush());
 
     /// <summary>Stores the styled or locally assigned pressed background.</summary>
-    private StyleProperty<Color> _stylePressedBackground = new(Color.Transparent);
+    private StyleProperty<Brush> _stylePressedBackground = new(Color.Transparent.ToBrush());
 
-    /// <summary>Stores the styled or locally assigned text color.</summary>
-    private StyleProperty<Color> _styleTextColor = new(Color.White);
+    /// <summary>Stores the styled or locally assigned foreground.</summary>
+    private StyleProperty<Brush> _styleForeground = new(Color.White.ToBrush());
 
     /// <summary>Stores the styled or locally assigned tool tip content.</summary>
     private StyleProperty<Control?> _styleToolTipContent = new(null);
@@ -306,6 +307,9 @@ public abstract partial class Control : Element
 
     /// <summary>Stores the converter registry revision used by the last style application.</summary>
     private int _appliedConverters = -1;
+
+    /// <summary>Stores the brush registry revision used by the applied style.</summary>
+    private long _appliedBrushRevision = -1;
 
     /// <summary>Stores the style registry revision last applied to this control.</summary>
     private int _appliedRevision = -1;
@@ -535,20 +539,20 @@ public abstract partial class Control : Element
     /// Gets the effective Background value or sets a local override.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color Background
+    public Brush Background
     {
         get => ConfigBackground;
         set => ConfigBackground = value;
     }
 
     /// <summary>
-    /// Gets the effective BorderColor value or sets a local override.
+    /// Gets the effective Border value or sets a local override.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color BorderColor
+    public Brush Border
     {
-        get => ConfigBorderColor;
-        set => ConfigBorderColor = value;
+        get => ConfigBorder;
+        set => ConfigBorder = value;
     }
 
     /// <summary>
@@ -895,26 +899,30 @@ public abstract partial class Control : Element
     /// <summary>
     /// Gets or locally overrides the styled background value.
     /// </summary>
-    internal Color ConfigBackground
+    internal Brush ConfigBackground
     {
         get => _styleBackground.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
+
             if (_styleBackground.SetLocal(value))
                 NotifyPropertyChanged(BackgroundChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or locally overrides the styled border color value.
+    /// Gets or locally overrides the styled border brush value.
     /// </summary>
-    internal Color ConfigBorderColor
+    internal Brush ConfigBorder
     {
-        get => _styleBorderColor.Value;
+        get => _styleBorder.Value;
         set
         {
-            if (_styleBorderColor.SetLocal(value))
-                NotifyPropertyChanged(BorderColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleBorder.SetLocal(value))
+                NotifyPropertyChanged(BorderChangedArgs);
         }
     }
 
@@ -1049,36 +1057,40 @@ public abstract partial class Control : Element
     }
 
     /// <summary>
-    /// Gets or locally overrides the styled text color value.
+    /// Gets or locally overrides the styled foreground value.
     /// </summary>
-    internal Color ConfigTextColor
+    internal Brush ConfigForeground
     {
-        get => _styleTextColor.Value;
+        get => _styleForeground.Value;
         set
         {
-            if (_styleTextColor.SetLocal(value))
-                NotifyPropertyChanged(TextColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleForeground.SetLocal(value))
+                NotifyPropertyChanged(ForegroundChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or sets TextColor; a local assignment overrides the style.
+    /// Gets or sets Foreground; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color TextColor
+    public Brush Foreground
     {
-        get => ConfigTextColor;
-        set => ConfigTextColor = value;
+        get => ConfigForeground;
+        set => ConfigForeground = value;
     }
 
     /// <summary>
     /// Gets or locally overrides the styled hover background value.
     /// </summary>
-    internal Color ConfigHoverBackground
+    internal Brush ConfigHoverBackground
     {
         get => _styleHoverBackground.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
+
             if (_styleHoverBackground.SetLocal(value))
                 NotifyPropertyChanged(HoverBackgroundChangedArgs);
         }
@@ -1088,7 +1100,7 @@ public abstract partial class Control : Element
     /// Gets or sets HoverBackground; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color HoverBackground
+    public Brush HoverBackground
     {
         get => ConfigHoverBackground;
         set => ConfigHoverBackground = value;
@@ -1097,11 +1109,13 @@ public abstract partial class Control : Element
     /// <summary>
     /// Gets or locally overrides the styled pressed background value.
     /// </summary>
-    internal Color ConfigPressedBackground
+    internal Brush ConfigPressedBackground
     {
         get => _stylePressedBackground.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
+
             if (_stylePressedBackground.SetLocal(value))
                 NotifyPropertyChanged(PressedBackgroundChangedArgs);
         }
@@ -1111,7 +1125,7 @@ public abstract partial class Control : Element
     /// Gets or sets PressedBackground; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color PressedBackground
+    public Brush PressedBackground
     {
         get => ConfigPressedBackground;
         set => ConfigPressedBackground = value;
@@ -1120,11 +1134,13 @@ public abstract partial class Control : Element
     /// <summary>
     /// Gets or locally overrides the styled disabled background value.
     /// </summary>
-    internal Color ConfigDisabledBackground
+    internal Brush ConfigDisabledBackground
     {
         get => _styleDisabledBackground.Value;
         set
         {
+            ArgumentNullException.ThrowIfNull(value);
+
             if (_styleDisabledBackground.SetLocal(value))
                 NotifyPropertyChanged(DisabledBackgroundChangedArgs);
         }
@@ -1134,33 +1150,35 @@ public abstract partial class Control : Element
     /// Gets or sets DisabledBackground; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color DisabledBackground
+    public Brush DisabledBackground
     {
         get => ConfigDisabledBackground;
         set => ConfigDisabledBackground = value;
     }
 
     /// <summary>
-    /// Gets or locally overrides the styled focus color value.
+    /// Gets or locally overrides the styled focused border value.
     /// </summary>
-    internal Color ConfigFocusColor
+    internal Brush ConfigFocusedBorder
     {
-        get => _styleFocusColor.Value;
+        get => _styleFocusedBorder.Value;
         set
         {
-            if (_styleFocusColor.SetLocal(value))
-                NotifyPropertyChanged(FocusColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleFocusedBorder.SetLocal(value))
+                NotifyPropertyChanged(FocusedBorderChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or sets FocusColor; a local assignment overrides the style.
+    /// Gets or sets FocusedBorder; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color FocusColor
+    public Brush FocusedBorder
     {
-        get => ConfigFocusColor;
-        set => ConfigFocusColor = value;
+        get => ConfigFocusedBorder;
+        set => ConfigFocusedBorder = value;
     }
 
     /// <summary>
@@ -1190,26 +1208,28 @@ public abstract partial class Control : Element
     }
 
     /// <summary>
-    /// Gets or locally overrides the styled disabled text color value.
+    /// Gets or locally overrides the styled disabled foreground value.
     /// </summary>
-    internal Color ConfigDisabledTextColor
+    internal Brush ConfigDisabledForeground
     {
-        get => _styleDisabledTextColor.Value;
+        get => _styleDisabledForeground.Value;
         set
         {
-            if (_styleDisabledTextColor.SetLocal(value))
-                NotifyPropertyChanged(DisabledTextColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleDisabledForeground.SetLocal(value))
+                NotifyPropertyChanged(DisabledForegroundChangedArgs);
         }
     }
 
     /// <summary>
-    /// Gets or sets DisabledTextColor; a local assignment overrides the style.
+    /// Gets or sets DisabledForeground; a local assignment overrides the style.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color DisabledTextColor
+    public Brush DisabledForeground
     {
-        get => ConfigDisabledTextColor;
-        set => ConfigDisabledTextColor = value;
+        get => ConfigDisabledForeground;
+        set => ConfigDisabledForeground = value;
     }
 
     /// <summary>
@@ -1358,7 +1378,8 @@ public abstract partial class Control : Element
         if (_applyingStyle ||
             (ReferenceEquals(_appliedRegistry, registry.Styles) &&
              _appliedRevision == registry.Styles.Revision &&
-             _appliedConverters == registry.Converters.Revision))
+             _appliedConverters == registry.Converters.Revision &&
+             _appliedBrushRevision == registry.Brushes.Revision))
             return;
         _applyingStyle = true;
         try
@@ -1382,6 +1403,7 @@ public abstract partial class Control : Element
             _appliedRegistry = registry.Styles;
             _appliedRevision = registry.Styles.Revision;
             _appliedConverters = registry.Converters.Revision;
+            _appliedBrushRevision = registry.Brushes.Revision;
         }
         finally
         {
@@ -1421,14 +1443,14 @@ public abstract partial class Control : Element
         if (notification.PropertyName is
             nameof(Opacity) or
             nameof(Background) or
-            nameof(BorderColor) or
-            nameof(TextColor) or
+            nameof(Border) or
+            nameof(Foreground) or
             nameof(HoverBackground) or
             nameof(PressedBackground) or
             nameof(DisabledBackground) or
-            nameof(DisabledTextColor) or
+            nameof(DisabledForeground) or
             nameof(ShowFocusVisual) or
-            nameof(FocusColor) or
+            nameof(FocusedBorder) or
             nameof(IsEnabled) or nameof(IsFocusable) or nameof(IsHitTestVisible) or nameof(TabIndex) or
             nameof(IsItemSelected) or
             "IsPressed" or "IsReleased" or "IsHeld" or
@@ -1847,9 +1869,9 @@ public abstract partial class Control : Element
         if (!DrawsDecoration)
             return;
 
-        context.StrokeRectangle(LocalBounds, BorderColor, BorderThickness);
+        context.StrokeRectangle(LocalBounds, Border, BorderThickness);
         if (IsFocused && ShowFocusVisual && (!UseSkinFocus || !context.DrawSkinPart(this, "Focus", LocalBounds, FocusVisualState)))
-            context.StrokeRectangle(LocalBounds, ConfigFocusColor, 1);
+            context.StrokeRectangle(LocalBounds, ConfigFocusedBorder, 1);
     }
 
     /// <summary>
@@ -2144,12 +2166,12 @@ public abstract partial class Control : Element
                         NotifyPropertyChanged(OpacityChangedArgs);
                     break;
                 case nameof(Background):
-                    if (_styleBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                    if (_styleBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
                         NotifyPropertyChanged(BackgroundChangedArgs);
                     break;
-                case nameof(BorderColor):
-                    if (_styleBorderColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(BorderColorChangedArgs);
+                case nameof(Border):
+                    if (_styleBorder.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(BorderChangedArgs);
                     break;
                 case nameof(BorderThickness):
                     if (_styleBorderThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -2179,29 +2201,29 @@ public abstract partial class Control : Element
                     if (_styleFont.Apply(Converters.Convert<IFont?>("Font", entry.Value)))
                         NotifyPropertyChanged(FontChangedArgs);
                     break;
-                case nameof(TextColor):
-                    if (_styleTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(TextColorChangedArgs);
+                case nameof(Foreground):
+                    if (_styleForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(ForegroundChangedArgs);
                     break;
                 case nameof(HoverBackground):
-                    if (_styleHoverBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                    if (_styleHoverBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
                         NotifyPropertyChanged(HoverBackgroundChangedArgs);
                     break;
                 case nameof(PressedBackground):
-                    if (_stylePressedBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                    if (_stylePressedBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
                         NotifyPropertyChanged(PressedBackgroundChangedArgs);
                     break;
                 case nameof(DisabledBackground):
-                    if (_styleDisabledBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                    if (_styleDisabledBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
                         NotifyPropertyChanged(DisabledBackgroundChangedArgs);
                     break;
                 case nameof(ShowFocusVisual):
                     if (_styleShowFocusVisual.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(ShowFocusVisualChangedArgs);
                     break;
-                case nameof(FocusColor):
-                    if (_styleFocusColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(FocusColorChangedArgs);
+                case nameof(FocusedBorder):
+                    if (_styleFocusedBorder.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(FocusedBorderChangedArgs);
                     break;
                 case nameof(MinWidth):
                     if (_styleMinWidth.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -2211,9 +2233,9 @@ public abstract partial class Control : Element
                     if (_styleMinHeight.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(MinHeightChangedArgs);
                     break;
-                case nameof(DisabledTextColor):
-                    if (_styleDisabledTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(DisabledTextColorChangedArgs);
+                case nameof(DisabledForeground):
+                    if (_styleDisabledForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(DisabledForegroundChangedArgs);
                     break;
                 case nameof(ToolTip):
                     if (_styleToolTip.Apply(Converters.Convert<string>("String", entry.Value)))
@@ -2280,8 +2302,8 @@ public abstract partial class Control : Element
                 return _styleOpacity.HasLocalValue;
             case nameof(Background):
                 return _styleBackground.HasLocalValue;
-            case nameof(BorderColor):
-                return _styleBorderColor.HasLocalValue;
+            case nameof(Border):
+                return _styleBorder.HasLocalValue;
             case nameof(BorderThickness):
                 return _styleBorderThickness.HasLocalValue;
             case nameof(FontName):
@@ -2296,8 +2318,8 @@ public abstract partial class Control : Element
                 return _styleFontStyle.HasLocalValue;
             case nameof(Font):
                 return _styleFont.HasLocalValue;
-            case nameof(TextColor):
-                return _styleTextColor.HasLocalValue;
+            case nameof(Foreground):
+                return _styleForeground.HasLocalValue;
             case nameof(HoverBackground):
                 return _styleHoverBackground.HasLocalValue;
             case nameof(PressedBackground):
@@ -2306,14 +2328,14 @@ public abstract partial class Control : Element
                 return _styleDisabledBackground.HasLocalValue;
             case nameof(ShowFocusVisual):
                 return _styleShowFocusVisual.HasLocalValue;
-            case nameof(FocusColor):
-                return _styleFocusColor.HasLocalValue;
+            case nameof(FocusedBorder):
+                return _styleFocusedBorder.HasLocalValue;
             case nameof(MinWidth):
                 return _styleMinWidth.HasLocalValue;
             case nameof(MinHeight):
                 return _styleMinHeight.HasLocalValue;
-            case nameof(DisabledTextColor):
-                return _styleDisabledTextColor.HasLocalValue;
+            case nameof(DisabledForeground):
+                return _styleDisabledForeground.HasLocalValue;
             case nameof(ToolTip):
                 return _styleToolTip.HasLocalValue;
             case nameof(ToolTipContent):
@@ -2393,9 +2415,9 @@ public abstract partial class Control : Element
                 if (_styleBackground.ClearLocal())
                     NotifyPropertyChanged(BackgroundChangedArgs);
                 return;
-            case nameof(BorderColor):
-                if (_styleBorderColor.ClearLocal())
-                    NotifyPropertyChanged(BorderColorChangedArgs);
+            case nameof(Border):
+                if (_styleBorder.ClearLocal())
+                    NotifyPropertyChanged(BorderChangedArgs);
                 return;
             case nameof(BorderThickness):
                 if (_styleBorderThickness.ClearLocal())
@@ -2426,9 +2448,9 @@ public abstract partial class Control : Element
                 if (_styleFont.ClearLocal() || wasLocal && _styleFont.Value is not null)
                     NotifyPropertyChanged(FontChangedArgs);
                 return;
-            case nameof(TextColor):
-                if (_styleTextColor.ClearLocal())
-                    NotifyPropertyChanged(TextColorChangedArgs);
+            case nameof(Foreground):
+                if (_styleForeground.ClearLocal())
+                    NotifyPropertyChanged(ForegroundChangedArgs);
                 return;
             case nameof(HoverBackground):
                 if (_styleHoverBackground.ClearLocal())
@@ -2446,9 +2468,9 @@ public abstract partial class Control : Element
                 if (_styleShowFocusVisual.ClearLocal())
                     NotifyPropertyChanged(ShowFocusVisualChangedArgs);
                 return;
-            case nameof(FocusColor):
-                if (_styleFocusColor.ClearLocal())
-                    NotifyPropertyChanged(FocusColorChangedArgs);
+            case nameof(FocusedBorder):
+                if (_styleFocusedBorder.ClearLocal())
+                    NotifyPropertyChanged(FocusedBorderChangedArgs);
                 return;
             case nameof(MinWidth):
                 if (_styleMinWidth.ClearLocal())
@@ -2458,9 +2480,9 @@ public abstract partial class Control : Element
                 if (_styleMinHeight.ClearLocal())
                     NotifyPropertyChanged(MinHeightChangedArgs);
                 return;
-            case nameof(DisabledTextColor):
-                if (_styleDisabledTextColor.ClearLocal())
-                    NotifyPropertyChanged(DisabledTextColorChangedArgs);
+            case nameof(DisabledForeground):
+                if (_styleDisabledForeground.ClearLocal())
+                    NotifyPropertyChanged(DisabledForegroundChangedArgs);
                 return;
             case nameof(ToolTip):
                 if (_styleToolTip.ClearLocal())
@@ -2522,10 +2544,10 @@ public abstract partial class Control : Element
             NotifyPropertyChanged(VerticalAlignmentChangedArgs);
         if (_styleOpacity.BeginStyle(1f))
             NotifyPropertyChanged(OpacityChangedArgs);
-        if (_styleBackground.BeginStyle(Color.Transparent))
+        if (_styleBackground.BeginStyle(Color.Transparent.ToBrush()))
             NotifyPropertyChanged(BackgroundChangedArgs);
-        if (_styleBorderColor.BeginStyle(Color.Transparent))
-            NotifyPropertyChanged(BorderColorChangedArgs);
+        if (_styleBorder.BeginStyle(Color.Transparent.ToBrush()))
+            NotifyPropertyChanged(BorderChangedArgs);
         if (_styleBorderThickness.BeginStyle(0f))
             NotifyPropertyChanged(BorderThicknessChangedArgs);
         if (_styleFontName.BeginStyle(null))
@@ -2540,24 +2562,24 @@ public abstract partial class Control : Element
             NotifyPropertyChanged(FontStyleChangedArgs);
         if (_styleFont.BeginStyle(null))
             NotifyPropertyChanged(FontChangedArgs);
-        if (_styleTextColor.BeginStyle(Color.White))
-            NotifyPropertyChanged(TextColorChangedArgs);
-        if (_styleHoverBackground.BeginStyle(Color.Transparent))
+        if (_styleForeground.BeginStyle(Color.White.ToBrush()))
+            NotifyPropertyChanged(ForegroundChangedArgs);
+        if (_styleHoverBackground.BeginStyle(Color.Transparent.ToBrush()))
             NotifyPropertyChanged(HoverBackgroundChangedArgs);
-        if (_stylePressedBackground.BeginStyle(Color.Transparent))
+        if (_stylePressedBackground.BeginStyle(Color.Transparent.ToBrush()))
             NotifyPropertyChanged(PressedBackgroundChangedArgs);
-        if (_styleDisabledBackground.BeginStyle(Color.Transparent))
+        if (_styleDisabledBackground.BeginStyle(Color.Transparent.ToBrush()))
             NotifyPropertyChanged(DisabledBackgroundChangedArgs);
         if (_styleShowFocusVisual.BeginStyle(true))
             NotifyPropertyChanged(ShowFocusVisualChangedArgs);
-        if (_styleFocusColor.BeginStyle(Color.Transparent))
-            NotifyPropertyChanged(FocusColorChangedArgs);
+        if (_styleFocusedBorder.BeginStyle(Color.Transparent.ToBrush()))
+            NotifyPropertyChanged(FocusedBorderChangedArgs);
         if (_styleMinWidth.BeginStyle(0f))
             NotifyPropertyChanged(MinWidthChangedArgs);
         if (_styleMinHeight.BeginStyle(0f))
             NotifyPropertyChanged(MinHeightChangedArgs);
-        if (_styleDisabledTextColor.BeginStyle(new Color(97, 113, 133)))
-            NotifyPropertyChanged(DisabledTextColorChangedArgs);
+        if (_styleDisabledForeground.BeginStyle(new Color(97, 113, 133).ToBrush()))
+            NotifyPropertyChanged(DisabledForegroundChangedArgs);
         if (_styleToolTip.BeginStyle(string.Empty))
             NotifyPropertyChanged(ToolTipChangedArgs);
         if (_styleToolTipContent.BeginStyle(null))
@@ -2610,8 +2632,8 @@ public abstract partial class Control : Element
             NotifyPropertyChanged(OpacityChangedArgs);
         if (_styleBackground.CommitStyle())
             NotifyPropertyChanged(BackgroundChangedArgs);
-        if (_styleBorderColor.CommitStyle())
-            NotifyPropertyChanged(BorderColorChangedArgs);
+        if (_styleBorder.CommitStyle())
+            NotifyPropertyChanged(BorderChangedArgs);
         if (_styleBorderThickness.CommitStyle())
             NotifyPropertyChanged(BorderThicknessChangedArgs);
         if (_styleFontName.CommitStyle())
@@ -2626,8 +2648,8 @@ public abstract partial class Control : Element
             NotifyPropertyChanged(FontStyleChangedArgs);
         if (_styleFont.CommitStyle())
             NotifyPropertyChanged(FontChangedArgs);
-        if (_styleTextColor.CommitStyle())
-            NotifyPropertyChanged(TextColorChangedArgs);
+        if (_styleForeground.CommitStyle())
+            NotifyPropertyChanged(ForegroundChangedArgs);
         if (_styleHoverBackground.CommitStyle())
             NotifyPropertyChanged(HoverBackgroundChangedArgs);
         if (_stylePressedBackground.CommitStyle())
@@ -2636,14 +2658,14 @@ public abstract partial class Control : Element
             NotifyPropertyChanged(DisabledBackgroundChangedArgs);
         if (_styleShowFocusVisual.CommitStyle())
             NotifyPropertyChanged(ShowFocusVisualChangedArgs);
-        if (_styleFocusColor.CommitStyle())
-            NotifyPropertyChanged(FocusColorChangedArgs);
+        if (_styleFocusedBorder.CommitStyle())
+            NotifyPropertyChanged(FocusedBorderChangedArgs);
         if (_styleMinWidth.CommitStyle())
             NotifyPropertyChanged(MinWidthChangedArgs);
         if (_styleMinHeight.CommitStyle())
             NotifyPropertyChanged(MinHeightChangedArgs);
-        if (_styleDisabledTextColor.CommitStyle())
-            NotifyPropertyChanged(DisabledTextColorChangedArgs);
+        if (_styleDisabledForeground.CommitStyle())
+            NotifyPropertyChanged(DisabledForegroundChangedArgs);
         if (_styleToolTip.CommitStyle())
             NotifyPropertyChanged(ToolTipChangedArgs);
         StyleProperty<Control?> tooltipCandidate = _styleToolTipContent;

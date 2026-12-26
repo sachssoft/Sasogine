@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
@@ -86,7 +87,7 @@ internal sealed class HyperlinkTextPresenter : TextBlock
     /// <inheritdoc/>
     protected override void DrawText(ControlDrawContext context)
     {
-        Color color = !IsAvailable() ? _owner.DisabledTextColor : IsStyleLocal(nameof(TextColor)) ? TextColor : _owner.EffectiveTextColor;
+        Brush color = !IsAvailable() ? _owner.DisabledForeground : IsStyleLocal(nameof(Foreground)) ? Foreground : _owner.EffectiveForeground;
         DrawText(context, color);
         if (!_owner.Underline)
             return;

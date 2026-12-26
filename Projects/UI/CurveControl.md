@@ -10,6 +10,6 @@ AddPoint, MoveSelectedPoint, RemoveSelectedPoint, Undo, Redo, SetView, ResetView
 
 EditableCurve erbt CurveBase und implementiert INotifyPropertyChanged. Points ist schreibgeschützt; AddPoint, SetPoint, RemovePoint und ReplacePoints prüfen Werte und Reihenfolge. X liegt in 0–1 mit festen Endpunkten; Y darf endlich außerhalb 0–1 liegen. Ein unveränderter Auswertungsaufruf benötigt keinen neuen Speicher. Änderungen am Modell invalidieren das angeschlossene CurveControl ausdrücklich über Benachrichtigungen. Workspace.Dispose löst diese Verbindung.
 
-Stylewerte: ShowGrid, ShowPoints, SnapX, SnapY, CurveLineThickness, PointRadius, GridColor, CurveColor, PointColor, CurveViewMinimum und CurveViewMaximum. String-Converter sind explizit und AOT-kompatibel.
+Stylewerte: ShowGrid, ShowPoints, SnapX, SnapY, CurveLineThickness, PointRadius, Grid, CurveStroke, Point, CurveViewMinimum und CurveViewMaximum. String-Converter sind explizit und AOT-kompatibel.
 
 Die Galerie öffnet mit `--page curve`. Der dortige Joystick verwendet dieselbe EditableCurve als ResponseCurve. In der Windows-Ausgabe startet `Curve editor starten.cmd` diese Seite.

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -19,11 +20,11 @@ internal sealed class ControlsViewportPage : StackPanel
         Spacing = 8;
         var timeline = new TimelineControl { Duration = 12, PixelsPerSecond = 80, SnapInterval = .25, Height = 220, Loop = true };
         var position = new TimelineTrack { Title = "Position" };
-        var motion = new TimelineItem { Title = "Move right", Start = 1, Duration = 5, Color = Color.CornflowerBlue };
+        var motion = new TimelineItem { Title = "Move right", Start = 1, Duration = 5, Background = Color.CornflowerBlue.ToBrush() };
         position.Items.Add(motion);
         timeline.Tracks.Add(position);
         var appearance = new TimelineTrack { Title = "Appearance" };
-        appearance.Items.Add(new TimelineItem { Title = "Highlight", Start = 3, Duration = 3, Color = Color.SeaGreen, IsLocked = true });
+        appearance.Items.Add(new TimelineItem { Title = "Highlight", Start = 3, Duration = 3, Background = Color.SeaGreen.ToBrush(), IsLocked = true });
         timeline.Tracks.Add(appearance);
         var viewport = new SceneViewport { Height = 210, Padding = Insets2.Zero, ClearColor = new Color(20, 29, 42) };
         viewport.Render = context => DrawPreview(context, (float)Math.Clamp((timeline.Time - motion.Start) / motion.Duration, 0, 1));

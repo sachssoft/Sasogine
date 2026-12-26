@@ -49,12 +49,12 @@ Rows and blocks provide `INotifyPropertyChanged`. `Tracks` uses Sasogine's `Trac
 
 The editing range is `[0, Duration]`. Existing blocks outside the range are retained and clipped; increase `Duration` to edit them. Overlaps are allowed. Later blocks in a row draw above earlier blocks. `IsReadOnly`, `TimelineTrack.IsLocked`, and `TimelineItem.IsLocked` prevent interactive range changes.
 
-The control registers automatically with `UIRegistry`. It uses the existing horizontal and vertical `ScrollBar` controls. `TrackHeight`, `RulerHeight`, `TrackHeaderWidth`, `ResizeHandleWidth`, `ItemBackground`, `SelectedItemBackground`, `GridColor`, and `PlayheadColor` support local values and central string-keyed styles. For example:
+The control registers automatically with `UIRegistry`. It uses the existing horizontal and vertical `ScrollBar` controls. `TrackHeight`, `RulerHeight`, `TrackHeaderWidth`, `ResizeHandleWidth`, `ItemBackground`, `SelectedItemBackground`, `Grid`, and `Playhead` support local values and central string-keyed styles. For example:
 
 ```csharp
 var style = new Style { BasedOn = nameof(TimelineControl) };
 style[nameof(TimelineControl.TrackHeight)] = "40";
-style[nameof(TimelineControl.PlayheadColor)] = "#FFB737";
+style[nameof(TimelineControl.Playhead)] = "#FFB737";
 ```
 
 Visible row/block geometry and ruler labels are rebuilt outside Draw when their inputs change. Model subscriptions are released on detachment and restored on reattachment. No reflection, runtime activation, or animation-library dependency is required.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using Sachssoft.Engine.Controls.Brushes;
 
 namespace Sachssoft.Engine.Controls.Styling;
@@ -9,11 +10,20 @@ namespace Sachssoft.Engine.Controls.Styling;
 /// <remarks>Local registrations take precedence over the active skin. The registry does not own textures or dispose brushes.</remarks>
 public sealed class BrushRegistry
 {
+    /// <summary>Provides monotonically increasing mutation stamps across registries.</summary>
+    private static long _globalRevision;
+
     /// <summary>Stores explicitly registered brushes by their case-sensitive names.</summary>
     private readonly Dictionary<string, Brush> _brushes = new(StringComparer.Ordinal);
 
     /// <summary>References the current skin's registry, if one is active.</summary>
     private BrushRegistry? _fallback;
+
+    /// <summary>Stores the last local mutation stamp.</summary>
+    private long _revision;
+
+    /// <summary>Gets the latest mutation stamp of local entries or active skin entries.</summary>
+    internal long Revision => Math.Max(_revision, _fallback?.Revision ?? 0L);
 
     /// <summary>Gets the number of effective brush names, including the active skin.</summary>
     public int Count
@@ -53,6 +63,7 @@ public sealed class BrushRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(brush);
         _brushes.Add(key, brush);
+        MarkChanged();
     }
 
     /// <summary>Registers or replaces a local brush.</summary>
@@ -63,6 +74,7 @@ public sealed class BrushRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(brush);
         _brushes[key] = brush;
+        MarkChanged();
     }
 
     /// <summary>Resolves a local brush or a brush from the active skin.</summary>
@@ -88,6 +100,7 @@ public sealed class BrushRegistry
         if (!_brushes.Remove(key))
             return false;
 
+        MarkChanged();
         return true;
     }
 
@@ -98,6 +111,7 @@ public sealed class BrushRegistry
             return;
 
         _brushes.Clear();
+        MarkChanged();
     }
 
     /// <summary>Changes the borrowed skin registry without replacing application registrations.</summary>
@@ -108,6 +122,7 @@ public sealed class BrushRegistry
             return;
 
         _fallback = fallback;
+        MarkChanged();
     }
 
     /// <summary>Replaces local entries with the prepared brush set.</summary>
@@ -118,7 +133,12 @@ public sealed class BrushRegistry
 
         foreach (var entry in source._brushes)
             _brushes.Add(entry.Key, entry.Value);
+
+        MarkChanged();
     }
+
+    /// <summary>Marks an effective brush registration change.</summary>
+    private void MarkChanged() => _revision = Interlocked.Increment(ref _globalRevision);
 
     /// <summary>Enumerates local names followed by unshadowed skin names.</summary>
     /// <returns>The effective brush names.</returns>

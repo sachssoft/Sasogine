@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls;
@@ -34,7 +35,7 @@ internal static class IconValueDisplayChecks
         var idle = new ControlInputFrame(new Size2(400, 300), TimeSpan.Zero);
         void Frame() => workspace.Update(idle, layout);
         Frame();
-        check(display.UseStyle && display.BorderThickness == 1 && display.Background.A > 0, "The display has one shared visible style by default");
+        check(display.UseStyle && display.BorderThickness == 1 && display.Background.ToColor().A > 0, "The display has one shared visible style by default");
         int initialMeasurements = icon.Measurements, initialArrangements = icon.Arrangements;
         display.IsFocusable = true;
         workspace.Focus(display);
@@ -72,9 +73,9 @@ internal static class IconValueDisplayChecks
         display.Value = "20000";
         Frame();
         check(display.DesiredSize.Width == 72, "A wider value invalidates HUD geometry");
-        display.TextColor = Color.Red;
+        display.Foreground = Color.Red.ToBrush();
         Frame();
-        check(text.TextColor == Color.Red, "Generated text uses the HUD foreground");
+        check(text.Foreground.ToColor() == Color.Red, "Generated text uses the HUD foreground");
         display.Value = null;
         Frame();
         check(display.DesiredSize.Width == 24 && display.DesiredSize.Height == 24 && display.ValuePresenter is null, "No gap is reserved without a value");

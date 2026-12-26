@@ -123,7 +123,7 @@ public partial class Spinner : Control
         {
             float angle = (i / 12f + (float)_phase) * MathF.Tau;
             Vector2 direction = new(MathF.Cos(angle), MathF.Sin(angle));
-            context.DrawLine(center + direction * radius * .55f, center + direction * radius, (IsEnabled ? ConfigTextColor : ConfigDisabledTextColor) * (.18f + .82f * i / 11), MathF.Max(1, radius * .16f));
+            context.DrawLine(center + direction * radius * .55f, center + direction * radius, IsEnabled ? ConfigForeground : ConfigDisabledForeground, MathF.Max(1, radius * .16f), .18f + .82f * i / 11);
         }
     }
 

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Controls;
@@ -20,9 +21,9 @@ internal static class LayoutDecorationChecks
         foreach (Control panel in unstyled)
         {
             using var workspace = new Workspace(panel);
-            workspace.Registry.Styles.Set("Control", new Style { Padding = new Insets2(19), Background = Color.Red });
+            workspace.Registry.Styles.Set("Control", new Style { Padding = new Insets2(19), Background = Color.Red.ToBrush() });
             panel.EnsureStyle();
-            check(panel.StandardStyleName is null && panel.Padding.Equals(Insets2.Zero) && panel.Background == Color.Transparent,
+            check(panel.StandardStyleName is null && panel.Padding.Equals(Insets2.Zero) && panel.Background.ToColor() == Color.Transparent,
                 "Pure layouts do not apply the Control style implicitly: " + panel.GetType().Name);
         }
 
@@ -37,15 +38,15 @@ internal static class LayoutDecorationChecks
             {
                 BasedOn = "Control",
                 Padding = new Insets2(9),
-                Background = Color.Red,
-                BorderColor = Color.Blue,
+                Background = Color.Red.ToBrush(),
+                Border = Color.Blue.ToBrush(),
                 BorderThickness = 3
             });
             panel.StyleId = "Test.Layout";
             panel.IsFocusable = true;
             workspace.Update(new ControlInputFrame(new Size2(300, 200), TimeSpan.Zero), layout);
             workspace.Focus(panel);
-            check(panel.Padding.Equals(new Insets2(9)) && panel.Background == Color.Red && panel.BorderThickness == 3,
+            check(panel.Padding.Equals(new Insets2(9)) && panel.Background.ToColor() == Color.Red && panel.BorderThickness == 3,
                 "Layout properties still resolve from styles: " + panel.GetType().Name);
             check(panel.ContentBounds.X == 9 && panel.ContentBounds.Y == 9,
                 "Styled padding remains part of layout: " + panel.GetType().Name);
@@ -56,7 +57,7 @@ internal static class LayoutDecorationChecks
             check(panel.IsFocused, "Focused layouts submit no background, border or focus drawing: " + panel.GetType().Name);
             panel.StyleId = string.Empty;
             workspace.Update(new ControlInputFrame(new Size2(300, 200), TimeSpan.Zero), layout);
-            check(panel.Padding.Equals(Insets2.Zero) && panel.Background == Color.Transparent && panel.BorderThickness == 0,
+            check(panel.Padding.Equals(Insets2.Zero) && panel.Background.ToColor() == Color.Transparent && panel.BorderThickness == 0,
                 "Clearing an explicit style restores unstyled defaults: " + panel.GetType().Name);
         }
     }

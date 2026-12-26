@@ -99,6 +99,6 @@ internal sealed class ColorPickerLayout : ContainerControl
     protected override void OnDraw(ControlDrawContext context)
     {
         context.DrawText(GetFont(context), _owner.ChannelLabels[3],
-            new Vector2(_channels[3].Bounds.X - Bounds.X - 42, _channels[3].Bounds.Y - Bounds.Y + 5), TextColor);
+            new Vector2(_channels[3].Bounds.X - Bounds.X - 42, _channels[3].Bounds.Y - Bounds.Y + 5), Foreground);
     }
 }

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Input;
@@ -29,7 +30,7 @@ public sealed class ControlsDataPage : Grid
         var form = new Grid()
         {
             Spacing = 10,
-            Background = Color.Transparent
+            Background = Color.Transparent.ToBrush()
         };
         form.Columns.Add(new GridColumn { Width = GridLength.Auto });
         form.Columns.Add(new GridColumn { Width = GridLength.Proportion(2) });
@@ -90,7 +91,7 @@ public sealed class ControlsDataPage : Grid
         var actions = new WrapPanel()
         {
             Spacing = 10,
-            Background = Color.Transparent
+            Background = Color.Transparent.ToBrush()
         };
         var rowCommand = new Command<ControlsDemoRow>(row => status.Text = $"Command parameter: {row!.Name} ({row.Downloads:N0} downloads)", static row => row is not null);
         table.Command = rowCommand;

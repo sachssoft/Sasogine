@@ -1359,7 +1359,7 @@ public partial class ListBox : ContainerControl
         }
 
         Size2 text = font.Measure(item.Text);
-        context.DrawText(font, item.Text, new Vector2(x, row.Y + (row.Height - text.Height) / 2), item.IsEnabled && IsAvailable() ? ConfigTextColor : ConfigDisabledTextColor);
+        context.DrawText(font, item.Text, new Vector2(x, row.Y + (row.Height - text.Height) / 2), item.IsEnabled && IsAvailable() ? ConfigForeground : ConfigDisabledForeground);
     }
 
     /// <summary>

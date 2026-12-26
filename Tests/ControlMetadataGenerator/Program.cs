@@ -1,6 +1,7 @@
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Sachssoft.Engine.Controls;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Controls.Styling;
 using Sachssoft.Sasogine.Analyzers;
 
@@ -11,7 +12,7 @@ Require(properties.ContainsKey(nameof(Control.FontSize)), "Inherited font proper
 Require(properties[nameof(ToggleSwitch.ThumbSize)].DefaultValue is float size && size == 24f, "Wrong thumb fallback.");
 Require(properties[nameof(ToggleSwitch.ThumbSize)].Converter == "Single", "Wrong persisted converter.");
 Require(properties[nameof(ToggleSwitch.ThumbSize)].Category == "Appearance", "Explicit category was lost.");
-Require(properties[nameof(ToggleSwitch.ThumbColor)].HasDefaultValue, "Known color fallback was not generated.");
+Require(properties[nameof(ToggleSwitch.Thumb)].HasDefaultValue, "Known brush fallback was not generated.");
 Require(properties[nameof(Control.Width)].IsNullable, "Nullable style value was not detected.");
 Require(registry.Find(typeof(ToggleSwitch))?.Factory?.Invoke() is ToggleSwitch, "Concrete factory was not generated.");
 Require(registry.Find(typeof(Control))?.Factory is null, "Root control should not have a factory.");
@@ -70,7 +71,7 @@ const string nativeManifest = """
     <Style key="ToggleSwitch">
       <Value property="TrackSize" value="60,32"/>
       <Value property="ThumbSize" value="20"/>
-      <Value property="ThumbColor" value="{Color Accent}"/>
+      <Value property="Thumb" value="{Color Accent}"/>
       <Value property="Opacity" value="0.6"/>
       <Value property="ContentPadding" value="4"/>
       <Value property="CustomExtension" value="{CustomResource myValue}"/>
@@ -90,9 +91,9 @@ var authored = nativeRegistry.Styles["ToggleSwitch"];
 var nativeSwitch = (ToggleSwitch)nativeRegistry.Create("ToggleSwitch");
 nativeSwitch.ApplyStyle(authored);
 Require(nativeSwitch.ThumbSize == 20f && nativeSwitch.TrackSize.Width == 60 &&
-    nativeSwitch.Opacity == 0.6f && nativeSwitch.ThumbColor.R == 129, "Registered native values were filtered out.");
+    nativeSwitch.Opacity == 0.6f && nativeSwitch.Thumb.ToColor().R == 129, "Registered native values were filtered out.");
 Require(nativeSwitch.Padding.Equals(new Sachssoft.Engine.Insets2(4)), "Legacy property alias was not normalized.");
-Require(authored.Values["CustomExtension"] == "{CustomResource myValue}", "Unknown custom reference was not preserved.");
+Require(Equals(authored.Values["CustomExtension"], "{CustomResource myValue}"), "Unknown custom reference was not preserved.");
 
 var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
     .Concat(new[] { typeof(Control).Assembly.Location, typeof(Sachssoft.Engine.Size2).Assembly.Location,
@@ -100,6 +101,7 @@ var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Sp
     .Distinct(StringComparer.OrdinalIgnoreCase).Select(path => MetadataReference.CreateFromFile(path));
 const string source = """
 using Sachssoft.Engine.Controls;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Controls.Styling;
 public class CustomControl : Control
 {

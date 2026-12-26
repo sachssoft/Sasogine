@@ -25,6 +25,6 @@ internal sealed class AssetViewItem : Control
         if (data is AssetItem asset)
             _owner.DrawAssetPresentation(context, LocalBounds, asset, font);
         else
-            context.DrawText(font, _owner.CaptionForAssetData(DataContext), new Vector2(8, 4), _owner.TextColor);
+            context.DrawText(font, _owner.CaptionForAssetData(DataContext), new Vector2(8, 4), _owner.Foreground);
     }
 }

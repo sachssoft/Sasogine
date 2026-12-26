@@ -254,8 +254,8 @@ public partial class IconValueDisplay : ContainerControl
                 _formatDirty = true;
                 Workspace?.InvalidateLayout();
                 return;
-            case nameof(TextColor):
-            case nameof(DisabledTextColor):
+            case nameof(Foreground):
+            case nameof(DisabledForeground):
                 UpdateTextColors();
                 return;
             case nameof(ValueFormatProvider):
@@ -297,8 +297,8 @@ public partial class IconValueDisplay : ContainerControl
     /// <param name = "text">The retained text presenter whose colors are synchronized.</param>
     private void SetTextColors(TextBlock text)
     {
-        text.TextColor = TextColor;
-        text.DisabledTextColor = DisabledTextColor;
+        text.Foreground = Foreground;
+        text.DisabledForeground = DisabledForeground;
     }
 
     /// <summary>Converts formattable data while preserving controls and ordinary object content.</summary>
@@ -399,7 +399,7 @@ public partial class IconValueDisplay : ContainerControl
                         NotifyPropertyChanged(SpacingArgs);
                     break;
                 case nameof(ValueFormat):
-                    if (_valueFormat.Apply(entry.Value))
+                    if (_valueFormat.Apply(Converters.Convert<string>("String", entry.Value)))
                         NotifyPropertyChanged(FormatArgs);
                     break;
             }

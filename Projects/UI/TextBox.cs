@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
@@ -971,7 +972,7 @@ public partial class TextBox : Control
             float verticalOffset = VerticalTextOffset();
 
             if (Text.Length == 0 && Placeholder.Length > 0)
-                context.DrawText(font, Placeholder, new Vector2(Padding.Left + AlignmentOffset(ContentBounds.Width - 2 - font.Measure(Placeholder).Width, TextHorizontalAlignment), Padding.Top + verticalOffset), ConfigDisabledTextColor);
+                context.DrawText(font, Placeholder, new Vector2(Padding.Left + AlignmentOffset(ContentBounds.Width - 2 - font.Measure(Placeholder).Width, TextHorizontalAlignment), Padding.Top + verticalOffset), ConfigDisabledForeground);
             string[] lines = _displayLines;
             int start = 0;
             for (int i = 0; i < lines.Length; i++)
@@ -988,7 +989,7 @@ public partial class TextBox : Control
                 }
 
                 if (y + _lineHeight >= Padding.Top && y <= Padding.Top + ContentBounds.Height)
-                    DrawTextLine(context, font, Visible(line), i, new Vector2(x, y), IsAvailable() ? TextColor : ConfigDisabledTextColor);
+                    DrawTextLine(context, font, Visible(line), i, new Vector2(x, y), IsAvailable() ? Foreground : ConfigDisabledForeground);
                 start += line.Length + 1;
             }
 
@@ -997,7 +998,7 @@ public partial class TextBox : Control
                 var line = LineAt(_caret);
                 var caret = new Bounds2(Padding.Left + HorizontalTextOffset(line.Start, line.End) + Measure(Text[line.Start.._caret]) - _scrollX, Padding.Top + verticalOffset + line.Line * _lineHeight - _scrollY, 1, _lineHeight);
                 if (!context.DrawSkinPart(this, "Caret", caret))
-                    context.FillRectangle(caret, TextColor);
+                    context.FillRectangle(caret, Foreground);
             }
         }
     }
@@ -1011,7 +1012,7 @@ public partial class TextBox : Control
     /// <param name="lineIndex">The zero-based index of the line.</param>
     /// <param name="position">The control-local drawing position.</param>
     /// <param name="color">The resolved text color.</param>
-    protected virtual void DrawTextLine(ControlDrawContext context, IFont font, string line, int lineIndex, Vector2 position, Color color) => context.DrawText(font, line, position, color);
+    protected virtual void DrawTextLine(ControlDrawContext context, IFont font, string line, int lineIndex, Vector2 position, Brush color) => context.DrawText(font, line, position, color);
 
     /// <summary>
     /// Applies this control's explicit style values without replacing local assignments.

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
@@ -50,13 +51,13 @@ internal static class SceneViewportRenderTests
             device.SetRenderTarget(null);
             Workspace Make(bool direct)
             {
-                Control view=direct ? new SceneViewport { Width=300,Height=200,Background=Color.Black,UseDirectRendering=true,CompositeBackground=nonPremultiplied ? new Color(30,45,60) : null,Render=_=>Geometry(true) } :
+                Control view=direct ? new SceneViewport { Width=300,Height=200,Background=Color.Black.ToBrush(),UseDirectRendering=true,CompositeBackground=nonPremultiplied ? new Color(30,45,60) : null,Render=_=>Geometry(true) } :
                     new Image { Width=300,Height=200,Source=image,Stretch=StretchMode.Fill };
                 var panel=new Panel { Width=partial?240:400,Height=partial?160:300,Margin=new Insets2(40,30,0,0),HorizontalAlignment=LayoutAlignment.Start,VerticalAlignment=LayoutAlignment.Start };
                 view.Margin=new Insets2(20,10,0,0);view.HorizontalAlignment=LayoutAlignment.Start;view.VerticalAlignment=LayoutAlignment.Start;
                 panel.Add(view);
-                panel.Add(new TextBlock { Text="UI overlay",Width=140,Height=30,Background=Color.Yellow,TextColor=Color.Black,Margin=new Insets2(80,80,0,0),HorizontalAlignment=LayoutAlignment.Start,VerticalAlignment=LayoutAlignment.Start });
-                return new Workspace(new ContentControl { Background=new Color(30,45,60), Content=panel, ContentHorizontalAlignment=LayoutAlignment.Start, ContentVerticalAlignment=LayoutAlignment.Start });
+                panel.Add(new TextBlock { Text="UI overlay",Width=140,Height=30,Background=Color.Yellow.ToBrush(),Foreground=Color.Black.ToBrush(),Margin=new Insets2(80,80,0,0),HorizontalAlignment=LayoutAlignment.Start,VerticalAlignment=LayoutAlignment.Start });
+                return new Workspace(new ContentControl { Background=new Color(30,45,60).ToBrush(), Content=panel, ContentHorizontalAlignment=LayoutAlignment.Start, ContentVerticalAlignment=LayoutAlignment.Start });
             }
             Color[] Capture(bool direct)
             {

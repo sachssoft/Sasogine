@@ -28,6 +28,25 @@ Diese Regeln gelten für das Controls-Projekt. Bestehende Architektur und APIs h
 - `ApplyStyle` explizit überschreiben und Basisklassenimplementierung aufrufen.
 - Änderungen gezielt invalidieren, nicht pauschal das gesamte Layout oder Rendering aktualisieren.
 
+### Namenskonvention und Konvertierung von Brushes
+
+- Visuelle Control-Properties verwenden Brush als gemeinsamen Typ.
+- Property-Namen beschreiben ihre visuelle Funktion ohne die Suffixe Brush oder Color.
+- Einheitliche Namen verwenden, beispielsweise Background, Foreground, Border, Caret, HoverBackground, DisabledForeground und SelectionBackground.
+- Zustandsabhängige Properties verwenden einheitliche Zustandspräfixe.
+- Echte Farbwerte wie Tint, SelectedColor und ClearColor behalten den Typ Color.
+- Die Namenskonvention gilt auch für Config-Properties, Style-Schlüssel, Bindings, XML-Skins und generierte Metadaten.
+- Konkrete Brush-Typen behalten das Suffix Brush.
+- Keine parallelen Color- und Brush-Properties für dieselbe visuelle Funktion einführen.
+- Color- und Brush-Konvertierungen zentral über Extension-Methoden bereitstellen.
+- Color.ToBrush() erzeugt einen SolidColorBrush.
+- Brush.ToColor() unterstützt ausschließlich eindeutig als Color darstellbare Brushes.
+- Brush.TryGetColor() ermöglicht eine sichere Konvertierungsprüfung ohne Ausnahme.
+- Keine stillschweigende Ersatzfarbe oder verlustbehaftete Konvertierung verwenden.
+- Konvertierungen dürfen keine unnötigen Allokationen innerhalb wiederkehrender Rendering-Pfade verursachen.
+- Vorhandene Brush-Infrastruktur wiederverwenden.
+- Neue konkrete Brush-Typen erfordern eine separate Genehmigung des Projektinhabers.
+
 ## Control- und Style-Metadaten (verbindliche Zielarchitektur)
 
 - Alle nativen Controls und ihre tatsächlich stylefähigen Properties müssen für Entwicklungswerkzeuge zentral registrierbar sein. Die bestehende `UIRegistry` ist dafür zu erweitern; keine parallele Registry pro Werkzeug und keine Abhängigkeit des Sasogine-Basismoduls von Controls einführen.

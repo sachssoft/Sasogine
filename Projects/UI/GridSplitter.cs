@@ -222,7 +222,7 @@ public sealed partial class GridSplitter : Control
         var grip = horizontal
             ? new Bounds2(Padding.Left + ContentBounds.Width / 2 - 1, Padding.Top + (ContentBounds.Height - length) / 2, 2, length)
             : new Bounds2(Padding.Left + (ContentBounds.Width - length) / 2, Padding.Top + ContentBounds.Height / 2 - 1, length, 2);
-        context.FillRectangle(grip, IsAvailable() ? TextColor : TextColor * 0.4f);
+        context.FillRectangle(grip, Foreground, IsAvailable() ? 1f : .4f);
     }
 
     /// <summary>Captures the neighboring dimensions and their current arranged sizes.</summary>

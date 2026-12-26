@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Sachssoft.Engine.Controls.Brushes;
 using System;
 using System.ComponentModel;
 
@@ -13,8 +14,8 @@ namespace Sachssoft.Engine.Controls;
 /// </remarks>
 public partial class Hyperlink : ButtonBase
 {
-    /// <summary>Caches the HoverTextColor notification.</summary>
-    private static readonly PropertyChangedEventArgs HoverTextColorArgs = new(nameof(HoverTextColor));
+    /// <summary>Caches the HoverForeground notification.</summary>
+    private static readonly PropertyChangedEventArgs HoverForegroundArgs = new(nameof(HoverForeground));
 
     /// <summary>Caches visited-state notifications.</summary>
     private static readonly PropertyChangedEventArgs IsVisitedArgs = new(nameof(IsVisited));
@@ -22,23 +23,23 @@ public partial class Hyperlink : ButtonBase
     /// <summary>Caches navigation target notifications.</summary>
     private static readonly PropertyChangedEventArgs NavigateUriArgs = new(nameof(NavigateUri));
 
-    /// <summary>Caches the PressedTextColor notification.</summary>
-    private static readonly PropertyChangedEventArgs PressedTextColorArgs = new(nameof(PressedTextColor));
+    /// <summary>Caches the PressedForeground notification.</summary>
+    private static readonly PropertyChangedEventArgs PressedForegroundArgs = new(nameof(PressedForeground));
 
     /// <summary>Caches the Underline notification.</summary>
     private static readonly PropertyChangedEventArgs UnderlineArgs = new(nameof(Underline));
 
-    /// <summary>Caches the VisitedTextColor notification.</summary>
-    private static readonly PropertyChangedEventArgs VisitedTextColorArgs = new(nameof(VisitedTextColor));
+    /// <summary>Caches the VisitedForeground notification.</summary>
+    private static readonly PropertyChangedEventArgs VisitedForegroundArgs = new(nameof(VisitedForeground));
 
-    /// <summary>Stores the styled HoverTextColor and its optional local override.</summary>
-    private StyleProperty<Color> _hoverTextColor = new(new Color(126, 200, 255));
+    /// <summary>Stores the styled HoverForeground and its optional local override.</summary>
+    private StyleProperty<Brush> _hoverForeground = new(new Color(126, 200, 255).ToBrush());
 
-    /// <summary>Stores the styled PressedTextColor and its optional local override.</summary>
-    private StyleProperty<Color> _pressedTextColor = new(new Color(60, 130, 210));
+    /// <summary>Stores the styled PressedForeground and its optional local override.</summary>
+    private StyleProperty<Brush> _pressedForeground = new(new Color(60, 130, 210).ToBrush());
 
-    /// <summary>Stores the styled VisitedTextColor and its optional local override.</summary>
-    private StyleProperty<Color> _visitedTextColor = new(new Color(178, 147, 232));
+    /// <summary>Stores the styled VisitedForeground and its optional local override.</summary>
+    private StyleProperty<Brush> _visitedForeground = new(new Color(178, 147, 232).ToBrush());
 
     /// <summary>Stores the styled Underline and its optional local override.</summary>
     private StyleProperty<bool> _underline = new(true);
@@ -74,30 +75,34 @@ public partial class Hyperlink : ButtonBase
         }
     }
 
-    /// <summary>Gets the current presentation color without changing layout or control properties.</summary>
-    internal Color EffectiveTextColor => !IsAvailable() ? DisabledTextColor : IsHeld ? PressedTextColor : IsPointerOver || IsFocused ? HoverTextColor : IsVisited ? VisitedTextColor : TextColor;
+    /// <summary>Gets the current presentation brush without changing layout or control properties.</summary>
+    internal Brush EffectiveForeground => !IsAvailable() ? DisabledForeground : IsHeld ? PressedForeground : IsPointerOver || IsFocused ? HoverForeground : IsVisited ? VisitedForeground : Foreground;
 
-    /// <summary>Gets or sets the text color while the link is hovered or keyboard-focused.</summary>
+    /// <summary>Gets or sets the foreground brush while the link is hovered or keyboard-focused.</summary>
     [StyleProperty(Category = "Typography")]
-    public Color HoverTextColor
+    public Brush HoverForeground
     {
-        get => _hoverTextColor.Value;
+        get => _hoverForeground.Value;
         set
         {
-            if (_hoverTextColor.SetLocal(value))
-                NotifyPropertyChanged(HoverTextColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_hoverForeground.SetLocal(value))
+                NotifyPropertyChanged(HoverForegroundArgs);
         }
     }
 
-    /// <summary>Gets or sets the text color while activation is held.</summary>
+    /// <summary>Gets or sets the foreground brush while activation is held.</summary>
     [StyleProperty(Category = "Typography")]
-    public Color PressedTextColor
+    public Brush PressedForeground
     {
-        get => _pressedTextColor.Value;
+        get => _pressedForeground.Value;
         set
         {
-            if (_pressedTextColor.SetLocal(value))
-                NotifyPropertyChanged(PressedTextColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_pressedForeground.SetLocal(value))
+                NotifyPropertyChanged(PressedForegroundArgs);
         }
     }
 
@@ -113,15 +118,17 @@ public partial class Hyperlink : ButtonBase
         }
     }
 
-    /// <summary>Gets or sets the text color after activation when the link is neither hovered nor held.</summary>
+    /// <summary>Gets or sets the foreground brush after activation when the link is neither hovered nor held.</summary>
     [StyleProperty(Category = "Typography")]
-    public Color VisitedTextColor
+    public Brush VisitedForeground
     {
-        get => _visitedTextColor.Value;
+        get => _visitedForeground.Value;
         set
         {
-            if (_visitedTextColor.SetLocal(value))
-                NotifyPropertyChanged(VisitedTextColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_visitedForeground.SetLocal(value))
+                NotifyPropertyChanged(VisitedForegroundArgs);
         }
     }
 
@@ -152,7 +159,7 @@ public partial class Hyperlink : ButtonBase
     /// <param name = "notification">The effective property change.</param>
     protected override void OnPropertyChanged(PropertyChangedEventArgs notification)
     {
-        if (notification.PropertyName is nameof(IsVisited) or nameof(NavigateUri) or nameof(HoverTextColor) or nameof(PressedTextColor) or nameof(VisitedTextColor) or nameof(Underline))
+        if (notification.PropertyName is nameof(IsVisited) or nameof(NavigateUri) or nameof(HoverForeground) or nameof(PressedForeground) or nameof(VisitedForeground) or nameof(Underline))
         {
             InvalidateVisual();
             return;
@@ -168,21 +175,21 @@ public partial class Hyperlink : ButtonBase
         {
             switch (entry.Key)
             {
-                case nameof(HoverTextColor):
-                    if (_hoverTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(HoverTextColorArgs);
+                case nameof(HoverForeground):
+                    if (_hoverForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(HoverForegroundArgs);
                     break;
-                case nameof(PressedTextColor):
-                    if (_pressedTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(PressedTextColorArgs);
+                case nameof(PressedForeground):
+                    if (_pressedForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(PressedForegroundArgs);
                     break;
                 case nameof(Underline):
                     if (_underline.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(UnderlineArgs);
                     break;
-                case nameof(VisitedTextColor):
-                    if (_visitedTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(VisitedTextColorArgs);
+                case nameof(VisitedForeground):
+                    if (_visitedForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(VisitedForegroundArgs);
                     break;
             }
         }
@@ -191,10 +198,10 @@ public partial class Hyperlink : ButtonBase
     /// <inheritdoc/>
     internal override bool IsStyleLocal(string property) => property switch
     {
-        nameof(HoverTextColor) => _hoverTextColor.HasLocalValue,
-        nameof(PressedTextColor) => _pressedTextColor.HasLocalValue,
+        nameof(HoverForeground) => _hoverForeground.HasLocalValue,
+        nameof(PressedForeground) => _pressedForeground.HasLocalValue,
         nameof(Underline) => _underline.HasLocalValue,
-        nameof(VisitedTextColor) => _visitedTextColor.HasLocalValue,
+        nameof(VisitedForeground) => _visitedForeground.HasLocalValue,
         _ => base.IsStyleLocal(property)};
 
     /// <inheritdoc/>
@@ -202,21 +209,21 @@ public partial class Hyperlink : ButtonBase
     {
         switch (property)
         {
-            case nameof(HoverTextColor):
-                if (_hoverTextColor.ClearLocal())
-                    NotifyPropertyChanged(HoverTextColorArgs);
+            case nameof(HoverForeground):
+                if (_hoverForeground.ClearLocal())
+                    NotifyPropertyChanged(HoverForegroundArgs);
                 break;
-            case nameof(PressedTextColor):
-                if (_pressedTextColor.ClearLocal())
-                    NotifyPropertyChanged(PressedTextColorArgs);
+            case nameof(PressedForeground):
+                if (_pressedForeground.ClearLocal())
+                    NotifyPropertyChanged(PressedForegroundArgs);
                 break;
             case nameof(Underline):
                 if (_underline.ClearLocal())
                     NotifyPropertyChanged(UnderlineArgs);
                 break;
-            case nameof(VisitedTextColor):
-                if (_visitedTextColor.ClearLocal())
-                    NotifyPropertyChanged(VisitedTextColorArgs);
+            case nameof(VisitedForeground):
+                if (_visitedForeground.ClearLocal())
+                    NotifyPropertyChanged(VisitedForegroundArgs);
                 break;
             default:
                 base.ResetStyleProperty(property);
@@ -228,23 +235,23 @@ public partial class Hyperlink : ButtonBase
     protected override void ResetStyledValues()
     {
         base.ResetStyledValues();
-        _hoverTextColor.BeginStyle(new Color(126, 200, 255));
-        _pressedTextColor.BeginStyle(new Color(60, 130, 210));
+        _hoverForeground.BeginStyle(new Color(126, 200, 255).ToBrush());
+        _pressedForeground.BeginStyle(new Color(60, 130, 210).ToBrush());
         _underline.BeginStyle(true);
-        _visitedTextColor.BeginStyle(new Color(178, 147, 232));
+        _visitedForeground.BeginStyle(new Color(178, 147, 232).ToBrush());
     }
 
     /// <inheritdoc/>
     protected override void CommitStyledValues()
     {
         base.CommitStyledValues();
-        if (_hoverTextColor.CommitStyle())
-            NotifyPropertyChanged(HoverTextColorArgs);
-        if (_pressedTextColor.CommitStyle())
-            NotifyPropertyChanged(PressedTextColorArgs);
+        if (_hoverForeground.CommitStyle())
+            NotifyPropertyChanged(HoverForegroundArgs);
+        if (_pressedForeground.CommitStyle())
+            NotifyPropertyChanged(PressedForegroundArgs);
         if (_underline.CommitStyle())
             NotifyPropertyChanged(UnderlineArgs);
-        if (_visitedTextColor.CommitStyle())
-            NotifyPropertyChanged(VisitedTextColorArgs);
+        if (_visitedForeground.CommitStyle())
+            NotifyPropertyChanged(VisitedForegroundArgs);
     }
 }

@@ -28,7 +28,7 @@ public sealed class MyScriptHighlighter : ISyntaxHighlighter
 - `Start` und `Length` beziehen sich auf UTF-16-Indizes im gesamten Text, wie bei C#-Strings.
 - Bereiche müssen aufsteigend sortiert sein, dürfen sich nicht überlappen und müssen innerhalb des Textes liegen. Sie dürfen mehrere Zeilen umfassen.
 - Nicht markierte Bereiche erscheinen als normaler Text. Ein leerer Puffer bedeutet Klartext.
-- `Kind` verwendet die Style-Farben `KeywordColor`, `StringColor`, `CommentColor`, `NumberColor` beziehungsweise `TextColor`.
+- `Kind` verwendet die Style-Farben `Keyword`, `String`, `Comment`, `Number` beziehungsweise `Foreground`.
 - Für zusätzliche Kategorien ist eine eigene Farbe möglich: `new SyntaxSpan(start, length, ScriptTokenKind.Text, Color.Magenta)`.
 - Der Puffer gehört dem Editor. Nicht speichern oder nach dem Aufruf verändern.
 

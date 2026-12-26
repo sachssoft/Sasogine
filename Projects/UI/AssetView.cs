@@ -364,12 +364,12 @@ public sealed partial class AssetView : ListBox
             context.DrawTexture(preview.Texture, preview.Source, new Bounds2(image.X + (image.Width - w) / 2, image.Y + (image.Height - h) / 2, w, h), Color.White);
         }
         else
-            context.DrawText(font, asset.PreviewError is null ? "?" : "!", new Vector2(image.X + 8, image.Y + 4), TextColor);
+            context.DrawText(font, asset.PreviewError is null ? "?" : "!", new Vector2(image.X + 8, image.Y + 4), Foreground);
         float x = tiles ? row.X + 8 : image.Right + 8;
         float y = tiles ? row.Bottom - 42 : row.Y + (row.Height - font.Measure(asset.Name).Height) / 2;
-        context.DrawText(font, asset.Name, new Vector2(x, y), IsEnabled ? TextColor : DisabledTextColor);
+        context.DrawText(font, asset.Name, new Vector2(x, y), IsEnabled ? Foreground : DisabledForeground);
         if (tiles)
-            context.DrawText(font, asset.Kind, new Vector2(x, row.Bottom - 22), DisabledTextColor);
+            context.DrawText(font, asset.Kind, new Vector2(x, row.Bottom - 22), DisabledForeground);
     }
 
     /// <inheritdoc/>

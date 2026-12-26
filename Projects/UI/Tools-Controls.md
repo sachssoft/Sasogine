@@ -65,7 +65,7 @@ var editor = new ScriptTextBox
 };
 ```
 
-Tokens und Textpositionen werden bei Text-, Sprach- oder Fontänderungen vorbereitet. Farben lassen sich über `KeywordColor`, `StringColor`, `CommentColor` und `NumberColor` stylen. Auswahl, Zwischenablage, Undo/Redo, Tab-Eingabe und Scrollen stammen aus `TextBox`. Die Hervorhebung ist ein Lexer für übliche Sprachkonstrukte, kein Compiler oder Sprachserver; Autovervollständigung und Script-Ausführung sind nicht enthalten.
+Tokens und Textpositionen werden bei Text-, Sprach- oder Fontänderungen vorbereitet. Farben lassen sich über `Keyword`, `String`, `Comment` und `Number` stylen. Auswahl, Zwischenablage, Undo/Redo, Tab-Eingabe und Scrollen stammen aus `TextBox`. Die Hervorhebung ist ein Lexer für übliche Sprachkonstrukte, kein Compiler oder Sprachserver; Autovervollständigung und Script-Ausführung sind nicht enthalten.
 
 Eigene Sprachen können über `ISyntaxHighlighter` direkt zugewiesen werden. Details und ein Minimalbeispiel: [Eigene Syntax-Hervorhebung](Syntax-Highlighting.md).
 

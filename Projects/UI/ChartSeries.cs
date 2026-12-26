@@ -1,3 +1,5 @@
+using Sachssoft.Engine.Controls.Brushes;
+
 namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A fixed-capacity chronological ring buffer; appending does not allocate.
@@ -6,9 +8,9 @@ public sealed class ChartSeries : Element
 {
     private readonly float[] _samples;
     private int _start, _count;
-    private Color _color = new(65, 199, 223);
+    private Brush _stroke = new Color(65, 199, 223).ToBrush();
     private string _name = "";
-    private static readonly System.ComponentModel.PropertyChangedEventArgs SamplesArgs = new("Samples"), ColorArgs = new(nameof(Color)), NameArgs = new(nameof(Name));
+    private static readonly System.ComponentModel.PropertyChangedEventArgs SamplesArgs = new("Samples"), StrokeArgs = new(nameof(Stroke)), NameArgs = new(nameof(Name));
     /// <summary>
     /// Creates a buffer retaining the latest capacity samples.
     /// </summary>
@@ -33,9 +35,17 @@ public sealed class ChartSeries : Element
     /// </summary>
     public float this[int index] => index >= 0 && index < _count ? _samples[(_start + index) % Capacity] : throw new ArgumentOutOfRangeException(nameof(index));
     /// <summary>
-    /// Gets or sets the series color.
+    /// Gets or sets the series stroke brush.
     /// </summary>
-    public Color Color { get => _color; set => SetNotify(ref _color, value, ColorArgs); }
+    public Brush Stroke
+    {
+        get => _stroke;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            SetNotify(ref _stroke, value, StrokeArgs);
+        }
+    }
     /// <summary>
     /// Gets or sets the legend name.
     /// </summary>

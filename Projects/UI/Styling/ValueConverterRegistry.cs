@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine;
 using Sachssoft.Engine.Gameplay.Curves;
 using Sachssoft.Engine.Graphics;
@@ -38,7 +39,15 @@ public sealed class ValueConverterRegistry
     /// <summary>
     /// Creates the built-in explicit converters.
     /// </summary>
-    public ValueConverterRegistry()
+    public ValueConverterRegistry() : this(null)
+    {
+    }
+
+    /// <summary>
+    /// Creates the built-in converters with optional named brush resolution.
+    /// </summary>
+    /// <param name="brushes">The registry used to resolve named brushes.</param>
+    public ValueConverterRegistry(BrushRegistry? brushes)
     {
         Register<ProgressBarMode>("ProgressBarMode", static text => text switch
         {
@@ -323,6 +332,7 @@ public sealed class ValueConverterRegistry
             return a.Length == 2 ? new Vector2(a[0], a[1]) : throw new FormatException("Vector requires two numbers.");
         }, static v => v.HasValue ? Join(v.Value.X, v.Value.Y) : "null");
         Register("Color", ParseColor, static v => $"{v.R},{v.G},{v.B},{v.A}");
+        Register<Brush>("Brush", text => ParseBrush(text, brushes), brush => FormatBrush(brush, brushes));
         Register<LayoutAlignment>("LayoutAlignment", static s => s switch
         {
             "Start" => LayoutAlignment.Start,
@@ -411,6 +421,31 @@ public sealed class ValueConverterRegistry
     }
 
     /// <summary>
+    /// Resolves a textual or already typed style value through the registered converter.
+    /// </summary>
+    /// <typeparam name="T">The expected value type.</typeparam>
+    /// <param name="id">The registered converter identifier.</param>
+    /// <param name="value">The textual or typed style value.</param>
+    /// <returns>The resolved value.</returns>
+    /// <exception cref="ArgumentNullException">The value is null.</exception>
+    /// <exception cref="InvalidOperationException">The converter or value has an incompatible type.</exception>
+    public T Convert<T>(string id, object value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+
+        if (value is string text)
+            return Convert<T>(id, text);
+
+        if (_converters[id] is not StyleValueConverter<T>)
+            throw new InvalidOperationException($"Converter '{id}' has a different registered value type.");
+
+        if (value is T typed)
+            return typed;
+
+        throw new InvalidOperationException($"Style value is incompatible with converter '{id}'.");
+    }
+
+    /// <summary>
     /// Formats a typed value through an explicitly registered formatter.
     /// </summary>
     public string Format<T>(string id, T value) => _converters[id] is StyleValueConverter<T> converter ? converter.Format(value) : throw new InvalidOperationException($"Converter '{id}' has a different registered value type.");
@@ -444,6 +479,51 @@ public sealed class ValueConverterRegistry
     /// <returns>The exact time of day.</returns>
     private static TimeOnly ParseTime(string text) => TimeOnly.ParseExact(text,
         new[] { "HH:mm", "HH:mm:ss", "HH:mm:ss.fffffff", "HH:mm:ss.FFFFFFF" }, CultureInfo.InvariantCulture, DateTimeStyles.None);
+
+    /// <summary>Parses a solid color or a named brush reference.</summary>
+    /// <param name="text">The serialized brush value.</param>
+    /// <param name="brushes">The optional named brush registry.</param>
+    /// <returns>The resolved brush.</returns>
+    /// <exception cref="FormatException">The resource kind is unsupported.</exception>
+    /// <exception cref="KeyNotFoundException">The named brush cannot be resolved.</exception>
+    private static Brush ParseBrush(string text, BrushRegistry? brushes)
+    {
+        if (!ResourceReference.TryParse(text, out string kind, out string name))
+            return ParseColor(text).ToBrush();
+
+        if (kind != "Brush")
+            throw new FormatException($"Unsupported brush reference '{kind}'.");
+
+        if (brushes is not null && brushes.TryGet(name, out Brush? brush))
+            return brush;
+
+        throw new KeyNotFoundException($"Unknown brush '{name}'.");
+    }
+
+    /// <summary>Formats a registered brush reference or an exact color literal.</summary>
+    /// <param name="brush">The brush to format.</param>
+    /// <param name="brushes">The optional brush resource registry.</param>
+    /// <returns>The serialized brush value.</returns>
+    /// <exception cref="NotSupportedException">The brush requires a resource reference.</exception>
+    private static string FormatBrush(Brush brush, BrushRegistry? brushes)
+    {
+        if (brushes is not null)
+        {
+            foreach (string key in brushes.Keys)
+            {
+                if (brushes.TryGet(key, out Brush? registered) && ReferenceEquals(brush, registered))
+                    return ResourceReference.Format("Brush", key);
+            }
+        }
+
+        if (brush is SolidColorBrush solid && solid.Opacity == 1f)
+        {
+            Color color = solid.Color;
+            return $"{color.R},{color.G},{color.B},{color.A}";
+        }
+
+        throw new NotSupportedException("Use a named brush reference in the style.");
+    }
 
     private static Color ParseColor(string s)
     {

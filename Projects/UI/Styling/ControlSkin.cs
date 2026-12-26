@@ -672,7 +672,7 @@ public sealed class ControlSkin : IDisposable
             }
 
         registry.SkinStyles.Clear();
-        registry.SkinColors.Clear();
+        registry.SkinBrushes.Clear();
         registry.Skin = null;
         registry.TextureRegions.SetFallback(null);
         registry.Brushes.SetFallback(null);
@@ -695,26 +695,28 @@ public sealed class ControlSkin : IDisposable
             registry.Styles.Set(item.Key, style);
         }
 
-        string[] colors =
+        registry.Skin = this;
+        registry.TextureRegions.SetFallback(TextureRegions);
+        registry.Brushes.SetFallback(Brushes);
+
+        string[] brushes =
         {
             "Background",
             "HoverBackground",
             "PressedBackground",
             "DisabledBackground",
-            "FocusColor",
-            "BorderColor"
+            "FocusedBorder",
+            "Border"
         };
         foreach (string name in registry.Styles.Keys)
         {
-            var values = new Dictionary<string, Color>(StringComparer.Ordinal);
-            foreach (string key in colors)
-                values[key] = registry.Styles.TryResolve(name, key, out string? text) ? registry.Converters.Convert<Color>("Color", text!) : Color.Transparent;
-            registry.SkinColors[name] = values;
+            var values = new Dictionary<string, Brush>(StringComparer.Ordinal);
+            foreach (string key in brushes)
+                values[key] = registry.Styles.TryResolve(name, key, out object? value) ? registry.Converters.Convert<Brush>("Brush", value!) : Color.Transparent.ToBrush();
+            registry.SkinBrushes[name] = values;
         }
 
-        registry.Skin = this;
-        registry.TextureRegions.SetFallback(TextureRegions);
-        registry.Brushes.SetFallback(Brushes);
+
     }
 
     private readonly Dictionary<(string Id, string? Kind, string Part, string State), (string Key, bool IsBrush)?> _resolution = new();

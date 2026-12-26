@@ -172,8 +172,8 @@
   </Regions>
   <Styles>
     <Style key="Control">
-      <Value property="TextColor" value="{Color text}" />
-      <Value property="DisabledTextColor" value="{Color disabled}" />
+      <Value property="Foreground" value="{Color text}" />
+      <Value property="DisabledForeground" value="{Color disabled}" />
       <Value property="Padding" value="0,0,0,0" />
       <Part name="Focus" layer="Overlay">
         <State name="Focused" region="{TextureRegion focus_ring}" />
@@ -492,15 +492,15 @@
       </Part>
     </Style>
     <Style key="Hyperlink" basedOn="ContentControl">
-      <Value property="TextColor" value="{Color accent}" />
-      <Value property="HoverTextColor" value="{Color text}" />
-      <Value property="PressedTextColor" value="{Color accent}" />
-      <Value property="VisitedTextColor" value="#B293E8" />
-      <Value property="DisabledTextColor" value="{Color muted}" />
+      <Value property="Foreground" value="{Color accent}" />
+      <Value property="HoverForeground" value="{Color text}" />
+      <Value property="PressedForeground" value="{Color accent}" />
+      <Value property="VisitedForeground" value="#B293E8" />
+      <Value property="DisabledForeground" value="{Color muted}" />
       <Value property="Underline" value="true" />
     </Style>
     <Style key="MenuBar" basedOn="Control">
-      <Value property="BorderColor" value="{Color border}" />
+      <Value property="Border" value="{Color border}" />
       <Value property="Height" value="36" />
       <Part name="Background">
         <State name="Normal" region="{TextureRegion menubar}" />
@@ -758,7 +758,7 @@
     </Style>
     <Style key="GroupBox" basedOn="Control">
       <Value property="Background" value="#1C2330" />
-      <Value property="BorderColor" value="#38475C" />
+      <Value property="Border" value="#38475C" />
       <Value property="BorderThickness" value="1" />
       <Value property="HeaderHeight" value="32" />
     </Style>
@@ -786,14 +786,14 @@
     </Style>
     <Style key="Chart" basedOn="Control">
       <Value property="Background" value="#141C28" />
-      <Value property="BorderColor" value="#38475C" />
+      <Value property="Border" value="#38475C" />
       <Value property="Padding" value="8" />
     </Style>
     <Style key="ScriptTextBox" basedOn="TextBox">
-      <Value property="KeywordColor" value="#6BB1FF" />
-      <Value property="StringColor" value="#D7A470" />
-      <Value property="CommentColor" value="#73A268" />
-      <Value property="NumberColor" value="#B5CEA8" />
+      <Value property="Keyword" value="#6BB1FF" />
+      <Value property="String" value="#D7A470" />
+      <Value property="Comment" value="#73A268" />
+      <Value property="Number" value="#B5CEA8" />
     </Style>
     <Style key="ToolBar" basedOn="WrapPanel">
       <Value property="Padding" value="6" />
@@ -818,7 +818,7 @@
     </Style>
     <Style key="TabItem" basedOn="ContentControl">
       <Value property="Background" value="{Color surface}" />
-      <Value property="BorderColor" value="{Color border}" />
+      <Value property="Border" value="{Color border}" />
       <Value property="BorderThickness" value="0" />
       <Part name="Content">
         <State name="Normal" region="{TextureRegion panel}" />
@@ -841,7 +841,7 @@
       <Value property="Background" value="{Color border}" />
       <Value property="PressedBackground" value="{Color accent}" />
       <Value property="DisabledBackground" value="{Color raised}" />
-      <Value property="ThumbColor" value="#FFFFFF" />
+      <Value property="Thumb" value="#FFFFFF" />
       <Part name="Track">
         <State name="Unchecked.Normal" region="{TextureRegion switch_track}" />
         <State name="Unchecked.Hover" region="{TextureRegion switch_track}" />
@@ -868,18 +868,20 @@
       <Value property="Padding" value="10,6" />
       <Value property="Spacing" value="8" />
       <Value property="Background" value="{Color surface}" />
-      <Value property="BorderColor" value="{Color border}" />
+      <Value property="Border" value="{Color border}" />
       <Value property="BorderThickness" value="1" />
-      <Value property="TextColor" value="{Color text}" />
-      <Value property="DisabledTextColor" value="{Color disabled}" />
+      <Value property="Foreground" value="{Color text}" />
+      <Value property="DisabledForeground" value="{Color disabled}" />
       <Part name="Background">
         <State name="Normal" region="{TextureRegion panel_raised}" />
       </Part>
     </Style>
     <Style key="SceneViewport" basedOn="Control">
-      <Value property="BorderColor" value="{Color border}" />
-      <Value property="BorderThickness" value="1" />
-      <Value property="Padding" value="1,1,1,1" />
+      <Value property="BorderThickness" value="0" />
+      <Value property="Padding" value="4,4,4,4" />
+      <Part name="Background">
+        <State name="Normal" region="{TextureRegion panel_inset}" />
+      </Part>
     </Style>
   </Styles>
 </UiSkin>

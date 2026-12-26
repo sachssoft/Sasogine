@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -74,7 +75,7 @@ internal sealed class EditorView
         {
             Padding = new Insets2(16),
             Spacing = 10,
-            Background = new Color(17, 24, 35)
+            Background = new Color(17, 24, 35).ToBrush()
         };
         page.Rows.Add(new GridRow { Height = GridLength.Auto });
         page.Rows.Add(new GridRow { Height = GridLength.Auto });
@@ -83,9 +84,9 @@ internal sealed class EditorView
         Workspace = new Workspace(page);
         var registry = Workspace.Registry;
         _path = path;
-        registry.Styles.Register("Editor.Card", new Style("Editor.Card", "Grid") { ["Background"] = "25,35,49", ["BorderColor"] = "56,71,92", ["BorderThickness"] = "1", ["Padding"] = "14", ["Spacing"] = "10" });
-        registry.Styles.Register("Editor.Heading", new Style("Editor.Heading", "Label") { ["TextColor"] = "65,199,223", ["Height"] = "28" });
-        registry.Styles.Register("Editor.Canvas", new Style("Editor.Canvas", "Control") { ["Background"] = "13,20,29", ["BorderColor"] = "56,71,92", ["BorderThickness"] = "1", ["IsFocusable"] = "true", ["ShowGrid"] = "true", ["SnapX"] = "20" });
+        registry.Styles.Register("Editor.Card", new Style("Editor.Card", "Grid") { ["Background"] = "25,35,49", ["Border"] = "56,71,92", ["BorderThickness"] = "1", ["Padding"] = "14", ["Spacing"] = "10" });
+        registry.Styles.Register("Editor.Heading", new Style("Editor.Heading", "Label") { ["Foreground"] = "65,199,223", ["Height"] = "28" });
+        registry.Styles.Register("Editor.Canvas", new Style("Editor.Canvas", "Control") { ["Background"] = "13,20,29", ["Border"] = "56,71,92", ["BorderThickness"] = "1", ["IsFocusable"] = "true", ["ShowGrid"] = "true", ["SnapX"] = "20" });
         Canvas = new EditorCanvas(Document)
         {
             ToolTip = "Drag to move. Escape cancels; arrows move the selected object."
@@ -207,8 +208,8 @@ internal sealed class EditorView
         {
             Spacing = 8,
             Padding = new Insets2(14),
-            Background = new Color(25, 35, 49),
-            BorderColor = new Color(56, 71, 92),
+            Background = new Color(25, 35, 49).ToBrush(),
+            Border = new Color(56, 71, 92).ToBrush(),
             BorderThickness = 1
         };
         var gridChild4 = new ScrollViewer()
@@ -380,7 +381,7 @@ internal sealed class EditorView
                 for (int i = 0; i < 4; i++)
                     _numbers[i].Value = (decimal)values[i];
                 _visible.IsChecked = o.Visible;
-                _color.Background = o.Color;
+                _color.Background = o.Color.ToBrush();
             }
 
             _badge.Text = Document.IsDirty ? "UNSAVED CHANGES" : "SAVED";

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Graphics.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -226,6 +227,9 @@ public sealed class Workspace : Element, IDisposable
 
     /// <summary>Tracks the last observed texture region registry mutation.</summary>
     private long _textureRegionRevision = -1;
+
+    /// <summary>Stores the last applied brush registry revision.</summary>
+    private long _brushRevision = -1;
     private Size2 _previousSize;
     /// <summary>
     /// Invalidates layout after explicit property or tree changes.
@@ -1241,11 +1245,14 @@ public sealed class Workspace : Element, IDisposable
         }
 
         Registry.Styles.PollChanges();
-        if (_styleRevision != Registry.Styles.Revision || _textureRegionRevision != Registry.TextureRegions.Revision)
+        if (_styleRevision != Registry.Styles.Revision ||
+            _textureRegionRevision != Registry.TextureRegions.Revision ||
+            _brushRevision != Registry.Brushes.Revision)
         {
             InvalidateLayout();
             _styleRevision = Registry.Styles.Revision;
             _textureRegionRevision = Registry.TextureRegions.Revision;
+            _brushRevision = Registry.Brushes.Revision;
         }
 
         bool geometryChanged = _layoutDirty;
@@ -2039,10 +2046,12 @@ public sealed class Workspace : Element, IDisposable
                     float size = window.ShadowSize;
                     Vector2 offset = window.ShadowOffset;
                     var shadowBounds = new Bounds2(b.X + offset.X - size, b.Y + offset.Y - size, b.Width + size * 2, b.Height + size * 2);
-                    Color tint = window.ShadowColor * window.ShadowOpacity;
+                    Brush shadow = window.Shadow;
+                    float opacity = window.ShadowOpacity;
 
-                    if (!context.DrawSkinPart(window, "Shadow", shadowBounds, tint: tint) &&
-                        !context.DrawSkinRegion("shadow", shadowBounds, tint))
+                    if (!shadow.TryGetColor(out Color tint) ||
+                        (!context.DrawSkinPart(window, "Shadow", shadowBounds, tint: tint * opacity) &&
+                         !context.DrawSkinRegion("shadow", shadowBounds, tint * opacity)))
                     {
                         // A skinless shadow uses the existing rectangle renderer only.
                         const int layers = 8;
@@ -2050,7 +2059,7 @@ public sealed class Workspace : Element, IDisposable
                         {
                             float extent = size * i / layers;
                             context.FillRectangle(new Bounds2(b.X + offset.X - extent, b.Y + offset.Y - extent,
-                                b.Width + extent * 2, b.Height + extent * 2), tint * .045f);
+                                b.Width + extent * 2, b.Height + extent * 2), shadow, opacity * .045f);
                         }
                     }
                 }

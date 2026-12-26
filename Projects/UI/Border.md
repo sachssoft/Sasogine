@@ -5,8 +5,8 @@
 ```csharp
 var border = new Border
 {
-    Background = new Color(46, 37, 32),
-    BorderColor = new Color(163, 112, 67),
+    Background = new Color(46, 37, 32).ToBrush(),
+    Border = new Color(163, 112, 67).ToBrush(),
     BorderThickness = 2,
     Padding = new Insets2(12),
     Content = new StackPanel()

@@ -283,7 +283,7 @@ public partial class ValueBar : RangeControl
         if (!context.DrawSkinPart(this, "Background", LocalBounds, state))
         {
             context.FillRectangle(LocalBounds, Background);
-            context.StrokeRectangle(LocalBounds, BorderColor, MathF.Max(1, BorderThickness));
+            context.StrokeRectangle(LocalBounds, Border, MathF.Max(1, BorderThickness));
         }
 
         Bounds2 b = ContentBounds;
@@ -294,7 +294,7 @@ public partial class ValueBar : RangeControl
         thumb = new Bounds2(thumb.X - Bounds.X, thumb.Y - Bounds.Y, thumb.Width, thumb.Height);
         if (!context.DrawSkinPart(this, "Thumb", thumb, state))
             context.FillRectangle(thumb, IsAvailable() ? PressedBackground : DisabledBackground);
-        context.DrawText(GetFont(context), _text, _textPosition, IsAvailable() ? TextColor : DisabledTextColor);
+        context.DrawText(GetFont(context), _text, _textPosition, IsAvailable() ? Foreground : DisabledForeground);
     }
 
     /// <inheritdoc/>

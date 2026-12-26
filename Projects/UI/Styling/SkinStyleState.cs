@@ -39,7 +39,7 @@ internal sealed class SkinStyleState
         }
 
         foreach (var entry in current.Values)
-            if (!_applied.Values.TryGetValue(entry.Key, out string? applied) || applied != entry.Value)
+            if (!_applied.Values.TryGetValue(entry.Key, out object? applied) || !Equals(applied, entry.Value))
             {
                 result[entry.Key] = entry.Value;
                 edited = true;

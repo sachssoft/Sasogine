@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -87,7 +88,7 @@ internal static class MenuSeparatorChecks
         using var barWorkspace = new Workspace(bar);
         barWorkspace.Update(frame, layout);
         check(bar.DesiredSize.Width == layout.DefaultFont.Measure("A").Width + layout.DefaultFont.Measure("B").Width + 64, "Horizontal menu separators reserve an eight-pixel divider slot");
-        check(bar.BorderColor.A > 0, "The standard menu bar provides a visible solid separator fallback");
+        check(bar.Border.ToColor().A > 0, "The standard menu bar provides a visible solid separator fallback");
         var onlySeparators = new ContextMenu
         {
             Padding = Insets2.Zero

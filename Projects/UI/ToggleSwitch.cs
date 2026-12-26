@@ -1,3 +1,5 @@
+using Sachssoft.Engine.Controls.Brushes;
+
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>
@@ -8,8 +10,8 @@ public partial class ToggleSwitch : ToggleButton
     /// <summary>Identifies changes to TextSpacing.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs TextSpacingArgs = new(nameof(TextSpacing));
 
-    /// <summary>Identifies changes to ThumbColor.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbColorArgs = new(nameof(ThumbColor));
+    /// <summary>Identifies changes to Thumb.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbArgs = new(nameof(Thumb));
 
     /// <summary>Identifies changes to ThumbSize.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ThumbSizeArgs = new(nameof(ThumbSize));
@@ -17,8 +19,8 @@ public partial class ToggleSwitch : ToggleButton
     /// <summary>Identifies changes to TrackSize.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs TrackSizeArgs = new(nameof(TrackSize));
 
-    /// <summary>Stores the styled or locally assigned thumb color.</summary>
-    private StyleProperty<Color> _styleThumbColor = new(Color.White);
+    /// <summary>Stores the styled or locally assigned thumb brush.</summary>
+    private StyleProperty<Brush> _styleThumb = new(Color.White.ToBrush());
 
     /// <summary>Stores the styled or locally assigned track size.</summary>
     private StyleProperty<Size2> _styleTrackSize = new(new Size2(52, 28));
@@ -96,16 +98,18 @@ public partial class ToggleSwitch : ToggleButton
         }
     }
 
-    /// <summary>Gets or sets the enabled thumb tint. DisabledTextColor is used when the switch is unavailable.</summary>
+    /// <summary>Gets or sets the enabled thumb brush. DisabledForeground is used when the switch is unavailable.</summary>
     [StyleProperty(Category = "Appearance")]
-    public Color ThumbColor
+    public Brush Thumb
     {
-        get => _styleThumbColor.Value;
+        get => _styleThumb.Value;
         set
         {
             VerifyTreeMutation();
-            if (_styleThumbColor.SetLocal(value))
-                NotifyPropertyChanged(ThumbColorArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleThumb.SetLocal(value))
+                NotifyPropertyChanged(ThumbArgs);
         }
     }
 
@@ -133,27 +137,37 @@ public partial class ToggleSwitch : ToggleButton
     {
         string state = SwitchState;
         bool enabled = IsAvailable();
-        Color trackColor = !enabled ? DisabledBackground : IsChecked == true ? PressedBackground : Background;
-        if (enabled && IsPointerOver)
-            trackColor = Color.Lerp(trackColor, Color.White, IsHeld ? .16f : .08f);
+        Brush trackBrush = !enabled ? DisabledBackground : IsChecked == true ? PressedBackground : Background;
+
         Bounds2 track = TrackBounds, thumb = ThumbBounds;
         track = new Bounds2(track.X - Bounds.X, track.Y - Bounds.Y, track.Width, track.Height);
         thumb = new Bounds2(thumb.X - Bounds.X, thumb.Y - Bounds.Y, thumb.Width, thumb.Height);
-        if (!context.DrawSkinPart(this, "Track", track, state, trackColor))
-            DrawCapsule(context, track, trackColor);
+        if (trackBrush.TryGetColor(out Color trackColor))
+        {
+            if (enabled && IsPointerOver)
+                trackColor = Color.Lerp(trackColor, Color.White, IsHeld ? .16f : .08f);
+
+            if (!context.DrawSkinPart(this, "Track", track, state, trackColor))
+                DrawCapsule(context, track, trackBrush, trackColor);
+        }
+        else
+            DrawCapsule(context, track, trackBrush);
         if (IsChecked is null)
             return;
 
-        Color thumbColor = enabled ? ThumbColor : DisabledTextColor;
-        if (!context.DrawSkinPart(this, "Thumb", thumb, state, thumbColor))
-            DrawCapsule(context, thumb, thumbColor);
+        Brush thumbBrush = enabled ? Thumb : DisabledForeground;
+
+        if (!thumbBrush.TryGetColor(out Color thumbColor) ||
+            !context.DrawSkinPart(this, "Thumb", thumb, state, thumbColor))
+            DrawCapsule(context, thumb, thumbBrush);
     }
 
     /// <summary>Draws a rounded track or thumb using horizontal bands.</summary>
     /// <param name="context">The drawing context.</param>
     /// <param name="bounds">The local logical bounds.</param>
-    /// <param name="color">The fill color.</param>
-    private static void DrawCapsule(ControlDrawContext context, Bounds2 bounds, Color color)
+    /// <param name="brush">The fill brush.</param>
+    /// <param name="color">An optional resolved solid fill color.</param>
+    private static void DrawCapsule(ControlDrawContext context, Bounds2 bounds, Brush brush, Color? color = null)
     {
         float radius = bounds.Height / 2;
         const int bands = 32;
@@ -162,7 +176,12 @@ public partial class ToggleSwitch : ToggleButton
         {
             float y = (i + .5f) * step - radius;
             float inset = radius - MathF.Sqrt(MathF.Max(0, radius * radius - y * y));
-            context.FillRectangle(new Bounds2(bounds.X + inset, bounds.Y + i * step, bounds.Width - 2 * inset, step), color);
+            var band = new Bounds2(bounds.X + inset, bounds.Y + i * step, bounds.Width - 2 * inset, step);
+
+            if (color is Color solid)
+                context.FillRectangle(band, solid);
+            else
+                context.FillRectangle(band, brush);
         }
     }
 
@@ -186,9 +205,9 @@ public partial class ToggleSwitch : ToggleButton
                     if (_styleTextSpacing.Apply(Converters.Convert<float>("Single", entry.Value)))
                         NotifyPropertyChanged(TextSpacingArgs);
                     break;
-                case nameof(ThumbColor):
-                    if (_styleThumbColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(ThumbColorArgs);
+                case nameof(Thumb):
+                    if (_styleThumb.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(ThumbArgs);
                     break;
             }
         }
@@ -200,7 +219,7 @@ public partial class ToggleSwitch : ToggleButton
         nameof(TrackSize) => _styleTrackSize.HasLocalValue,
         nameof(ThumbSize) => _styleThumbSize.HasLocalValue,
         nameof(TextSpacing) => _styleTextSpacing.HasLocalValue,
-        nameof(ThumbColor) => _styleThumbColor.HasLocalValue,
+        nameof(Thumb) => _styleThumb.HasLocalValue,
         _ => base.IsStyleLocal(property)
     };
 
@@ -221,9 +240,9 @@ public partial class ToggleSwitch : ToggleButton
                 if (_styleTextSpacing.ClearLocal())
                     NotifyPropertyChanged(TextSpacingArgs);
                 break;
-            case nameof(ThumbColor):
-                if (_styleThumbColor.ClearLocal())
-                    NotifyPropertyChanged(ThumbColorArgs);
+            case nameof(Thumb):
+                if (_styleThumb.ClearLocal())
+                    NotifyPropertyChanged(ThumbArgs);
                 break;
             default:
                 base.ResetStyleProperty(property);
@@ -241,8 +260,8 @@ public partial class ToggleSwitch : ToggleButton
             NotifyPropertyChanged(ThumbSizeArgs);
         if (_styleTextSpacing.BeginStyle(10f))
             NotifyPropertyChanged(TextSpacingArgs);
-        if (_styleThumbColor.BeginStyle(Color.White))
-            NotifyPropertyChanged(ThumbColorArgs);
+        if (_styleThumb.BeginStyle(Color.White.ToBrush()))
+            NotifyPropertyChanged(ThumbArgs);
     }
 
     /// <inheritdoc/>
@@ -255,7 +274,7 @@ public partial class ToggleSwitch : ToggleButton
             NotifyPropertyChanged(ThumbSizeArgs);
         if (_styleTextSpacing.CommitStyle())
             NotifyPropertyChanged(TextSpacingArgs);
-        if (_styleThumbColor.CommitStyle())
-            NotifyPropertyChanged(ThumbColorArgs);
+        if (_styleThumb.CommitStyle())
+            NotifyPropertyChanged(ThumbArgs);
     }
 }

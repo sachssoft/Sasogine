@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -34,7 +35,7 @@ internal static class TabPlacementChecks
             firstHeader.Bounds.Y >= tabs.HeaderScrollViewer.Bounds.Y + 1 &&
             firstHeader.Bounds.Bottom <= tabs.HeaderScrollViewer.Bounds.Bottom - 1,
             "Horizontal tab frames stay inside the header strip outline");
-        check(tabs.HeaderScrollViewer.Background == Color.Transparent && tabs.HeaderScrollViewer.BorderThickness == 0,
+        check(tabs.HeaderScrollViewer.Background.ToColor() == Color.Transparent && tabs.HeaderScrollViewer.BorderThickness == 0,
             "The tab header scroll host does not draw an enclosing frame");
         CheckCaptionAlignment(check);
         CheckContentSkin(check, layout);
@@ -163,7 +164,7 @@ internal static class TabPlacementChecks
         using var workspace = new Workspace(tabs);
         var frame = new ControlInputFrame(new Size2(400, 300), TimeSpan.Zero);
         workspace.Update(frame, layout);
-        check(page.BorderThickness == 1 && page.Background != Color.Transparent,
+        check(page.BorderThickness == 1 && page.Background.ToColor() != Color.Transparent,
             "Unskinned pages have a procedural background and outline");
 
         foreach (string skinName in new[] { "Dark", "Light", "Modern", "Futuristic", "Medieval" })
@@ -185,7 +186,7 @@ internal static class TabPlacementChecks
             check(!skin.Find(themedTabs, "Background", "Normal", themedWorkspace.Registry.Styles, out _),
                 "The tab host has no enclosing background skin part: " + skinName);
             check(themedPage.BorderThickness == 0 && themedPage.Background == skin.GetColor("surface") &&
-                themedTabs.HeaderScrollViewer.Background == Color.Transparent && themedTabs.HeaderScrollViewer.BorderThickness == 0,
+                themedTabs.HeaderScrollViewer.Background.ToColor() == Color.Transparent && themedTabs.HeaderScrollViewer.BorderThickness == 0,
                 "The skinned page uses one outline while the header host stays transparent: " + skinName);
         }
     }

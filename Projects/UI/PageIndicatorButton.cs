@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using System;
 using Sachssoft.Engine.Controls.Drawing;
 
@@ -53,8 +54,10 @@ internal sealed class PageIndicatorButton : ToggleButton
         string state = IsChecked == true ? !available ? "Checked.Disabled" : IsHovered ? "Checked.Hover" : "Checked.Normal" : !available ? "Unchecked.Disabled" : IsHovered ? "Unchecked.Hover" : "Unchecked.Normal";
         if (context.DrawSkinPart(this, "Indicator", LocalBounds, state))
             return;
-        var color = !available ? DisabledTextColor : IsChecked == true ? PressedBackground : IsHovered ? TextColor : TextColor * .45f;
+        Brush brush = !available ? DisabledForeground : IsChecked == true ? PressedBackground : Foreground;
+        float opacity = available && IsChecked != true && !IsHovered ? .45f : 1f;
+
         foreach (Bounds2 line in _scanLines)
-            context.FillRectangle(line, color);
+            context.FillRectangle(line, brush, opacity);
     }
 }

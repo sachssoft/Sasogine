@@ -203,20 +203,20 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
             return false;
         string? standardStyle = control.StandardStyleName;
         bool isBackground = part == "Background" || (control is TabItem && part == "Content");
-        if (isBackground && control.BorderThickness > 0 && (control.IsStyleLocal("BorderColor") || standardStyle is not null && _registry.SkinColors.TryGetValue(standardStyle, out var borderColors) && borderColors.TryGetValue("BorderColor", out Color borderBaseline) && control.BorderColor != borderBaseline))
+        if (isBackground && control.BorderThickness > 0 && (control.IsStyleLocal("Border") || standardStyle is not null && _registry.SkinBrushes.TryGetValue(standardStyle, out var borderBrushes) && borderBrushes.TryGetValue("Border", out Brush? borderBaseline) && !control.Border.VisualEquals(borderBaseline)))
             return false;
         if (isBackground || part == "Focus")
         {
-            string key = part == "Focus" ? "FocusColor" : state.Contains("Disabled", StringComparison.Ordinal) ? "DisabledBackground" : state.Contains("Pressed", StringComparison.Ordinal) ? "PressedBackground" : state.Contains("Hover", StringComparison.Ordinal) ? "HoverBackground" : "Background";
-            Color current = key switch
+            string key = part == "Focus" ? "FocusedBorder" : state.Contains("Disabled", StringComparison.Ordinal) ? "DisabledBackground" : state.Contains("Pressed", StringComparison.Ordinal) ? "PressedBackground" : state.Contains("Hover", StringComparison.Ordinal) ? "HoverBackground" : "Background";
+            Brush current = key switch
             {
-                "FocusColor" => control.FocusColor,
+                "FocusedBorder" => control.FocusedBorder,
                 "DisabledBackground" => control.DisabledBackground,
                 "PressedBackground" => control.PressedBackground,
                 "HoverBackground" => control.HoverBackground,
                 _ => control.Background
             };
-            if (control.IsStyleLocal(key) || standardStyle is not null && _registry.SkinColors.TryGetValue(standardStyle, out var colors) && colors.TryGetValue(key, out Color baseline) && current != baseline)
+            if (control.IsStyleLocal(key) || standardStyle is not null && _registry.SkinBrushes.TryGetValue(standardStyle, out var brushes) && brushes.TryGetValue(key, out Brush? baseline) && !current.VisualEquals(baseline))
                 return false;
         }
 
@@ -452,14 +452,38 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
     /// <param name="brush">The brush that defines the fill.</param>
     /// <exception cref="ArgumentNullException">The brush is null.</exception>
     public void FillRectangle(Bounds2 bounds, Brush brush)
+        => FillRectangle(bounds, brush, 1f);
+
+    /// <summary>
+    /// Fills a rectangular control area using a brush and additional opacity.
+    /// </summary>
+    /// <param name="bounds">The destination bounds in local coordinates.</param>
+    /// <param name="brush">The brush defining the fill.</param>
+    /// <param name="opacity">The additional opacity between zero and one.</param>
+    /// <exception cref="ArgumentNullException">The brush is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The opacity is invalid.</exception>
+    public void FillRectangle(Bounds2 bounds, Brush brush, float opacity)
     {
         EnsureDrawing();
         ArgumentNullException.ThrowIfNull(brush);
 
-        if (bounds.Width <= 0f || bounds.Height <= 0f || brush.Opacity == 0f)
+        if (!float.IsFinite(opacity) || opacity < 0f || opacity > 1f)
+            throw new ArgumentOutOfRangeException(nameof(opacity));
+
+        if (bounds.Width <= 0f || bounds.Height <= 0f || brush.Opacity == 0f || opacity == 0f)
             return;
 
-        brush.Draw(this, bounds);
+        float previous = _opacity;
+        _opacity *= opacity;
+
+        try
+        {
+            brush.Draw(this, bounds);
+        }
+        finally
+        {
+            _opacity = previous;
+        }
     }
 
     /// <summary>
@@ -476,6 +500,62 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
             return;
         DrawSprite(_white, start, null, color * _opacity, MathF.Atan2(delta.Y, delta.X), new Vector2(0, .5f), new Vector2(length, thickness), SpriteEffects.None, 0);
     }
+
+    /// <summary>
+    /// Draws a line using a brush in control-local coordinates.
+    /// </summary>
+    /// <param name="start">The starting position.</param>
+    /// <param name="end">The ending position.</param>
+    /// <param name="brush">The brush defining the line appearance.</param>
+    /// <param name="thickness">The positive line thickness.</param>
+    /// <param name="opacity">The additional opacity between zero and one.</param>
+    /// <exception cref="ArgumentNullException">The brush is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The geometry or opacity is invalid.</exception>
+    public void DrawLine(Vector2 start, Vector2 end, Brush brush, float thickness = 1f, float opacity = 1f)
+    {
+        EnsureDrawing();
+        ArgumentNullException.ThrowIfNull(brush);
+
+        if (!float.IsFinite(opacity) || opacity < 0f || opacity > 1f)
+            throw new ArgumentOutOfRangeException(nameof(opacity));
+
+        Vector2 delta = end - start;
+        float length = delta.Length();
+
+        if (!float.IsFinite(length) || !float.IsFinite(thickness) || thickness <= 0f)
+            throw new ArgumentOutOfRangeException(nameof(thickness));
+
+        if (length == 0f || opacity == 0f || brush.Opacity == 0f)
+            return;
+
+        if (brush.TryGetColor(out Color color))
+        {
+            DrawLine(start, end, color * opacity, thickness);
+            return;
+        }
+
+        Bounds2 bounds = _currentBounds;
+        Bounds2 clip = _currentClip;
+        Matrix previous = _visualTransform;
+        float previousOpacity = _opacity;
+        Vector2 origin = new(bounds.X, bounds.Y);
+
+        Matrix transform = Matrix.CreateTranslation(-origin.X, -origin.Y, 0f)
+            * Matrix.CreateRotationZ(MathF.Atan2(delta.Y, delta.X))
+            * Matrix.CreateTranslation(origin.X + start.X, origin.Y + start.Y, 0f)
+            * previous;
+
+        try
+        {
+            SetControl(bounds, clip, previousOpacity, true, transform);
+            FillRectangle(new Bounds2(0f, -thickness / 2f, length, thickness), brush, opacity);
+        }
+        finally
+        {
+            SetControl(bounds, clip, previousOpacity, true, previous);
+        }
+    }
+
 
     /// <summary>
     /// Draws a borrowed premultiplied texture crop in local coordinates.
@@ -531,6 +611,47 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
         FillRectangle(new Bounds2(bounds.X, bounds.Bottom - t, bounds.Width, t), color);
         FillRectangle(new Bounds2(bounds.X, bounds.Y + t, t, bounds.Height - 2 * t), color);
         FillRectangle(new Bounds2(bounds.Right - t, bounds.Y + t, t, bounds.Height - 2 * t), color);
+    }
+
+    /// <summary>Draws an inward rectangular border using a brush.</summary>
+    /// <param name="bounds">The destination bounds in local coordinates.</param>
+    /// <param name="brush">The brush defining the border appearance.</param>
+    /// <param name="thickness">The inward border thickness.</param>
+    /// <exception cref="ArgumentNullException">The brush is null.</exception>
+    public void StrokeRectangle(Bounds2 bounds, Brush brush, float thickness)
+        => StrokeRectangle(bounds, brush, thickness, 1f);
+
+    /// <summary>
+    /// Draws an inward rectangular border using a brush and additional opacity.
+    /// </summary>
+    /// <param name="bounds">The destination bounds in local coordinates.</param>
+    /// <param name="brush">The brush defining the border appearance.</param>
+    /// <param name="thickness">The inward border thickness.</param>
+    /// <param name="opacity">The additional opacity between zero and one.</param>
+    /// <exception cref="ArgumentNullException">The brush is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The opacity is invalid.</exception>
+    public void StrokeRectangle(Bounds2 bounds, Brush brush, float thickness, float opacity)
+    {
+        EnsureDrawing();
+        ArgumentNullException.ThrowIfNull(brush);
+
+        if (!float.IsFinite(opacity) || opacity < 0f || opacity > 1f)
+            throw new ArgumentOutOfRangeException(nameof(opacity));
+
+        if (thickness <= 0 || bounds.Width <= 0 || bounds.Height <= 0 || brush.Opacity == 0f || opacity == 0f)
+            return;
+
+        if (brush.TryGetColor(out Color color))
+        {
+            StrokeRectangle(bounds, color * opacity, thickness);
+            return;
+        }
+
+        float t = MathF.Min(thickness, MathF.Min(bounds.Width, bounds.Height) / 2);
+        FillRectangle(new Bounds2(bounds.X, bounds.Y, bounds.Width, t), brush, opacity);
+        FillRectangle(new Bounds2(bounds.X, bounds.Bottom - t, bounds.Width, t), brush, opacity);
+        FillRectangle(new Bounds2(bounds.X, bounds.Y + t, t, bounds.Height - 2 * t), brush, opacity);
+        FillRectangle(new Bounds2(bounds.Right - t, bounds.Y + t, t, bounds.Height - 2 * t), brush, opacity);
     }
 
     /// <summary>Gets or sets the effective mode of the control currently being drawn.</summary>
@@ -606,6 +727,40 @@ public sealed class ControlDrawContext : GameContext, IDisposable, IFrameBatch
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Draws text using a brush, horizontal scaling and additional opacity.
+    /// </summary>
+    /// <param name="font">The font to draw.</param>
+    /// <param name="text">The text to draw.</param>
+    /// <param name="position">The local text origin.</param>
+    /// <param name="brush">The brush defining the text appearance.</param>
+    /// <param name="scaleX">The horizontal scale between zero and one.</param>
+    /// <param name="opacity">The additional opacity between zero and one.</param>
+    /// <exception cref="ArgumentNullException">The font, text or brush is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">The scale or opacity is invalid.</exception>
+    /// <exception cref="NotSupportedException">The brush requires unsupported text masking.</exception>
+    public void DrawText(IFont font, string text, Vector2 position, Brush brush, float scaleX = 1f, float opacity = 1f)
+    {
+        EnsureDrawing();
+        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(text);
+        ArgumentNullException.ThrowIfNull(brush);
+
+        if (!float.IsFinite(scaleX) || scaleX < 0f || scaleX > 1f)
+            throw new ArgumentOutOfRangeException(nameof(scaleX));
+
+        if (!float.IsFinite(opacity) || opacity < 0f || opacity > 1f)
+            throw new ArgumentOutOfRangeException(nameof(opacity));
+
+        if (scaleX == 0f || opacity == 0f || brush.Opacity == 0f || text.Length == 0)
+            return;
+
+        if (!brush.TryGetColor(out Color color))
+            throw new NotSupportedException("The brush requires text masking, which is not supported.");
+
+        DrawText(font, text, position, color * opacity, scaleX);
     }
 
     internal void Begin()

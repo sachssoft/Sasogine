@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Sachssoft.Engine.Controls.Brushes;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -27,13 +28,13 @@ internal static class CurveControlRenderer
                 for (double x = Math.Ceiling(minimum.X / xStep) * xStep, count = 0; x <= maximum.X && count < 32; x += xStep, count++)
                 {
                     float screen = (float)(local.X + (x - minimum.X) / (maximum.X - minimum.X) * local.Width);
-                    context.DrawLine(new(screen, local.Y), new(screen, local.Bottom), Math.Abs(x) < xStep * .0001 ? d.ConfigTextColor * .5f : d.ConfigGridColor);
+                    context.DrawLine(new(screen, local.Y), new(screen, local.Bottom), Math.Abs(x) < xStep * .0001 ? d.ConfigForeground : d.ConfigGrid, opacity: Math.Abs(x) < xStep * .0001 ? .5f : 1f);
                 }
 
                 for (double y = Math.Ceiling(minimum.Y / yStep) * yStep, count = 0; y <= maximum.Y && count < 32; y += yStep, count++)
                 {
                     float screen = (float)(local.Bottom - (y - minimum.Y) / (maximum.Y - minimum.Y) * local.Height);
-                    context.DrawLine(new(local.X, screen), new(local.Right, screen), Math.Abs(y) < yStep * .0001 ? d.ConfigTextColor * .5f : d.ConfigGridColor);
+                    context.DrawLine(new(local.X, screen), new(local.Right, screen), Math.Abs(y) < yStep * .0001 ? d.ConfigForeground : d.ConfigGrid, opacity: Math.Abs(y) < yStep * .0001 ? .5f : 1f);
                 }
             }
 
@@ -46,17 +47,17 @@ internal static class CurveControlRenderer
                 double ax = (a.X - minimum.X) / (maximum.X - minimum.X) * local.Width, ay = local.Height - (a.Y - minimum.Y) / (maximum.Y - minimum.Y) * local.Height;
                 double bx = (b.X - minimum.X) / (maximum.X - minimum.X) * local.Width, by = local.Height - (b.Y - minimum.Y) / (maximum.Y - minimum.Y) * local.Height;
                 if (ClipLine(ref ax, ref ay, ref bx, ref by, local.Width, local.Height))
-                    context.DrawLine(new Vector2(local.X + (float)ax, local.Y + (float)ay), new Vector2(local.X + (float)bx, local.Y + (float)by), control.IsEnabled ? d.ConfigCurveColor : d.ConfigDisabledTextColor, d.ConfigCurveLineThickness);
+                    context.DrawLine(new Vector2(local.X + (float)ax, local.Y + (float)ay), new Vector2(local.X + (float)bx, local.Y + (float)by), control.IsEnabled ? d.ConfigCurveStroke : d.ConfigDisabledForeground, d.ConfigCurveLineThickness);
             }
         }
 
-        context.StrokeRectangle(local, d.ConfigBorderColor, 1);
+        context.StrokeRectangle(local, d.ConfigBorder, 1);
         for (double x = Math.Ceiling(minimum.X / xStep) * xStep, count = 0; x <= maximum.X && count < 32; x += xStep, count++)
         {
             string text = Format(x, xStep);
             var size = font.Measure(text);
             float screen = (float)(local.X + (x - minimum.X) / (maximum.X - minimum.X) * local.Width);
-            context.DrawText(font, text, new Vector2(Math.Clamp(screen - size.Width / 2, 0, MathF.Max(0, control.Bounds.Width - size.Width)), local.Bottom + 4), d.ConfigTextColor);
+            context.DrawText(font, text, new Vector2(Math.Clamp(screen - size.Width / 2, 0, MathF.Max(0, control.Bounds.Width - size.Width)), local.Bottom + 4), d.ConfigForeground);
         }
 
         for (double y = Math.Ceiling(minimum.Y / yStep) * yStep, count = 0; y <= maximum.Y && count < 32; y += yStep, count++)
@@ -64,7 +65,7 @@ internal static class CurveControlRenderer
             string text = Format(y, yStep);
             var size = font.Measure(text);
             float screen = (float)(local.Bottom - (y - minimum.Y) / (maximum.Y - minimum.Y) * local.Height);
-            context.DrawText(font, text, new Vector2(MathF.Max(0, local.X - size.Width - 8), screen - size.Height / 2), d.ConfigTextColor);
+            context.DrawText(font, text, new Vector2(MathF.Max(0, local.X - size.Width - 8), screen - size.Height / 2), d.ConfigForeground);
         }
 
         if (d.ConfigShowPoints && control.EditableCurve is EditableCurve model)
@@ -76,12 +77,12 @@ internal static class CurveControlRenderer
                     continue;
                 Vector2 center = control.ToScreen(point) - new Vector2(control.Bounds.X, control.Bounds.Y);
                 float radius = d.ConfigPointRadius;
-                Color color = control.IsEnabled ? (i == control.SelectedIndex ? d.ConfigCurveColor : d.ConfigPointColor) : d.ConfigDisabledTextColor;
+                Brush brush = control.IsEnabled ? (i == control.SelectedIndex ? d.ConfigCurveStroke : d.ConfigPoint) : d.ConfigDisabledForeground;
                 var box = new Bounds2(center.X - radius, center.Y - radius, radius * 2, radius * 2);
-                context.FillRectangle(box, color);
+                context.FillRectangle(box, brush);
                 context.StrokeRectangle(box, d.ConfigBackground, 1);
                 if (i == control.SelectedIndex)
-                    context.StrokeRectangle(new Bounds2(box.X - 2, box.Y - 2, box.Width + 4, box.Height + 4), d.ConfigFocusColor, 1);
+                    context.StrokeRectangle(new Bounds2(box.X - 2, box.Y - 2, box.Width + 4, box.Height + 4), d.ConfigFocusedBorder, 1);
             }
         }
 

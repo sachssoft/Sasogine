@@ -1305,11 +1305,11 @@ public partial class DataTable : ContainerControl
                     using (context.PushClipScope(Local(b)))
                     {
                         string caption = c.Column.Header + (ReferenceEquals(_sortColumn, c.Column) ? _direction == Sachssoft.Engine.SortDirection.Ascending ? "  ▲" : _direction == Sachssoft.Engine.SortDirection.Descending ? "  ▼" : "" : "");
-                        context.DrawText(font, caption, new Vector2(b.X - Bounds.X + 7, b.Y - Bounds.Y + (b.Height - font.Measure(caption).Height) / 2), ConfigTextColor);
+                        context.DrawText(font, caption, new Vector2(b.X - Bounds.X + 7, b.Y - Bounds.Y + (b.Height - font.Measure(caption).Height) / 2), ConfigForeground);
                     }
 
                     if (ConfigShowGridLines)
-                        context.FillRectangle(new Bounds2(b.Right - Bounds.X - 1, b.Y - Bounds.Y, 1, b.Height), BorderColor);
+                        context.FillRectangle(new Bounds2(b.Right - Bounds.X - 1, b.Y - Bounds.Y, 1, b.Height), Border);
                 }
             }
         }
@@ -1328,7 +1328,7 @@ public partial class DataTable : ContainerControl
                 }
 
                 if (source == SelectedIndex && IsFocused)
-                    context.StrokeRectangle(Local(row), ConfigFocusColor, 1);
+                    context.StrokeRectangle(Local(row), ConfigFocusedBorder, 1);
                 foreach (var c in _columns)
                 {
                     var b = new Bounds2(_body.X + c.X - HorizontalScrollBar.Value, row.Y, c.Width, rowHeight);
@@ -1340,14 +1340,14 @@ public partial class DataTable : ContainerControl
                         Size2 measured = font.Measure(text);
                         float offset = c.Column.TextAlignment == LayoutAlignment.End ? MathF.Max(7, c.Width - measured.Width - 7) : c.Column.TextAlignment == LayoutAlignment.Center ? MathF.Max(7, (c.Width - measured.Width) / 2) : 7;
                         using (context.PushClipScope(Local(b)))
-                            context.DrawText(font, text, new Vector2(b.X - Bounds.X + offset, b.Y - Bounds.Y + (rowHeight - measured.Height) / 2), IsAvailable() ? ConfigTextColor : ConfigDisabledTextColor);
+                            context.DrawText(font, text, new Vector2(b.X - Bounds.X + offset, b.Y - Bounds.Y + (rowHeight - measured.Height) / 2), IsAvailable() ? ConfigForeground : ConfigDisabledForeground);
                     }
                     if (ConfigShowGridLines)
-                        context.FillRectangle(new Bounds2(b.Right - Bounds.X - 1, b.Y - Bounds.Y, 1, b.Height), BorderColor);
+                        context.FillRectangle(new Bounds2(b.Right - Bounds.X - 1, b.Y - Bounds.Y, 1, b.Height), Border);
                 }
 
                 if (ConfigShowGridLines)
-                    context.FillRectangle(new Bounds2(row.X - Bounds.X, row.Bottom - Bounds.Y - 1, row.Width, 1), BorderColor);
+                    context.FillRectangle(new Bounds2(row.X - Bounds.X, row.Bottom - Bounds.Y - 1, row.Width, 1), Border);
             }
         }
     }

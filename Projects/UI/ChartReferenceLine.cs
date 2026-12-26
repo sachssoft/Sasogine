@@ -1,3 +1,5 @@
+using Sachssoft.Engine.Controls.Brushes;
+
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>A horizontal reference marker on the chart value axis.</summary>
@@ -6,8 +8,8 @@ public sealed class ChartReferenceLine : Element
     /// <summary>Identifies changes to Value.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ValueArgs = new(nameof(Value));
 
-    /// <summary>Identifies changes to Color.</summary>
-    private static readonly System.ComponentModel.PropertyChangedEventArgs ColorArgs = new(nameof(Color));
+    /// <summary>Identifies changes to Stroke.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs StrokeArgs = new(nameof(Stroke));
 
     /// <summary>Identifies changes to Thickness.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ThicknessArgs = new(nameof(Thickness));
@@ -21,8 +23,8 @@ public sealed class ChartReferenceLine : Element
     /// <summary>Stores the reference value.</summary>
     private float _value = 0;
 
-    /// <summary>Stores the marker color.</summary>
-    private Color _color = Color.Gray;
+    /// <summary>Stores the marker stroke brush.</summary>
+    private Brush _stroke = Color.Gray.ToBrush();
 
     /// <summary>Stores the line thickness in pixels.</summary>
     private float _thickness = 1;
@@ -36,8 +38,16 @@ public sealed class ChartReferenceLine : Element
     /// <summary>Gets or sets the reference value.</summary>
     public float Value { get => _value; set => SetNotify(ref _value, value, ValueArgs); }
 
-    /// <summary>Gets or sets the marker color.</summary>
-    public Color Color { get => _color; set => SetNotify(ref _color, value, ColorArgs); }
+    /// <summary>Gets or sets the marker stroke brush.</summary>
+    public Brush Stroke
+    {
+        get => _stroke;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            SetNotify(ref _stroke, value, StrokeArgs);
+        }
+    }
 
     /// <summary>Gets or sets the line thickness in pixels.</summary>
     public float Thickness { get => _thickness; set => SetNotify(ref _thickness, value, ThicknessArgs); }

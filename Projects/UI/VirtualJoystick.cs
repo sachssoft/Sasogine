@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Gameplay.Curves;
 using Sachssoft.Engine.Input;
@@ -622,7 +623,7 @@ public partial class VirtualJoystick : Control
             return;
         Vector2 center = _center - new Vector2(Bounds.X, Bounds.Y);
         string state = !IsEnabled ? "Disabled" : IsActive ? "Pressed" : IsPointerOver ? "Hover" : "Normal";
-        Color guide = IsEnabled ? IsActive ? ConfigPressedBackground : BorderColor : ConfigDisabledBackground;
+        Brush guide = IsEnabled ? IsActive ? ConfigPressedBackground : Border : ConfigDisabledBackground;
         if (ConfigMovementMode == JoystickMovementMode.Free)
         {
             var area = new Bounds2(center.X - _radius, center.Y - _radius, _radius * 2, _radius * 2);
@@ -644,14 +645,14 @@ public partial class VirtualJoystick : Control
             context.DrawLine(center + axis * _radius - cap, center + axis * _radius + cap, guide, 2);
         }
 
-        Circle(context, center, 3, ConfigTextColor, true);
+        Circle(context, center, 3, ConfigForeground, true);
         Vector2 thumb = center + _raw * _radius;
         var bounds = new Bounds2(thumb.X - _thumb / 2, thumb.Y - _thumb / 2, _thumb, _thumb);
         if (!context.DrawSkinPart(this, "Thumb", bounds, state))
-            Circle(context, thumb, _thumb / 2, IsEnabled ? IsActive ? ConfigPressedBackground : ConfigTextColor : ConfigDisabledBackground, true);
+            Circle(context, thumb, _thumb / 2, IsEnabled ? IsActive ? ConfigPressedBackground : ConfigForeground : ConfigDisabledBackground, true);
     }
 
-    private static void Circle(ControlDrawContext context, Vector2 center, float radius, Color color, bool fill)
+    private static void Circle(ControlDrawContext context, Vector2 center, float radius, Brush color, bool fill)
     {
         if (fill)
         {

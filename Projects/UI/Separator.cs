@@ -49,7 +49,7 @@ public sealed partial class Separator : Control
         var line = new Bounds2(b.X - Bounds.X, b.Y - Bounds.Y, b.Width, b.Height);
 
         if (line.Width > 0 && line.Height > 0 && !context.DrawSkinPart(this, "Line", line))
-            context.FillRectangle(line, TextColor);
+            context.FillRectangle(line, Foreground);
     }
 
     /// <inheritdoc/>

@@ -129,7 +129,7 @@ public partial class DropDownButton : ButtonBase
         float x = Bounds.Width - 16;
         float y = Bounds.Height / 2;
 
-        context.DrawLine(new(x - 4, y - 2), new(x, y + 2), TextColor);
-        context.DrawLine(new(x, y + 2), new(x + 4, y - 2), TextColor);
+        context.DrawLine(new(x - 4, y - 2), new(x, y + 2), Foreground);
+        context.DrawLine(new(x, y + 2), new(x + 4, y - 2), Foreground);
     }
 }

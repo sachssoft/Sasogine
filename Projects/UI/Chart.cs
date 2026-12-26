@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 namespace Sachssoft.Engine.Controls;
 /// <summary>
 /// A fixed-range or automatically scaled line, step or bar chart for live measurements.
@@ -28,8 +29,8 @@ public partial class Chart : Control
     /// <summary>Identifies changes to the reference bands.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ReferenceBandsArgs = new(nameof(ReferenceBands));
 
-    /// <summary>Stores the color associated with each cached geometry buffer.</summary>
-    private readonly List<Color> _colors = new();
+    /// <summary>Stores the brush associated with each cached geometry buffer.</summary>
+    private readonly List<Brush> _brushes = new();
 
     /// <summary>Stores the number of active points in each geometry buffer.</summary>
     private readonly List<int> _counts = new();
@@ -233,7 +234,7 @@ public partial class Chart : Control
         {
             _points.Add(Array.Empty<Vector2>());
             _counts.Add(0);
-            _colors.Add(default);
+            _brushes.Add(Series[_brushes.Count].Stroke);
         }
 
         while (_points.Count > Series.Count)
@@ -241,7 +242,7 @@ public partial class Chart : Control
             int i = _points.Count - 1;
             _points.RemoveAt(i);
             _counts.RemoveAt(i);
-            _colors.RemoveAt(i);
+            _brushes.RemoveAt(i);
         }
 
         float w = MathF.Max(0, Bounds.Width - Padding.Left - Padding.Right), h = MathF.Max(0, Bounds.Height - Padding.Top - Padding.Bottom);
@@ -251,7 +252,7 @@ public partial class Chart : Control
             if (_points[s].Length < series.Capacity)
                 _points[s] = new Vector2[series.Capacity];
             _counts[s] = series.Count;
-            _colors[s] = series.Color;
+            _brushes[s] = series.Stroke;
             for (int i = 0; i < series.Count; i++)
                 _points[s][i] = new(Padding.Left + (i + .5f) * w / Math.Max(1, series.Count), Padding.Top + h - (float)Math.Clamp(((double)series[i] - _low) / ((double)_high - _low), -1000000d, 1000000d) * h);
         }
@@ -276,14 +277,14 @@ public partial class Chart : Control
             for (int j = 0; j <= 4; j++)
             {
                 float y = Padding.Top + j * h / 4;
-                context.DrawLine(new(Padding.Left, y), new(Padding.Left + w, y), BorderColor);
+                context.DrawLine(new(Padding.Left, y), new(Padding.Left + w, y), Border);
             }
 
             DrawReferenceLines(context, w, h);
             float zero = Padding.Top + h - (float)((Math.Clamp(0d, _low, _high) - _low) / ((double)_high - _low)) * h;
             for (int s = 0; s < _points.Count; s++)
             {
-                Color color = _colors[s];
+                Brush brush = _brushes[s];
                 int count = _counts[s];
                 for (int i = 0; i < count; i++)
                 {
@@ -291,25 +292,25 @@ public partial class Chart : Control
                     if (_drawKind == ChartKind.Bar)
                     {
                         float bar = w / Math.Max(1, count) * .8f;
-                        context.FillRectangle(new(p.X - bar / 2, MathF.Min(zero, p.Y), bar, MathF.Max(1, MathF.Abs(zero - p.Y))), color);
+                        context.FillRectangle(new(p.X - bar / 2, MathF.Min(zero, p.Y), bar, MathF.Max(1, MathF.Abs(zero - p.Y))), brush);
                     }
                     else if (i > 0)
                     {
                         Vector2 prev = _points[s][i - 1];
                         if (_drawKind == ChartKind.Step)
                         {
-                            context.DrawLine(prev, new(p.X, prev.Y), color, _drawLineThickness);
-                            context.DrawLine(new(p.X, prev.Y), p, color, _drawLineThickness);
+                            context.DrawLine(prev, new(p.X, prev.Y), brush, _drawLineThickness);
+                            context.DrawLine(new(p.X, prev.Y), p, brush, _drawLineThickness);
                         }
                         else
-                            context.DrawLine(prev, p, color, _drawLineThickness);
+                            context.DrawLine(prev, p, brush, _drawLineThickness);
                     }
                 }
             }
         }
 
         if (!skinned)
-            context.StrokeRectangle(LocalBounds, BorderColor, MathF.Max(1, BorderThickness));
+            context.StrokeRectangle(LocalBounds, Border, MathF.Max(1, BorderThickness));
     }
 
     /// <summary>Maps a chart value to the local vertical plot coordinate.</summary>
@@ -330,7 +331,7 @@ public partial class Chart : Control
                 continue;
             float top = ReferenceY(MathF.Min(band.Maximum, _high), height);
             float bottom = ReferenceY(MathF.Max(band.Minimum, _low), height);
-            context.FillRectangle(new(Padding.Left, top, width, bottom - top), band.Color);
+            context.FillRectangle(new(Padding.Left, top, width, bottom - top), band.Fill);
         }
     }
 
@@ -349,13 +350,13 @@ public partial class Chart : Control
             float y = ReferenceY(line.Value, height);
             float right = Padding.Left + width;
             if (line.LineStyle == ChartLineStyle.Solid)
-                context.DrawLine(new(Padding.Left, y), new(right, y), line.Color, line.Thickness);
+                context.DrawLine(new(Padding.Left, y), new(right, y), line.Stroke, line.Thickness);
             else
             {
                 float length = line.LineStyle == ChartLineStyle.Dotted ? MathF.Max(1, line.Thickness) : MathF.Max(6, line.Thickness * 3);
                 float gap = MathF.Max(3, line.Thickness);
                 for (float x = Padding.Left; x < right; x += length + gap)
-                    context.DrawLine(new(x, y), new(MathF.Min(x + length, right), y), line.Color, line.Thickness);
+                    context.DrawLine(new(x, y), new(MathF.Min(x + length, right), y), line.Stroke, line.Thickness);
             }
             if (!string.IsNullOrEmpty(line.Label))
             {
@@ -363,7 +364,7 @@ public partial class Chart : Control
                 var size = font.Measure(line.Label);
                 float x = MathF.Max(Padding.Left, right - size.Width - 3);
                 float labelY = Math.Clamp(y - size.Height - 2, Padding.Top, MathF.Max(Padding.Top, Padding.Top + height - size.Height));
-                context.DrawText(font, line.Label, new(x, labelY), line.Color);
+                context.DrawText(font, line.Label, new(x, labelY), line.Stroke);
             }
         }
     }

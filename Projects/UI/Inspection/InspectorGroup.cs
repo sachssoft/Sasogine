@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 namespace Sachssoft.Engine.Controls.Inspection;
 /// <summary>
 /// An expander containing property fields and further nested definition groups.
@@ -16,7 +17,7 @@ public sealed partial class InspectorGroup : Expander
         Fields = new InspectorView(editors)
         {
             Padding = new Insets2(10),
-            Background = Color.Transparent
+            Background = Color.Transparent.ToBrush()
         };
         Content = Fields;
     }

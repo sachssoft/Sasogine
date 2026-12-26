@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine;
 
@@ -25,8 +26,8 @@ internal sealed class ControlsCanvasPage : Grid
         Cells.Put(edges, 0, 0, columnSpan: 3);
 
         var canvas = new Canvas();
-        var first = new CanvasItem { Position = new Point2(40, 50), Size = new Size2(120, 80), Content = new Border { Background = Color.SteelBlue, Content = new TextBlock { Text = "Item A" } } };
-        var second = new CanvasItem { Position = new Point2(200, 150), Size = new Size2(140, 90), Content = new Border { Background = Color.SeaGreen, Content = new TextBlock { Text = "Item B" } } };
+        var first = new CanvasItem { Position = new Point2(40, 50), Size = new Size2(120, 80), Content = new Border { Background = Color.SteelBlue.ToBrush(), Content = new TextBlock { Text = "Item A" } } };
+        var second = new CanvasItem { Position = new Point2(200, 150), Size = new Size2(140, 90), Content = new Border { Background = Color.SeaGreen.ToBrush(), Content = new TextBlock { Text = "Item B" } } };
         canvas.Add(first);
         canvas.Add(second);
         reset.Clicked += (_, _) =>

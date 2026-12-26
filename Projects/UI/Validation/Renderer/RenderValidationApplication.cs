@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
@@ -226,7 +227,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
 
     private void AllocationProbe()
     {
-        using var root = new Workspace(new TextBlock { Text = "Native cached text", Width = 200, Height = 60, Background = Color.Black });
+        using var root = new Workspace(new TextBlock { Text = "Native cached text", Width = 200, Height = 60, Background = Color.Black.ToBrush() });
         root.Update(new ControlInputFrame(new Size2(1160, 760), TimeSpan.Zero), new ControlLayoutContext(_font!));
         using var native = new ControlDrawContext(this, _font!, new Rectangle(0, 0, 1160, 760));
         GraphicsDevice.SetRenderTarget(_target);
@@ -333,7 +334,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
             Compare(themedRoot, "skin-" + theme.ToLowerInvariant() + "-advanced", 1, new Rectangle(0, 0, 1160, 760));
         }
 
-        using (var root = new Workspace(new Grid { Background = new Color(30, 60, 80) }))
+        using (var root = new Workspace(new Grid { Background = new Color(30, 60, 80).ToBrush() }))
         {
             Compare(root, "opaque-full-target", 1, new Rectangle(0, 0, 1160, 760));
             Compare(root, "opaque-partial-viewport", 1, new Rectangle(13, 17, 1120, 720));
@@ -506,7 +507,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         var originalViewport = device.Viewport;
         var originalScissor = device.ScissorRectangle;
 
-        using var workspace = new Workspace(new Grid { Background = Color.Green }) { Dpi = 192 };
+        using var workspace = new Workspace(new Grid { Background = Color.Green.ToBrush() }) { Dpi = 192 };
         workspace.Initialize(this);
 
         var frame = new GameContext(this);
@@ -684,10 +685,10 @@ internal sealed class RenderValidationApplication : GameApplicationBase
             TransitionDuration = 1
         };
         bool direct = false;
-        carousel.Items.Add(new TextBlock { Background = Color.Red });
+        carousel.Items.Add(new TextBlock { Background = Color.Red.ToBrush() });
         carousel.Items.Add(new SceneViewport
         {
-            Background = Color.Blue,
+            Background = Color.Blue.ToBrush(),
             Padding = Insets2.Zero,
             UseDirectRendering = true,
             Render = scene =>

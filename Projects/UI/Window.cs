@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
@@ -47,8 +48,8 @@ public partial class Window : ContentControl
     /// <summary>Identifies changes to Position.</summary>
     private static readonly PropertyChangedEventArgs PositionChangedArgs = new(nameof(Position));
 
-    /// <summary>Caches the ShadowColor notification.</summary>
-    private static readonly PropertyChangedEventArgs ShadowColorChangedArgs = new(nameof(ShadowColor));
+    /// <summary>Caches the Shadow notification.</summary>
+    private static readonly PropertyChangedEventArgs ShadowChangedArgs = new(nameof(Shadow));
 
     /// <summary>Caches the ShadowOffset notification.</summary>
     private static readonly PropertyChangedEventArgs ShadowOffsetChangedArgs = new(nameof(ShadowOffset));
@@ -92,8 +93,8 @@ public partial class Window : ContentControl
     /// <summary>Identifies changes to TitlebarHeight.</summary>
     private static readonly PropertyChangedEventArgs TitlebarHeightChangedArgs = new(nameof(TitlebarHeight));
 
-    /// <summary>Caches the TitlebarTextColor notification.</summary>
-    private static readonly PropertyChangedEventArgs TitlebarTextColorChangedArgs = new(nameof(TitlebarTextColor));
+    /// <summary>Caches the TitlebarForeground notification.</summary>
+    private static readonly PropertyChangedEventArgs TitlebarForegroundChangedArgs = new(nameof(TitlebarForeground));
 
     /// <summary>Stores the title font resolved during layout for use during drawing.</summary>
     private IFont? _titleFont;
@@ -107,14 +108,17 @@ public partial class Window : ContentControl
     /// <summary>Stores the styled or locally assigned close button placement.</summary>
     private StyleProperty<ClosePlacement> _styleCloseButtonPlacement = new(ClosePlacement.Right);
 
-    /// <summary>Stores the local and styled ShadowColor values.</summary>
-    private StyleProperty<Color> _styleShadowColor = new(Color.Black);
+    /// <summary>Stores the local and styled Shadow values.</summary>
+    private StyleProperty<Brush> _styleShadow = new(Color.Black.ToBrush());
+
+    /// <summary>Stores the default titlebar background brush.</summary>
+    private readonly Brush _defaultTitlebarBackground = new Color(36, 46, 62).ToBrush();
 
     /// <summary>Stores the local and styled TitlebarBackground values.</summary>
-    private StyleProperty<Color?> _styleTitlebarBackground = new(null);
+    private StyleProperty<Brush?> _styleTitlebarBackground = new(null);
 
-    /// <summary>Stores the local and styled TitlebarTextColor values.</summary>
-    private StyleProperty<Color?> _styleTitlebarTextColor = new(null);
+    /// <summary>Stores the local and styled TitlebarForeground values.</summary>
+    private StyleProperty<Brush?> _styleTitlebarForeground = new(null);
 
     /// <summary>Stores the local and styled CloseButtonMargin values.</summary>
     private StyleProperty<Insets2> _styleCloseButtonMargin = new(Insets2.Zero);
@@ -352,12 +356,14 @@ public partial class Window : ContentControl
     /// Gets or sets the window appearance setting. Overrides the title-bar skin with a solid background color when explicitly set.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color TitlebarBackground
+    public Brush TitlebarBackground
     {
-        get => _styleTitlebarBackground.Value ?? new Color(36, 46, 62);
+        get => _styleTitlebarBackground.Value ?? _defaultTitlebarBackground;
         set
         {
             VerifyTreeMutation();
+
+            ArgumentNullException.ThrowIfNull(value);
 
             if (_styleTitlebarBackground.SetLocal(value))
                 NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
@@ -368,15 +374,17 @@ public partial class Window : ContentControl
     /// Gets or sets the title color, defaulting to the inherited text color.
     /// </summary>
     [StyleProperty(Category = "Typography")]
-    public Color TitlebarTextColor
+    public Brush TitlebarForeground
     {
-        get => _styleTitlebarTextColor.Value ?? TextColor;
+        get => _styleTitlebarForeground.Value ?? Foreground;
         set
         {
             VerifyTreeMutation();
 
-            if (_styleTitlebarTextColor.SetLocal(value))
-                NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleTitlebarForeground.SetLocal(value))
+                NotifyPropertyChanged(TitlebarForegroundChangedArgs);
         }
     }
 
@@ -480,15 +488,17 @@ public partial class Window : ContentControl
     /// Gets or sets the window appearance setting. Tints the skin shadow and sets the fallback shadow color.
     /// </summary>
     [StyleProperty(Category = "Appearance")]
-    public Color ShadowColor
+    public Brush Shadow
     {
-        get => _styleShadowColor.Value;
+        get => _styleShadow.Value;
         set
         {
             VerifyTreeMutation();
 
-            if (_styleShadowColor.SetLocal(value))
-                NotifyPropertyChanged(ShadowColorChangedArgs);
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (_styleShadow.SetLocal(value))
+                NotifyPropertyChanged(ShadowChangedArgs);
         }
     }
 
@@ -896,7 +906,7 @@ public partial class Window : ContentControl
         {
             var titlebar = new Bounds2(0, 0, Bounds.Width, VisibleTitlebarHeight);
 
-            if (_styleTitlebarBackground.Value.HasValue || !context.DrawSkinPart(this, "Titlebar", titlebar))
+            if (_styleTitlebarBackground.Value is not null || !context.DrawSkinPart(this, "Titlebar", titlebar))
                 context.FillRectangle(titlebar, TitlebarBackground);
 
             var font = _titleFont ?? GetFont(context);
@@ -917,7 +927,7 @@ public partial class Window : ContentControl
             {
                 var position = new Vector2(titleArea.X + TitleOffset(titleArea.Width - _titleSize.Width, TitleHorizontalAlignment),
                     titleArea.Y + TitleOffset(titleArea.Height - _titleSize.Height, TitleVerticalAlignment));
-                context.DrawText(font, Title, position, TitlebarTextColor);
+                context.DrawText(font, Title, position, TitlebarForeground);
             }
 
             if (HasCloseButton && hit.Width > 0 && hit.Height > 0)
@@ -930,7 +940,7 @@ public partial class Window : ContentControl
                 string state = !enabled ? "Disabled" : hover ? "Hover" : "Normal";
                 if (CloseButtonStyle.Length == 0 || !context.DrawSkinStylePart(CloseButtonStyle, "CloseButton", close, state))
                     context.DrawSkinPart(this, "CloseButton", close, state);
-                Color color = enabled ? TextColor : DisabledTextColor;
+                Brush color = enabled ? Foreground : DisabledForeground;
                 Color glyphTint = enabled ? Color.White : Color.White * .4f;
 
                 if (size > 0 && (CloseButtonStyle.Length == 0 || !context.DrawSkinStylePart(CloseButtonStyle, "CloseGlyph", glyph, state, glyphTint)) &&
@@ -974,12 +984,12 @@ public partial class Window : ContentControl
                         NotifyPropertyChanged(TitlePaddingChangedArgs);
                     break;
                 case nameof(TitlebarBackground):
-                    if (_styleTitlebarBackground.Apply(Converters.Convert<Color>("Color", entry.Value)))
+                    if (_styleTitlebarBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
                         NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
                     break;
-                case nameof(TitlebarTextColor):
-                    if (_styleTitlebarTextColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+                case nameof(TitlebarForeground):
+                    if (_styleTitlebarForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(TitlebarForegroundChangedArgs);
                     break;
                 case nameof(CloseButtonWidth):
                     if (_styleCloseButtonWidth.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -1001,9 +1011,9 @@ public partial class Window : ContentControl
                     if (_styleShowShadow.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
                         NotifyPropertyChanged(ShowShadowChangedArgs);
                     break;
-                case nameof(ShadowColor):
-                    if (_styleShadowColor.Apply(Converters.Convert<Color>("Color", entry.Value)))
-                        NotifyPropertyChanged(ShadowColorChangedArgs);
+                case nameof(Shadow):
+                    if (_styleShadow.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
+                        NotifyPropertyChanged(ShadowChangedArgs);
                     break;
                 case nameof(ShadowOpacity):
                     if (_styleShadowOpacity.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -1075,13 +1085,13 @@ public partial class Window : ContentControl
             nameof(TitleVerticalAlignment) => _styleTitleVerticalAlignment.HasLocalValue,
             nameof(TitlePadding) => _styleTitlePadding.HasLocalValue,
             nameof(TitlebarBackground) => _styleTitlebarBackground.HasLocalValue,
-            nameof(TitlebarTextColor) => _styleTitlebarTextColor.HasLocalValue,
+            nameof(TitlebarForeground) => _styleTitlebarForeground.HasLocalValue,
             nameof(CloseButtonWidth) => _styleCloseButtonWidth.HasLocalValue,
             nameof(CloseButtonHeight) => _styleCloseButtonHeight.HasLocalValue,
             nameof(CloseButtonMargin) => _styleCloseButtonMargin.HasLocalValue,
             nameof(CloseButtonIconSize) => _styleCloseButtonIconSize.HasLocalValue,
             nameof(ShowShadow) => _styleShowShadow.HasLocalValue,
-            nameof(ShadowColor) => _styleShadowColor.HasLocalValue,
+            nameof(Shadow) => _styleShadow.HasLocalValue,
             nameof(ShadowOpacity) => _styleShadowOpacity.HasLocalValue,
             nameof(ShadowSize) => _styleShadowSize.HasLocalValue,
             nameof(ShadowOffset) => _styleShadowOffset.HasLocalValue,
@@ -1124,9 +1134,9 @@ public partial class Window : ContentControl
                 if (_styleTitlebarBackground.ClearLocal())
                     NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
                 return;
-            case nameof(TitlebarTextColor):
-                if (_styleTitlebarTextColor.ClearLocal())
-                    NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+            case nameof(TitlebarForeground):
+                if (_styleTitlebarForeground.ClearLocal())
+                    NotifyPropertyChanged(TitlebarForegroundChangedArgs);
                 return;
             case nameof(CloseButtonWidth):
                 if (_styleCloseButtonWidth.ClearLocal())
@@ -1148,9 +1158,9 @@ public partial class Window : ContentControl
                 if (_styleShowShadow.ClearLocal())
                     NotifyPropertyChanged(ShowShadowChangedArgs);
                 return;
-            case nameof(ShadowColor):
-                if (_styleShadowColor.ClearLocal())
-                    NotifyPropertyChanged(ShadowColorChangedArgs);
+            case nameof(Shadow):
+                if (_styleShadow.ClearLocal())
+                    NotifyPropertyChanged(ShadowChangedArgs);
                 return;
             case nameof(ShadowOpacity):
                 if (_styleShadowOpacity.ClearLocal())
@@ -1240,8 +1250,8 @@ public partial class Window : ContentControl
         if (_styleTitlebarBackground.BeginStyle(null))
             NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
 
-        if (_styleTitlebarTextColor.BeginStyle(null))
-            NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+        if (_styleTitlebarForeground.BeginStyle(null))
+            NotifyPropertyChanged(TitlebarForegroundChangedArgs);
 
         if (_styleCloseButtonWidth.BeginStyle(32f))
             NotifyPropertyChanged(CloseButtonWidthChangedArgs);
@@ -1258,8 +1268,8 @@ public partial class Window : ContentControl
         if (_styleShowShadow.BeginStyle(true))
             NotifyPropertyChanged(ShowShadowChangedArgs);
 
-        if (_styleShadowColor.BeginStyle(Color.Black))
-            NotifyPropertyChanged(ShadowColorChangedArgs);
+        if (_styleShadow.BeginStyle(Color.Black.ToBrush()))
+            NotifyPropertyChanged(ShadowChangedArgs);
 
         if (_styleShadowOpacity.BeginStyle(1f))
             NotifyPropertyChanged(ShadowOpacityChangedArgs);
@@ -1315,8 +1325,8 @@ public partial class Window : ContentControl
         if (_styleTitlebarBackground.CommitStyle())
             NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
 
-        if (_styleTitlebarTextColor.CommitStyle())
-            NotifyPropertyChanged(TitlebarTextColorChangedArgs);
+        if (_styleTitlebarForeground.CommitStyle())
+            NotifyPropertyChanged(TitlebarForegroundChangedArgs);
 
         if (_styleCloseButtonWidth.CommitStyle())
             NotifyPropertyChanged(CloseButtonWidthChangedArgs);
@@ -1333,8 +1343,8 @@ public partial class Window : ContentControl
         if (_styleShowShadow.CommitStyle())
             NotifyPropertyChanged(ShowShadowChangedArgs);
 
-        if (_styleShadowColor.CommitStyle())
-            NotifyPropertyChanged(ShadowColorChangedArgs);
+        if (_styleShadow.CommitStyle())
+            NotifyPropertyChanged(ShadowChangedArgs);
 
         if (_styleShadowOpacity.CommitStyle())
             NotifyPropertyChanged(ShadowOpacityChangedArgs);

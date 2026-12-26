@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using Sachssoft.Engine.Controls.Drawing;
 
 namespace Sachssoft.Engine.Controls.Brushes;
@@ -6,12 +7,15 @@ namespace Sachssoft.Engine.Controls.Brushes;
 /// <summary>
 /// Defines the visual appearance of a rectangular control area.
 /// </summary>
-public abstract class Brush
+public abstract class Brush : Element
 {
     /// <summary>
     /// Stores the opacity independently of the drawing context.
     /// </summary>
     private float _opacity = 1f;
+
+    /// <summary>Identifies changes to the brush opacity.</summary>
+    private static readonly PropertyChangedEventArgs OpacityChangedArgs = new(nameof(Opacity));
 
     /// <summary>
     /// Gets or sets the brush opacity independently of the control opacity.
@@ -26,7 +30,7 @@ public abstract class Brush
             if (!float.IsFinite(value) || value < 0f || value > 1f)
                 throw new ArgumentOutOfRangeException(nameof(value));
 
-            _opacity = value;
+            SetNotify(ref _opacity, value, OpacityChangedArgs);
         }
     }
 

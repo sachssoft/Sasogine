@@ -20,10 +20,10 @@ def setval(style,key,value):
     if node is None:node=ET.SubElement(style,'Value',property=key)
     node.set('value','{Color '+value+'}' if value in KEYS else value)
 def colorRole(prop,rgb):
-    if prop=='DisabledTextColor':return 'disabled'
-    if prop=='FocusColor':return 'accent'
-    if prop=='BorderColor':return 'accent' if rgb==(65,199,223) else 'border'
-    if prop=='TextColor':return 'accent' if rgb in [(65,199,223),(100,180,255)] else 'muted'
+    if prop=='DisabledForeground':return 'disabled'
+    if prop=='FocusedBorder':return 'accent'
+    if prop=='Border':return 'accent' if rgb==(65,199,223) else 'border'
+    if prop=='Foreground':return 'accent' if rgb in [(65,199,223),(100,180,255)] else 'muted'
     if prop=='HoverBackground':return 'hover'
     if prop=='PressedBackground':return 'accentDark'
     if prop=='DisabledBackground':return 'raised'
@@ -60,15 +60,15 @@ for kind,colors in PALETTES.items():
         for prop,nums in re.findall(r'(\w+)\s*=\s*new Color\(([^)]+)\)',body):
             values=tuple(int(n.strip()) for n in nums.split(','));role=colorRole(prop,values[:3])
             if role:setval(byId[name],prop,role)
-    for key,role in [('TextColor','text'),('DisabledTextColor','disabled'),('BorderColor','border'),('FocusColor','accent'),('HoverBackground','hover'),('PressedBackground','accentDark'),('DisabledBackground','raised')]:setval(byId['Control'],key,role)
+    for key,role in [('Foreground','text'),('DisabledForeground','disabled'),('Border','border'),('FocusedBorder','accent'),('HoverBackground','hover'),('PressedBackground','accentDark'),('DisabledBackground','raised')]:setval(byId['Control'],key,role)
     for name in ['Grid','TabItem']:setval(byId[name],'Background','canvas')
     for name in ['GroupBox','Calendar','ToolTip']:setval(byId[name],'Background','surface')
     # Make current extended controls consistent with each theme, including hardcoded colors in the old dark XML.
     for name in ['Chart','ValueBar','TextBox','NumericSpinner','ListBox']:setval(byId[name],'Background','input')
-    for name in ['GroupBox','Chart','ValueBar']:setval(byId[name],'BorderColor','border')
-    for name in ['Control','TextBox','ValueBar']:setval(byId[name],'TextColor','text')
+    for name in ['GroupBox','Chart','ValueBar']:setval(byId[name],'Border','border')
+    for name in ['Control','TextBox','ValueBar']:setval(byId[name],'Foreground','text')
     codeColors={'Light':['2455B8','995028','497740','7958B5'],'Medieval':['79439B','A04427','67733C','265B87']}.get(kind,['6BB1FF','D7A470','73A268','B5CEA8'])
-    for key,color in zip(['KeywordColor','StringColor','CommentColor','NumberColor'],codeColors):setval(byId['ScriptTextBox'],key,'#'+color)
+    for key,color in zip(['Keyword','String','Comment','Number'],codeColors):setval(byId['ScriptTextBox'],key,'#'+color)
     ET.indent(skin);ET.ElementTree(skin).write(folder/(stem+'.skin.xml'),encoding='utf-8',xml_declaration=True)
     report={'skin':'Sachssoft'+kind,'atlasSize':[1024,height],'frames':len(positions),'regions':len(skin.find('Regions')),'styles':len(styles),'alphaMode':'Premultiplied','rotation':False,'trim':False}
     (folder/'Pruefung.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

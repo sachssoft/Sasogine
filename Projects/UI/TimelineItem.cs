@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using System;
 using System.ComponentModel;
@@ -7,8 +8,8 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>Represents a mutable time block, independently of its visual presentation.</summary>
 public sealed class TimelineItem : Element
 {
-    /// <summary>Identifies changes to the optional block color.</summary>
-    private static readonly PropertyChangedEventArgs ColorArgs = new(nameof(Color));
+    /// <summary>Identifies changes to the optional block background.</summary>
+    private static readonly PropertyChangedEventArgs BackgroundArgs = new(nameof(Background));
 
     /// <summary>Identifies changes to the block length.</summary>
     private static readonly PropertyChangedEventArgs DurationArgs = new(nameof(Duration));
@@ -28,8 +29,8 @@ public sealed class TimelineItem : Element
     /// <summary>Identifies changes to the caption.</summary>
     private static readonly PropertyChangedEventArgs TitleArgs = new(nameof(Title));
 
-    /// <summary>Stores the optional local block color.</summary>
-    private Color? _color;
+    /// <summary>Stores the optional local block background.</summary>
+    private Brush? _background;
 
     /// <summary>Stores whether interactive editing is disabled.</summary>
     private bool _isLocked;
@@ -46,11 +47,11 @@ public sealed class TimelineItem : Element
     /// <summary>Stores the displayed caption.</summary>
     private string _title = string.Empty;
 
-    /// <summary>Gets or sets the optional fill color; null uses the timeline's styled color.</summary>
-    public Color? Color
+    /// <summary>Gets or sets the optional background brush; null uses the timeline's styled background.</summary>
+    public Brush? Background
     {
-        get => _color;
-        set => SetNotify(ref _color, value, ColorArgs);
+        get => _background;
+        set => SetNotify(ref _background, value, BackgroundArgs);
     }
 
     /// <summary>Gets or sets the positive finite block length in seconds.</summary>
