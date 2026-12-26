@@ -189,12 +189,12 @@ internal static class HyperlinkChecks
             themedWorkspace.Update(idle, layout);
             check(themed.IsFocusable && themed.Padding.Equals(Insets2.Zero) && themed.Underline,
                 "Skins retain hyperlink keyboard and text-only layout defaults: " + skinName);
-            check(themed.Foreground == skin.GetColor("accent") && themed.DisabledForeground == skin.GetColor("muted"),
+            check(themed.Foreground.ToColor() == skin.GetColor("accent") && themed.DisabledForeground.ToColor() == skin.GetColor("muted"),
                 "Link colors resolve through the skin palette: " + skinName);
             Color visitedColor = skinName == "Light" ? new Color(112, 74, 166)
                 : skinName == "Medieval" ? new Color(185, 149, 198) : new Color(178, 147, 232);
-            check(themed.HoverForeground == skin.GetColor("text") && themed.PressedForeground == skin.GetColor("accent")
-                && themed.VisitedForeground == visitedColor, "Skins apply all hyperlink-specific state colors: " + skinName);
+            check(themed.HoverForeground.ToColor() == skin.GetColor("text") && themed.PressedForeground.ToColor() == skin.GetColor("accent")
+                && themed.VisitedForeground.ToColor() == visitedColor, "Skins apply all hyperlink-specific state colors: " + skinName);
             themedWorkspace.Focus(themed);
             themedWorkspace.Update(new ControlInputFrame(idle.Size, TimeSpan.Zero, new[]
             {

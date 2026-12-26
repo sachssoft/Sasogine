@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Sachssoft.Engine.Controls.Brushes;
 
 namespace Sachssoft.Engine.Controls;
@@ -109,7 +110,7 @@ public partial class ToggleSwitch : ToggleButton
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleThumb.SetLocal(value))
-                NotifyPropertyChanged(ThumbArgs);
+                NotifyBrushChanged(ThumbArgs);
         }
     }
 
@@ -128,6 +129,14 @@ public partial class ToggleSwitch : ToggleButton
     {
         float offset = TrackSize.Width + (ContentPresenter is null ? 0 : TextSpacing);
         base.ArrangeOverride(new Bounds2(bounds.X + offset, bounds.Y, MathF.Max(0, bounds.Width - offset), bounds.Height));
+    }
+
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        brushes.Add(Thumb);
     }
 
     // Literal states avoid ToggleButton.SelectionState's concatenation in the draw loop.
@@ -207,7 +216,7 @@ public partial class ToggleSwitch : ToggleButton
                     break;
                 case nameof(Thumb):
                     if (_styleThumb.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(ThumbArgs);
+                        NotifyBrushChanged(ThumbArgs);
                     break;
             }
         }
@@ -242,7 +251,7 @@ public partial class ToggleSwitch : ToggleButton
                 break;
             case nameof(Thumb):
                 if (_styleThumb.ClearLocal())
-                    NotifyPropertyChanged(ThumbArgs);
+                    NotifyBrushChanged(ThumbArgs);
                 break;
             default:
                 base.ResetStyleProperty(property);
@@ -261,7 +270,7 @@ public partial class ToggleSwitch : ToggleButton
         if (_styleTextSpacing.BeginStyle(10f))
             NotifyPropertyChanged(TextSpacingArgs);
         if (_styleThumb.BeginStyle(Color.White.ToBrush()))
-            NotifyPropertyChanged(ThumbArgs);
+            NotifyBrushChanged(ThumbArgs);
     }
 
     /// <inheritdoc/>
@@ -275,6 +284,6 @@ public partial class ToggleSwitch : ToggleButton
         if (_styleTextSpacing.CommitStyle())
             NotifyPropertyChanged(TextSpacingArgs);
         if (_styleThumb.CommitStyle())
-            NotifyPropertyChanged(ThumbArgs);
+            NotifyBrushChanged(ThumbArgs);
     }
 }

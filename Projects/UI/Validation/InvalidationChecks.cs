@@ -86,6 +86,7 @@ internal static class InvalidationChecks
     /// <param name = "layout">The fixed test layout context.</param>
     internal static void Run(Action<bool, string> check, ControlLayoutContext layout)
     {
+        BrushInvalidationChecks.Run(check, layout);
         var root = new TextLayoutProbePanel
         {
             Padding = Insets2.Zero

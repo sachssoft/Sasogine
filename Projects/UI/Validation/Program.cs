@@ -1619,7 +1619,7 @@ internal static class Program
                 Frame(root);
                 Check(rules.Calls == 1);
                 Check(string.Concat(editor.Tokens.Select(t => t.Text)) == "say move nowend", "Unclassified gaps must remain visible");
-                Check(editor.Tokens.Any(t => t.Text == "move" && t.Color == Color.Magenta && t.Kind == ScriptTokenKind.Keyword));
+                Check(editor.Tokens.Any(t => t.Text == "move" && t.Foreground?.ToColor() == Color.Magenta && t.Kind == ScriptTokenKind.Keyword));
                 Check(editor.Tokens.Last().Line == 2 && editor.Tokens.Last().Start == 14);
                 var cached = editor.Tokens;
                 Frame(root);
@@ -1640,7 +1640,7 @@ internal static class Program
                 rules.Spans[0] = new SyntaxSpan(4, 4, ScriptTokenKind.Number);
                 editor.InvalidateHighlighting();
                 Frame(root);
-                Check(rules.Calls == 2 && editor.Tokens.Any(t => t.Text == "move" && t.Kind == ScriptTokenKind.Number && t.Color is null));
+                Check(rules.Calls == 2 && editor.Tokens.Any(t => t.Text == "move" && t.Kind == ScriptTokenKind.Number && t.Foreground is null));
                 editor.Text = "say move later\n\nend";
                 Frame(root);
                 Check(rules.Calls == 3);
@@ -1648,7 +1648,7 @@ internal static class Program
                 replacement.Spans.Add(new SyntaxSpan(0, editor.Text.Length, ScriptTokenKind.Comment, Color.Green));
                 editor.Highlighter = replacement;
                 Frame(root);
-                Check(replacement.Calls == 1 && editor.Tokens.All(t => t.Kind == ScriptTokenKind.Comment && t.Color == Color.Green));
+                Check(replacement.Calls == 1 && editor.Tokens.All(t => t.Kind == ScriptTokenKind.Comment && t.Foreground?.ToColor() == Color.Green));
                 Check(editor.Tokens.Last().Line == 2, "Multiline ranges must be split at actual source line boundaries");
                 replacement.Spans.Clear();
                 replacement.Spans.Add(new SyntaxSpan(1000, 1));
@@ -1970,13 +1970,13 @@ internal static class Program
                     Check(skin.TryGetColor("text", out Color text) && text == skin.GetColor("text"));
                     root.SetSkin(skin);
                     Frame(root);
-                    Check(button.Foreground == text);
+                    Check(button.Foreground.ToColor() == text);
                     root.Registry.Styles["Button"]["Opacity"] = "0.85";
                 }
 
                 root.SetSkin(skins[0]);
                 Frame(root);
-                Check(button.Foreground == skins[0].GetColor("text"));
+                Check(button.Foreground.ToColor() == skins[0].GetColor("text"));
                 Check(button.Opacity == .85f, "Application properties not declared by a new skin must survive theme switching");
                 button.Foreground = Color.Magenta.ToBrush();
                 foreach (var skin in skins)

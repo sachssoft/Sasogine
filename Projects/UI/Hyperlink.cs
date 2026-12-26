@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Sachssoft.Engine.Controls.Brushes;
 using System;
@@ -88,7 +89,7 @@ public partial class Hyperlink : ButtonBase
             ArgumentNullException.ThrowIfNull(value);
 
             if (_hoverForeground.SetLocal(value))
-                NotifyPropertyChanged(HoverForegroundArgs);
+                NotifyBrushChanged(HoverForegroundArgs);
         }
     }
 
@@ -102,7 +103,7 @@ public partial class Hyperlink : ButtonBase
             ArgumentNullException.ThrowIfNull(value);
 
             if (_pressedForeground.SetLocal(value))
-                NotifyPropertyChanged(PressedForegroundArgs);
+                NotifyBrushChanged(PressedForegroundArgs);
         }
     }
 
@@ -128,7 +129,7 @@ public partial class Hyperlink : ButtonBase
             ArgumentNullException.ThrowIfNull(value);
 
             if (_visitedForeground.SetLocal(value))
-                NotifyPropertyChanged(VisitedForegroundArgs);
+                NotifyBrushChanged(VisitedForegroundArgs);
         }
     }
 
@@ -147,6 +148,16 @@ public partial class Hyperlink : ButtonBase
         IsVisited = true;
         if (NavigateUri is not null)
             NavigateRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        brushes.Add(HoverForeground);
+        brushes.Add(PressedForeground);
+        brushes.Add(VisitedForeground);
     }
 
     /// <summary>Leaves text rendering to the presenter without drawing a button background.</summary>
@@ -177,11 +188,11 @@ public partial class Hyperlink : ButtonBase
             {
                 case nameof(HoverForeground):
                     if (_hoverForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(HoverForegroundArgs);
+                        NotifyBrushChanged(HoverForegroundArgs);
                     break;
                 case nameof(PressedForeground):
                     if (_pressedForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(PressedForegroundArgs);
+                        NotifyBrushChanged(PressedForegroundArgs);
                     break;
                 case nameof(Underline):
                     if (_underline.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
@@ -189,7 +200,7 @@ public partial class Hyperlink : ButtonBase
                     break;
                 case nameof(VisitedForeground):
                     if (_visitedForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(VisitedForegroundArgs);
+                        NotifyBrushChanged(VisitedForegroundArgs);
                     break;
             }
         }
@@ -211,11 +222,11 @@ public partial class Hyperlink : ButtonBase
         {
             case nameof(HoverForeground):
                 if (_hoverForeground.ClearLocal())
-                    NotifyPropertyChanged(HoverForegroundArgs);
+                    NotifyBrushChanged(HoverForegroundArgs);
                 break;
             case nameof(PressedForeground):
                 if (_pressedForeground.ClearLocal())
-                    NotifyPropertyChanged(PressedForegroundArgs);
+                    NotifyBrushChanged(PressedForegroundArgs);
                 break;
             case nameof(Underline):
                 if (_underline.ClearLocal())
@@ -223,7 +234,7 @@ public partial class Hyperlink : ButtonBase
                 break;
             case nameof(VisitedForeground):
                 if (_visitedForeground.ClearLocal())
-                    NotifyPropertyChanged(VisitedForegroundArgs);
+                    NotifyBrushChanged(VisitedForegroundArgs);
                 break;
             default:
                 base.ResetStyleProperty(property);
@@ -246,12 +257,12 @@ public partial class Hyperlink : ButtonBase
     {
         base.CommitStyledValues();
         if (_hoverForeground.CommitStyle())
-            NotifyPropertyChanged(HoverForegroundArgs);
+            NotifyBrushChanged(HoverForegroundArgs);
         if (_pressedForeground.CommitStyle())
-            NotifyPropertyChanged(PressedForegroundArgs);
+            NotifyBrushChanged(PressedForegroundArgs);
         if (_underline.CommitStyle())
             NotifyPropertyChanged(UnderlineArgs);
         if (_visitedForeground.CommitStyle())
-            NotifyPropertyChanged(VisitedForegroundArgs);
+            NotifyBrushChanged(VisitedForegroundArgs);
     }
 }

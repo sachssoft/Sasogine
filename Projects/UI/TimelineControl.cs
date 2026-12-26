@@ -358,7 +358,7 @@ public sealed partial class TimelineControl : ContainerControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleItemBackground.SetLocal(value))
-                NotifyPropertyChanged(ItemBackgroundArgs);
+                NotifyBrushChanged(ItemBackgroundArgs);
         }
     }
 
@@ -372,7 +372,7 @@ public sealed partial class TimelineControl : ContainerControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleSelectedItemBackground.SetLocal(value))
-                NotifyPropertyChanged(SelectedItemBackgroundArgs);
+                NotifyBrushChanged(SelectedItemBackgroundArgs);
         }
     }
 
@@ -386,7 +386,7 @@ public sealed partial class TimelineControl : ContainerControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleGrid.SetLocal(value))
-                NotifyPropertyChanged(GridArgs);
+                NotifyBrushChanged(GridArgs);
         }
     }
 
@@ -400,7 +400,7 @@ public sealed partial class TimelineControl : ContainerControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_stylePlayhead.SetLocal(value))
-                NotifyPropertyChanged(PlayheadArgs);
+                NotifyBrushChanged(PlayheadArgs);
         }
     }
 
@@ -642,6 +642,21 @@ public sealed partial class TimelineControl : ContainerControl
         return Math.Clamp(ViewStart + (position.X - _plot.X) / (double)PixelsPerSecond, 0, Duration);
     }
 
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        brushes.Add(ItemBackground);
+        brushes.Add(SelectedItemBackground);
+        brushes.Add(Grid);
+        brushes.Add(Playhead);
+        foreach (TimelineTrack track in Tracks)
+            foreach (TimelineItem item in track.Items)
+                if (item.Background is { } background)
+                    brushes.Add(background);
+    }
+
     /// <inheritdoc/>
     protected override void OnAttached()
     {
@@ -657,7 +672,11 @@ public sealed partial class TimelineControl : ContainerControl
     {
         FinishInteraction(true);
         _trackingModels = false;
-        foreach (var track in _observedTracks) track.PropertyChanged -= OnTrackChanged;
+        foreach (var track in _observedTracks)
+        {
+            track.PropertyChanged -= OnTrackChanged;
+            track.Items.DetailedChanged -= OnTrackItemChanged;
+        }
         _observedTracks.Clear();
         base.OnDetached();
     }
@@ -785,7 +804,11 @@ public sealed partial class TimelineControl : ContainerControl
     private void ObserveTrack(TimelineTrack track)
     {
         ArgumentNullException.ThrowIfNull(track);
-        if (_trackingModels && _observedTracks.Add(track)) track.PropertyChanged += OnTrackChanged;
+        if (_trackingModels && _observedTracks.Add(track))
+        {
+            track.PropertyChanged += OnTrackChanged;
+            track.Items.DetailedChanged += OnTrackItemChanged;
+        }
     }
 
     /// <summary>Maintains row subscriptions for structural collection changes.</summary>
@@ -795,7 +818,11 @@ public sealed partial class TimelineControl : ContainerControl
     {
         if (args.Action == NotifyCollectionChangedAction.Reset)
         {
-            foreach (var track in _observedTracks) track.PropertyChanged -= OnTrackChanged;
+            foreach (var track in _observedTracks)
+            {
+                track.PropertyChanged -= OnTrackChanged;
+                track.Items.DetailedChanged -= OnTrackItemChanged;
+            }
             _observedTracks.Clear();
             if (_trackingModels) foreach (var track in Tracks) ObserveTrack(track);
         }
@@ -804,12 +831,25 @@ public sealed partial class TimelineControl : ContainerControl
             if (args.OldItems is not null)
                 foreach (var value in args.OldItems)
                     if (value is TimelineTrack track && !Tracks.Contains(track) && _observedTracks.Remove(track))
+                    {
                         track.PropertyChanged -= OnTrackChanged;
+                        track.Items.DetailedChanged -= OnTrackItemChanged;
+                    }
             if (args.NewItems is not null)
                 foreach (var value in args.NewItems)
                     if (value is TimelineTrack track) ObserveTrack(track);
         }
+        RefreshVisualBrushes();
         NotifyPropertyChanged(TracksArgs);
+    }
+
+    /// <summary>Refreshes observed brushes only when block membership or a block background changes.</summary>
+    /// <param name="sender">The observed block collection.</param>
+    /// <param name="args">The detailed collection or block notification.</param>
+    private void OnTrackItemChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (string.IsNullOrEmpty(args.PropertyName) || args.PropertyName == nameof(TimelineItem.Background))
+            RefreshVisualBrushes();
     }
 
     /// <summary>Invalidates cached presentation after an observed row or block changes.</summary>
@@ -1228,25 +1268,25 @@ public sealed partial class TimelineControl : ContainerControl
                 case nameof(ItemBackground):
                 {
                     Brush value = Converters.Convert<Brush>("Brush", entry.Value);
-                    if (_styleItemBackground.Apply(value)) NotifyPropertyChanged(ItemBackgroundArgs);
+                    if (_styleItemBackground.Apply(value)) NotifyBrushChanged(ItemBackgroundArgs);
                     break;
                 }
                 case nameof(SelectedItemBackground):
                 {
                     Brush value = Converters.Convert<Brush>("Brush", entry.Value);
-                    if (_styleSelectedItemBackground.Apply(value)) NotifyPropertyChanged(SelectedItemBackgroundArgs);
+                    if (_styleSelectedItemBackground.Apply(value)) NotifyBrushChanged(SelectedItemBackgroundArgs);
                     break;
                 }
                 case nameof(Grid):
                 {
                     Brush value = Converters.Convert<Brush>("Brush", entry.Value);
-                    if (_styleGrid.Apply(value)) NotifyPropertyChanged(GridArgs);
+                    if (_styleGrid.Apply(value)) NotifyBrushChanged(GridArgs);
                     break;
                 }
                 case nameof(Playhead):
                 {
                     Brush value = Converters.Convert<Brush>("Brush", entry.Value);
-                    if (_stylePlayhead.Apply(value)) NotifyPropertyChanged(PlayheadArgs);
+                    if (_stylePlayhead.Apply(value)) NotifyBrushChanged(PlayheadArgs);
                     break;
                 }
             }
@@ -1285,16 +1325,16 @@ public sealed partial class TimelineControl : ContainerControl
                 if (_styleResizeHandleWidth.ClearLocal()) NotifyPropertyChanged(ResizeHandleWidthArgs);
                 break;
             case nameof(ItemBackground):
-                if (_styleItemBackground.ClearLocal()) NotifyPropertyChanged(ItemBackgroundArgs);
+                if (_styleItemBackground.ClearLocal()) NotifyBrushChanged(ItemBackgroundArgs);
                 break;
             case nameof(SelectedItemBackground):
-                if (_styleSelectedItemBackground.ClearLocal()) NotifyPropertyChanged(SelectedItemBackgroundArgs);
+                if (_styleSelectedItemBackground.ClearLocal()) NotifyBrushChanged(SelectedItemBackgroundArgs);
                 break;
             case nameof(Grid):
-                if (_styleGrid.ClearLocal()) NotifyPropertyChanged(GridArgs);
+                if (_styleGrid.ClearLocal()) NotifyBrushChanged(GridArgs);
                 break;
             case nameof(Playhead):
-                if (_stylePlayhead.ClearLocal()) NotifyPropertyChanged(PlayheadArgs);
+                if (_stylePlayhead.ClearLocal()) NotifyBrushChanged(PlayheadArgs);
                 break;
             default: base.ResetStyleProperty(property); break;
         }
@@ -1322,9 +1362,9 @@ public sealed partial class TimelineControl : ContainerControl
         if (_styleRulerHeight.CommitStyle()) NotifyPropertyChanged(RulerHeightArgs);
         if (_styleTrackHeaderWidth.CommitStyle()) NotifyPropertyChanged(TrackHeaderWidthArgs);
         if (_styleResizeHandleWidth.CommitStyle()) NotifyPropertyChanged(ResizeHandleWidthArgs);
-        if (_styleItemBackground.CommitStyle()) NotifyPropertyChanged(ItemBackgroundArgs);
-        if (_styleSelectedItemBackground.CommitStyle()) NotifyPropertyChanged(SelectedItemBackgroundArgs);
-        if (_styleGrid.CommitStyle()) NotifyPropertyChanged(GridArgs);
-        if (_stylePlayhead.CommitStyle()) NotifyPropertyChanged(PlayheadArgs);
+        if (_styleItemBackground.CommitStyle()) NotifyBrushChanged(ItemBackgroundArgs);
+        if (_styleSelectedItemBackground.CommitStyle()) NotifyBrushChanged(SelectedItemBackgroundArgs);
+        if (_styleGrid.CommitStyle()) NotifyBrushChanged(GridArgs);
+        if (_stylePlayhead.CommitStyle()) NotifyBrushChanged(PlayheadArgs);
     }
 }

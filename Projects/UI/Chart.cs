@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.ComponentModel;
 using Sachssoft.Engine.Controls.Brushes;
 namespace Sachssoft.Engine.Controls;
 /// <summary>
@@ -76,6 +78,9 @@ public partial class Chart : Control
         Series = new(this, SeriesArgs);
         ReferenceLines = new(this, ReferenceLinesArgs);
         ReferenceBands = new(this, ReferenceBandsArgs);
+        Series.DetailedChanged += OnSeriesBrushesChanged;
+        ReferenceLines.DetailedChanged += OnSeriesBrushesChanged;
+        ReferenceBands.DetailedChanged += OnSeriesBrushesChanged;
     }
 
     /// <summary>
@@ -160,6 +165,29 @@ public partial class Chart : Control
             if (_LineThickness.SetLocal(value))
                 NotifyPropertyChanged(LineThicknessArgs);
         }
+    }
+
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        foreach (ChartSeries series in Series)
+            brushes.Add(series.Stroke);
+        foreach (ChartReferenceLine line in ReferenceLines)
+            brushes.Add(line.Stroke);
+        foreach (ChartReferenceBand band in ReferenceBands)
+            brushes.Add(band.Fill);
+    }
+
+    /// <summary>Refreshes observed brushes only for item replacements or brush assignments.</summary>
+    /// <param name="sender">The changed chart collection.</param>
+    /// <param name="args">The detailed collection or item notification.</param>
+    private void OnSeriesBrushesChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (string.IsNullOrEmpty(args.PropertyName) ||
+            args.PropertyName is nameof(ChartSeries.Stroke) or nameof(ChartReferenceBand.Fill))
+            RefreshVisualBrushes();
     }
 
     /// <inheritdoc/>

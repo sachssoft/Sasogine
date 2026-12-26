@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -366,7 +367,7 @@ public partial class Window : ContentControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleTitlebarBackground.SetLocal(value))
-                NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+                NotifyBrushChanged(TitlebarBackgroundChangedArgs);
         }
     }
 
@@ -384,7 +385,7 @@ public partial class Window : ContentControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleTitlebarForeground.SetLocal(value))
-                NotifyPropertyChanged(TitlebarForegroundChangedArgs);
+                NotifyBrushChanged(TitlebarForegroundChangedArgs);
         }
     }
 
@@ -498,7 +499,7 @@ public partial class Window : ContentControl
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleShadow.SetLocal(value))
-                NotifyPropertyChanged(ShadowChangedArgs);
+                NotifyBrushChanged(ShadowChangedArgs);
         }
     }
 
@@ -959,6 +960,16 @@ public partial class Window : ContentControl
         }
     }
 
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        brushes.Add(TitlebarBackground);
+        brushes.Add(TitlebarForeground);
+        brushes.Add(Shadow);
+    }
+
     /// <inheritdoc/>
     public override void ApplyStyle(Style style)
     {
@@ -985,11 +996,11 @@ public partial class Window : ContentControl
                     break;
                 case nameof(TitlebarBackground):
                     if (_styleTitlebarBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+                        NotifyBrushChanged(TitlebarBackgroundChangedArgs);
                     break;
                 case nameof(TitlebarForeground):
                     if (_styleTitlebarForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(TitlebarForegroundChangedArgs);
+                        NotifyBrushChanged(TitlebarForegroundChangedArgs);
                     break;
                 case nameof(CloseButtonWidth):
                     if (_styleCloseButtonWidth.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -1013,7 +1024,7 @@ public partial class Window : ContentControl
                     break;
                 case nameof(Shadow):
                     if (_styleShadow.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(ShadowChangedArgs);
+                        NotifyBrushChanged(ShadowChangedArgs);
                     break;
                 case nameof(ShadowOpacity):
                     if (_styleShadowOpacity.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -1132,11 +1143,11 @@ public partial class Window : ContentControl
                 return;
             case nameof(TitlebarBackground):
                 if (_styleTitlebarBackground.ClearLocal())
-                    NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+                    NotifyBrushChanged(TitlebarBackgroundChangedArgs);
                 return;
             case nameof(TitlebarForeground):
                 if (_styleTitlebarForeground.ClearLocal())
-                    NotifyPropertyChanged(TitlebarForegroundChangedArgs);
+                    NotifyBrushChanged(TitlebarForegroundChangedArgs);
                 return;
             case nameof(CloseButtonWidth):
                 if (_styleCloseButtonWidth.ClearLocal())
@@ -1160,7 +1171,7 @@ public partial class Window : ContentControl
                 return;
             case nameof(Shadow):
                 if (_styleShadow.ClearLocal())
-                    NotifyPropertyChanged(ShadowChangedArgs);
+                    NotifyBrushChanged(ShadowChangedArgs);
                 return;
             case nameof(ShadowOpacity):
                 if (_styleShadowOpacity.ClearLocal())
@@ -1248,10 +1259,10 @@ public partial class Window : ContentControl
             NotifyPropertyChanged(TitlePaddingChangedArgs);
 
         if (_styleTitlebarBackground.BeginStyle(null))
-            NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+            NotifyBrushChanged(TitlebarBackgroundChangedArgs);
 
         if (_styleTitlebarForeground.BeginStyle(null))
-            NotifyPropertyChanged(TitlebarForegroundChangedArgs);
+            NotifyBrushChanged(TitlebarForegroundChangedArgs);
 
         if (_styleCloseButtonWidth.BeginStyle(32f))
             NotifyPropertyChanged(CloseButtonWidthChangedArgs);
@@ -1269,7 +1280,7 @@ public partial class Window : ContentControl
             NotifyPropertyChanged(ShowShadowChangedArgs);
 
         if (_styleShadow.BeginStyle(Color.Black.ToBrush()))
-            NotifyPropertyChanged(ShadowChangedArgs);
+            NotifyBrushChanged(ShadowChangedArgs);
 
         if (_styleShadowOpacity.BeginStyle(1f))
             NotifyPropertyChanged(ShadowOpacityChangedArgs);
@@ -1323,10 +1334,10 @@ public partial class Window : ContentControl
             NotifyPropertyChanged(TitlePaddingChangedArgs);
 
         if (_styleTitlebarBackground.CommitStyle())
-            NotifyPropertyChanged(TitlebarBackgroundChangedArgs);
+            NotifyBrushChanged(TitlebarBackgroundChangedArgs);
 
         if (_styleTitlebarForeground.CommitStyle())
-            NotifyPropertyChanged(TitlebarForegroundChangedArgs);
+            NotifyBrushChanged(TitlebarForegroundChangedArgs);
 
         if (_styleCloseButtonWidth.CommitStyle())
             NotifyPropertyChanged(CloseButtonWidthChangedArgs);
@@ -1344,7 +1355,7 @@ public partial class Window : ContentControl
             NotifyPropertyChanged(ShowShadowChangedArgs);
 
         if (_styleShadow.CommitStyle())
-            NotifyPropertyChanged(ShadowChangedArgs);
+            NotifyBrushChanged(ShadowChangedArgs);
 
         if (_styleShadowOpacity.CommitStyle())
             NotifyPropertyChanged(ShadowOpacityChangedArgs);

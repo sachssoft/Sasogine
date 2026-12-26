@@ -185,7 +185,7 @@ internal static class TabPlacementChecks
                 "The page resolves an independent content skin part: " + skinName);
             check(!skin.Find(themedTabs, "Background", "Normal", themedWorkspace.Registry.Styles, out _),
                 "The tab host has no enclosing background skin part: " + skinName);
-            check(themedPage.BorderThickness == 0 && themedPage.Background == skin.GetColor("surface") &&
+            check(themedPage.BorderThickness == 0 && themedPage.Background.ToColor() == skin.GetColor("surface") &&
                 themedTabs.HeaderScrollViewer.Background.ToColor() == Color.Transparent && themedTabs.HeaderScrollViewer.BorderThickness == 0,
                 "The skinned page uses one outline while the header host stays transparent: " + skinName);
         }

@@ -18,6 +18,9 @@ namespace Sachssoft.Engine.Controls;
 /// <typeparam name="T">The type of items stored in the collection.</typeparam>
 public sealed class ElementCollection<T> : Collection<T>
 {
+    /// <summary>Identifies a structural collection change without an item property name.</summary>
+    private static readonly PropertyChangedEventArgs StructureChangedArgs = new(null);
+
     /// <summary>
     /// Stores the property change event arguments forwarded to the owning element.
     /// </summary>
@@ -27,6 +30,10 @@ public sealed class ElementCollection<T> : Collection<T>
     /// Stores the element that receives collection change notifications.
     /// </summary>
     private readonly Element _owner;
+
+    /// <summary>Occurs after a structural change or an observed item property change.</summary>
+    /// <remarks>Structural changes provide a notification with no property name.</remarks>
+    internal event PropertyChangedEventHandler? DetailedChanged;
 
     /// <summary>
     /// Initializes a collection associated with the specified owning element.
@@ -93,8 +100,10 @@ public sealed class ElementCollection<T> : Collection<T>
     /// <summary>
     /// Notifies the owning element that the collection or one of its items has changed.
     /// </summary>
-    private void Changed()
+    /// <param name="itemChange">The originating notification, or null for a structural change.</param>
+    private void Changed(PropertyChangedEventArgs? itemChange = null)
     {
+        DetailedChanged?.Invoke(this, itemChange ?? StructureChangedArgs);
         _owner.CollectionChanged(_notification);
     }
 
@@ -105,6 +114,6 @@ public sealed class ElementCollection<T> : Collection<T>
     /// <param name="args">The event arguments describing the changed item property.</param>
     private void ItemChanged(object? sender, PropertyChangedEventArgs args)
     {
-        Changed();
+        Changed(args);
     }
 }

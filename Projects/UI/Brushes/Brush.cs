@@ -7,15 +7,17 @@ namespace Sachssoft.Engine.Controls.Brushes;
 /// <summary>
 /// Defines the visual appearance of a rectangular control area.
 /// </summary>
+/// <remarks>Controls borrow brush instances and observe their changes while attached to a workspace.
+/// Mutate a brush on the UI thread of its attached consumers.</remarks>
 public abstract class Brush : Element
 {
+    /// <summary>Identifies changes to the brush opacity.</summary>
+    private static readonly PropertyChangedEventArgs OpacityChangedArgs = new(nameof(Opacity));
+
     /// <summary>
     /// Stores the opacity independently of the drawing context.
     /// </summary>
     private float _opacity = 1f;
-
-    /// <summary>Identifies changes to the brush opacity.</summary>
-    private static readonly PropertyChangedEventArgs OpacityChangedArgs = new(nameof(Opacity));
 
     /// <summary>
     /// Gets or sets the brush opacity independently of the control opacity.

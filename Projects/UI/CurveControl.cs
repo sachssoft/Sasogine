@@ -508,7 +508,7 @@ public partial class CurveControl : Control
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleCurveStroke.SetLocal(value))
-                NotifyPropertyChanged(CurveStrokeChangedArgs);
+                NotifyBrushChanged(CurveStrokeChangedArgs);
         }
     }
 
@@ -526,7 +526,7 @@ public partial class CurveControl : Control
             ArgumentNullException.ThrowIfNull(value);
 
             if (_stylePoint.SetLocal(value))
-                NotifyPropertyChanged(PointChangedArgs);
+                NotifyBrushChanged(PointChangedArgs);
         }
     }
 
@@ -591,7 +591,7 @@ public partial class CurveControl : Control
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleGrid.SetLocal(value))
-                NotifyPropertyChanged(GridChangedArgs);
+                NotifyBrushChanged(GridChangedArgs);
         }
     }
 
@@ -600,6 +600,16 @@ public partial class CurveControl : Control
     /// </summary>
     [StyleProperty(Category = "Appearance")]
     public Brush Grid { get => ConfigGrid; set => ConfigGrid = value; }
+
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        brushes.Add(CurveStroke);
+        brushes.Add(Point);
+        brushes.Add(Grid);
+    }
 
     private void TrackCurve()
     {
@@ -1293,7 +1303,7 @@ public partial class CurveControl : Control
             {
                 case nameof(Grid):
                     if (_styleGrid.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(GridChangedArgs);
+                        NotifyBrushChanged(GridChangedArgs);
                     break;
                 case nameof(IsReadOnly):
                     if (_styleIsReadOnly.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
@@ -1345,11 +1355,11 @@ public partial class CurveControl : Control
                     break;
                 case nameof(CurveStroke):
                     if (_styleCurveStroke.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(CurveStrokeChangedArgs);
+                        NotifyBrushChanged(CurveStrokeChangedArgs);
                     break;
                 case nameof(Point):
                     if (_stylePoint.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(PointChangedArgs);
+                        NotifyBrushChanged(PointChangedArgs);
                     break;
                 case nameof(CurveViewMinimum):
                     if (_styleCurveViewMinimum.Apply(Converters.Convert<Vector2>("Vector2", entry.Value)))
@@ -1462,11 +1472,11 @@ public partial class CurveControl : Control
                 return;
             case nameof(CurveStroke):
                 if (_styleCurveStroke.ClearLocal())
-                    NotifyPropertyChanged(CurveStrokeChangedArgs);
+                    NotifyBrushChanged(CurveStrokeChangedArgs);
                 return;
             case nameof(Point):
                 if (_stylePoint.ClearLocal())
-                    NotifyPropertyChanged(PointChangedArgs);
+                    NotifyBrushChanged(PointChangedArgs);
                 return;
             case nameof(CurveViewMinimum):
                 if (_styleCurveViewMinimum.ClearLocal())
@@ -1512,9 +1522,9 @@ public partial class CurveControl : Control
         if (_stylePointRadius.BeginStyle(5f))
             NotifyPropertyChanged(PointRadiusChangedArgs);
         if (_styleCurveStroke.BeginStyle(new Color(65, 199, 223).ToBrush()))
-            NotifyPropertyChanged(CurveStrokeChangedArgs);
+            NotifyBrushChanged(CurveStrokeChangedArgs);
         if (_stylePoint.BeginStyle(new Color(227, 234, 244).ToBrush()))
-            NotifyPropertyChanged(PointChangedArgs);
+            NotifyBrushChanged(PointChangedArgs);
         if (_styleCurveViewMinimum.BeginStyle(Vector2.Zero))
             NotifyPropertyChanged(CurveViewMinimumChangedArgs);
         if (_styleCurveViewMaximum.BeginStyle(Vector2.One))
@@ -1552,14 +1562,14 @@ public partial class CurveControl : Control
         if (_stylePointRadius.CommitStyle())
             NotifyPropertyChanged(PointRadiusChangedArgs);
         if (_styleCurveStroke.CommitStyle())
-            NotifyPropertyChanged(CurveStrokeChangedArgs);
+            NotifyBrushChanged(CurveStrokeChangedArgs);
         if (_stylePoint.CommitStyle())
-            NotifyPropertyChanged(PointChangedArgs);
+            NotifyBrushChanged(PointChangedArgs);
         if (_styleCurveViewMinimum.CommitStyle())
             NotifyPropertyChanged(CurveViewMinimumChangedArgs);
         if (_styleCurveViewMaximum.CommitStyle())
             NotifyPropertyChanged(CurveViewMaximumChangedArgs);
         if (_styleGrid.CommitStyle())
-            NotifyPropertyChanged(GridChangedArgs);
+            NotifyBrushChanged(GridChangedArgs);
     }
 }

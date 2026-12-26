@@ -3,6 +3,8 @@ using Sachssoft.Engine;
 using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Graphics.Text;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 
 namespace Sachssoft.Engine.Controls;
 
@@ -149,6 +151,12 @@ public abstract partial class Control : Element
     /// <summary>Stores the descriptor and rendering mode used for the last resolved font.</summary>
     private ControlFontRequest _fontRequest;
 
+    /// <summary>Stores the effective brushes subscribed to while attached.</summary>
+    private HashSet<Brush>? _observedVisualBrushes;
+
+    /// <summary>Reuses a reference-identity set when effective brushes change.</summary>
+    private HashSet<Brush>? _pendingVisualBrushes;
+
     /// <summary>Stores the fallback font used by the cached measurement.</summary>
     private IFont? _measureFont;
 
@@ -157,6 +165,9 @@ public abstract partial class Control : Element
 
     /// <summary>Stores the font resolved for measuring and drawing text.</summary>
     private IFont? _resolvedFont;
+
+    /// <summary>Reuses the same event handler for every observed brush.</summary>
+    private PropertyChangedEventHandler? _visualBrushChangedHandler;
 
     /// <summary>Stores the available size used by the last measurement.</summary>
     private Size2 _lastAvailable;
@@ -634,14 +645,20 @@ public abstract partial class Control : Element
             if (ReferenceEquals(_workspace, value))
                 return;
             if (_workspace is not null)
+            {
                 OnDetached();
+                DisconnectVisualBrushes();
+            }
             _workspace = value;
             _measureInvalidationEpoch = 0;
             _arrangeInvalidationEpoch = 0;
             _visualInvalidationEpoch = 0;
             _appliedRevision = -1;
             if (_workspace is not null)
+            {
                 OnAttached();
+                RefreshVisualBrushes();
+            }
         }
     }
 
@@ -907,7 +924,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleBackground.SetLocal(value))
-                NotifyPropertyChanged(BackgroundChangedArgs);
+                NotifyBrushChanged(BackgroundChangedArgs);
         }
     }
 
@@ -922,7 +939,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleBorder.SetLocal(value))
-                NotifyPropertyChanged(BorderChangedArgs);
+                NotifyBrushChanged(BorderChangedArgs);
         }
     }
 
@@ -1067,7 +1084,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleForeground.SetLocal(value))
-                NotifyPropertyChanged(ForegroundChangedArgs);
+                NotifyBrushChanged(ForegroundChangedArgs);
         }
     }
 
@@ -1092,7 +1109,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleHoverBackground.SetLocal(value))
-                NotifyPropertyChanged(HoverBackgroundChangedArgs);
+                NotifyBrushChanged(HoverBackgroundChangedArgs);
         }
     }
 
@@ -1117,7 +1134,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_stylePressedBackground.SetLocal(value))
-                NotifyPropertyChanged(PressedBackgroundChangedArgs);
+                NotifyBrushChanged(PressedBackgroundChangedArgs);
         }
     }
 
@@ -1142,7 +1159,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleDisabledBackground.SetLocal(value))
-                NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+                NotifyBrushChanged(DisabledBackgroundChangedArgs);
         }
     }
 
@@ -1167,7 +1184,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleFocusedBorder.SetLocal(value))
-                NotifyPropertyChanged(FocusedBorderChangedArgs);
+                NotifyBrushChanged(FocusedBorderChangedArgs);
         }
     }
 
@@ -1218,7 +1235,7 @@ public abstract partial class Control : Element
             ArgumentNullException.ThrowIfNull(value);
 
             if (_styleDisabledForeground.SetLocal(value))
-                NotifyPropertyChanged(DisabledForegroundChangedArgs);
+                NotifyBrushChanged(DisabledForegroundChangedArgs);
         }
     }
 
@@ -1513,6 +1530,80 @@ public abstract partial class Control : Element
     /// </summary>
     protected virtual void OnDetached()
     {
+    }
+
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    /// <remarks>Derived controls must include the base implementation and collect only their effective,
+    /// borrowed brush instances. The collection is refreshed on attachment and brush replacement, not during drawing.</remarks>
+    protected virtual void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        brushes.Add(Background);
+        brushes.Add(Border);
+        brushes.Add(DisabledBackground);
+        brushes.Add(DisabledForeground);
+        brushes.Add(FocusedBorder);
+        brushes.Add(Foreground);
+        brushes.Add(HoverBackground);
+        brushes.Add(PressedBackground);
+    }
+
+    /// <summary>Refreshes brush subscriptions before notifying observers of an effective brush replacement.</summary>
+    /// <param name="notification">The cached notification for the replaced brush property.</param>
+    protected void NotifyBrushChanged(PropertyChangedEventArgs notification)
+    {
+        RefreshVisualBrushes();
+        NotifyPropertyChanged(notification);
+    }
+
+    /// <summary>Reconciles effective brush subscriptions when a brush property or collection changes.</summary>
+    /// <remarks>Detached controls borrow brushes without retaining event subscriptions. Derived controls
+    /// should call this method after changing additional brushes used by their presentation.</remarks>
+    protected void RefreshVisualBrushes()
+    {
+        if (Workspace is null)
+            return;
+
+        var observed = _observedVisualBrushes ??= new HashSet<Brush>(ReferenceEqualityComparer.Instance);
+        var pending = _pendingVisualBrushes ??= new HashSet<Brush>(ReferenceEqualityComparer.Instance);
+        var handler = _visualBrushChangedHandler ??= OnVisualBrushChanged;
+
+        pending.Clear();
+        CollectVisualBrushes(pending);
+
+        foreach (Brush brush in observed)
+            if (!pending.Contains(brush))
+                brush.PropertyChanged -= handler;
+
+        foreach (Brush brush in pending)
+            if (!observed.Contains(brush))
+                brush.PropertyChanged += handler;
+
+        _observedVisualBrushes = pending;
+        _pendingVisualBrushes = observed;
+        observed.Clear();
+    }
+
+    /// <summary>Removes all brush subscriptions when leaving the workspace.</summary>
+    private void DisconnectVisualBrushes()
+    {
+        if (_observedVisualBrushes is not { } observed || _visualBrushChangedHandler is not { } handler)
+            return;
+
+        foreach (Brush brush in observed)
+            brush.PropertyChanged -= handler;
+
+        observed.Clear();
+        _pendingVisualBrushes?.Clear();
+    }
+
+    /// <summary>Invalidates the presentation when a borrowed effective brush is mutated.</summary>
+    /// <param name="sender">The brush reporting a change.</param>
+    /// <param name="notification">The changed brush property.</param>
+    private void OnVisualBrushChanged(object? sender, PropertyChangedEventArgs notification)
+    {
+        if (Workspace is not null && sender is Brush brush && _observedVisualBrushes?.Contains(brush) == true)
+            InvalidateVisual();
     }
 
     /// <summary>
@@ -2167,11 +2258,11 @@ public abstract partial class Control : Element
                     break;
                 case nameof(Background):
                     if (_styleBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(BackgroundChangedArgs);
+                        NotifyBrushChanged(BackgroundChangedArgs);
                     break;
                 case nameof(Border):
                     if (_styleBorder.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(BorderChangedArgs);
+                        NotifyBrushChanged(BorderChangedArgs);
                     break;
                 case nameof(BorderThickness):
                     if (_styleBorderThickness.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -2203,19 +2294,19 @@ public abstract partial class Control : Element
                     break;
                 case nameof(Foreground):
                     if (_styleForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(ForegroundChangedArgs);
+                        NotifyBrushChanged(ForegroundChangedArgs);
                     break;
                 case nameof(HoverBackground):
                     if (_styleHoverBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(HoverBackgroundChangedArgs);
+                        NotifyBrushChanged(HoverBackgroundChangedArgs);
                     break;
                 case nameof(PressedBackground):
                     if (_stylePressedBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(PressedBackgroundChangedArgs);
+                        NotifyBrushChanged(PressedBackgroundChangedArgs);
                     break;
                 case nameof(DisabledBackground):
                     if (_styleDisabledBackground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+                        NotifyBrushChanged(DisabledBackgroundChangedArgs);
                     break;
                 case nameof(ShowFocusVisual):
                     if (_styleShowFocusVisual.Apply(Converters.Convert<bool>("Boolean", entry.Value)))
@@ -2223,7 +2314,7 @@ public abstract partial class Control : Element
                     break;
                 case nameof(FocusedBorder):
                     if (_styleFocusedBorder.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(FocusedBorderChangedArgs);
+                        NotifyBrushChanged(FocusedBorderChangedArgs);
                     break;
                 case nameof(MinWidth):
                     if (_styleMinWidth.Apply(Converters.Convert<float>("Single", entry.Value)))
@@ -2235,7 +2326,7 @@ public abstract partial class Control : Element
                     break;
                 case nameof(DisabledForeground):
                     if (_styleDisabledForeground.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(DisabledForegroundChangedArgs);
+                        NotifyBrushChanged(DisabledForegroundChangedArgs);
                     break;
                 case nameof(ToolTip):
                     if (_styleToolTip.Apply(Converters.Convert<string>("String", entry.Value)))
@@ -2413,11 +2504,11 @@ public abstract partial class Control : Element
                 return;
             case nameof(Background):
                 if (_styleBackground.ClearLocal())
-                    NotifyPropertyChanged(BackgroundChangedArgs);
+                    NotifyBrushChanged(BackgroundChangedArgs);
                 return;
             case nameof(Border):
                 if (_styleBorder.ClearLocal())
-                    NotifyPropertyChanged(BorderChangedArgs);
+                    NotifyBrushChanged(BorderChangedArgs);
                 return;
             case nameof(BorderThickness):
                 if (_styleBorderThickness.ClearLocal())
@@ -2450,19 +2541,19 @@ public abstract partial class Control : Element
                 return;
             case nameof(Foreground):
                 if (_styleForeground.ClearLocal())
-                    NotifyPropertyChanged(ForegroundChangedArgs);
+                    NotifyBrushChanged(ForegroundChangedArgs);
                 return;
             case nameof(HoverBackground):
                 if (_styleHoverBackground.ClearLocal())
-                    NotifyPropertyChanged(HoverBackgroundChangedArgs);
+                    NotifyBrushChanged(HoverBackgroundChangedArgs);
                 return;
             case nameof(PressedBackground):
                 if (_stylePressedBackground.ClearLocal())
-                    NotifyPropertyChanged(PressedBackgroundChangedArgs);
+                    NotifyBrushChanged(PressedBackgroundChangedArgs);
                 return;
             case nameof(DisabledBackground):
                 if (_styleDisabledBackground.ClearLocal())
-                    NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+                    NotifyBrushChanged(DisabledBackgroundChangedArgs);
                 return;
             case nameof(ShowFocusVisual):
                 if (_styleShowFocusVisual.ClearLocal())
@@ -2470,7 +2561,7 @@ public abstract partial class Control : Element
                 return;
             case nameof(FocusedBorder):
                 if (_styleFocusedBorder.ClearLocal())
-                    NotifyPropertyChanged(FocusedBorderChangedArgs);
+                    NotifyBrushChanged(FocusedBorderChangedArgs);
                 return;
             case nameof(MinWidth):
                 if (_styleMinWidth.ClearLocal())
@@ -2482,7 +2573,7 @@ public abstract partial class Control : Element
                 return;
             case nameof(DisabledForeground):
                 if (_styleDisabledForeground.ClearLocal())
-                    NotifyPropertyChanged(DisabledForegroundChangedArgs);
+                    NotifyBrushChanged(DisabledForegroundChangedArgs);
                 return;
             case nameof(ToolTip):
                 if (_styleToolTip.ClearLocal())
@@ -2545,9 +2636,9 @@ public abstract partial class Control : Element
         if (_styleOpacity.BeginStyle(1f))
             NotifyPropertyChanged(OpacityChangedArgs);
         if (_styleBackground.BeginStyle(Color.Transparent.ToBrush()))
-            NotifyPropertyChanged(BackgroundChangedArgs);
+            NotifyBrushChanged(BackgroundChangedArgs);
         if (_styleBorder.BeginStyle(Color.Transparent.ToBrush()))
-            NotifyPropertyChanged(BorderChangedArgs);
+            NotifyBrushChanged(BorderChangedArgs);
         if (_styleBorderThickness.BeginStyle(0f))
             NotifyPropertyChanged(BorderThicknessChangedArgs);
         if (_styleFontName.BeginStyle(null))
@@ -2563,23 +2654,23 @@ public abstract partial class Control : Element
         if (_styleFont.BeginStyle(null))
             NotifyPropertyChanged(FontChangedArgs);
         if (_styleForeground.BeginStyle(Color.White.ToBrush()))
-            NotifyPropertyChanged(ForegroundChangedArgs);
+            NotifyBrushChanged(ForegroundChangedArgs);
         if (_styleHoverBackground.BeginStyle(Color.Transparent.ToBrush()))
-            NotifyPropertyChanged(HoverBackgroundChangedArgs);
+            NotifyBrushChanged(HoverBackgroundChangedArgs);
         if (_stylePressedBackground.BeginStyle(Color.Transparent.ToBrush()))
-            NotifyPropertyChanged(PressedBackgroundChangedArgs);
+            NotifyBrushChanged(PressedBackgroundChangedArgs);
         if (_styleDisabledBackground.BeginStyle(Color.Transparent.ToBrush()))
-            NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+            NotifyBrushChanged(DisabledBackgroundChangedArgs);
         if (_styleShowFocusVisual.BeginStyle(true))
             NotifyPropertyChanged(ShowFocusVisualChangedArgs);
         if (_styleFocusedBorder.BeginStyle(Color.Transparent.ToBrush()))
-            NotifyPropertyChanged(FocusedBorderChangedArgs);
+            NotifyBrushChanged(FocusedBorderChangedArgs);
         if (_styleMinWidth.BeginStyle(0f))
             NotifyPropertyChanged(MinWidthChangedArgs);
         if (_styleMinHeight.BeginStyle(0f))
             NotifyPropertyChanged(MinHeightChangedArgs);
         if (_styleDisabledForeground.BeginStyle(new Color(97, 113, 133).ToBrush()))
-            NotifyPropertyChanged(DisabledForegroundChangedArgs);
+            NotifyBrushChanged(DisabledForegroundChangedArgs);
         if (_styleToolTip.BeginStyle(string.Empty))
             NotifyPropertyChanged(ToolTipChangedArgs);
         if (_styleToolTipContent.BeginStyle(null))
@@ -2631,9 +2722,9 @@ public abstract partial class Control : Element
         if (_styleOpacity.CommitStyle())
             NotifyPropertyChanged(OpacityChangedArgs);
         if (_styleBackground.CommitStyle())
-            NotifyPropertyChanged(BackgroundChangedArgs);
+            NotifyBrushChanged(BackgroundChangedArgs);
         if (_styleBorder.CommitStyle())
-            NotifyPropertyChanged(BorderChangedArgs);
+            NotifyBrushChanged(BorderChangedArgs);
         if (_styleBorderThickness.CommitStyle())
             NotifyPropertyChanged(BorderThicknessChangedArgs);
         if (_styleFontName.CommitStyle())
@@ -2649,23 +2740,23 @@ public abstract partial class Control : Element
         if (_styleFont.CommitStyle())
             NotifyPropertyChanged(FontChangedArgs);
         if (_styleForeground.CommitStyle())
-            NotifyPropertyChanged(ForegroundChangedArgs);
+            NotifyBrushChanged(ForegroundChangedArgs);
         if (_styleHoverBackground.CommitStyle())
-            NotifyPropertyChanged(HoverBackgroundChangedArgs);
+            NotifyBrushChanged(HoverBackgroundChangedArgs);
         if (_stylePressedBackground.CommitStyle())
-            NotifyPropertyChanged(PressedBackgroundChangedArgs);
+            NotifyBrushChanged(PressedBackgroundChangedArgs);
         if (_styleDisabledBackground.CommitStyle())
-            NotifyPropertyChanged(DisabledBackgroundChangedArgs);
+            NotifyBrushChanged(DisabledBackgroundChangedArgs);
         if (_styleShowFocusVisual.CommitStyle())
             NotifyPropertyChanged(ShowFocusVisualChangedArgs);
         if (_styleFocusedBorder.CommitStyle())
-            NotifyPropertyChanged(FocusedBorderChangedArgs);
+            NotifyBrushChanged(FocusedBorderChangedArgs);
         if (_styleMinWidth.CommitStyle())
             NotifyPropertyChanged(MinWidthChangedArgs);
         if (_styleMinHeight.CommitStyle())
             NotifyPropertyChanged(MinHeightChangedArgs);
         if (_styleDisabledForeground.CommitStyle())
-            NotifyPropertyChanged(DisabledForegroundChangedArgs);
+            NotifyBrushChanged(DisabledForegroundChangedArgs);
         if (_styleToolTip.CommitStyle())
             NotifyPropertyChanged(ToolTipChangedArgs);
         StyleProperty<Control?> tooltipCandidate = _styleToolTipContent;

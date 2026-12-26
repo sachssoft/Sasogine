@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Sachssoft.Engine.Controls.Brushes;
 
 namespace Sachssoft.Engine.Controls;
@@ -128,7 +129,7 @@ public partial class ScriptTextBox : TextBox
             ArgumentNullException.ThrowIfNull(value);
 
             if (_Keyword.SetLocal(value))
-                NotifyPropertyChanged(KeywordArgs);
+                NotifyBrushChanged(KeywordArgs);
         }
     }
 
@@ -144,7 +145,7 @@ public partial class ScriptTextBox : TextBox
             ArgumentNullException.ThrowIfNull(value);
 
             if (_String.SetLocal(value))
-                NotifyPropertyChanged(StringArgs);
+                NotifyBrushChanged(StringArgs);
         }
     }
 
@@ -160,7 +161,7 @@ public partial class ScriptTextBox : TextBox
             ArgumentNullException.ThrowIfNull(value);
 
             if (_Comment.SetLocal(value))
-                NotifyPropertyChanged(CommentArgs);
+                NotifyBrushChanged(CommentArgs);
         }
     }
 
@@ -176,7 +177,7 @@ public partial class ScriptTextBox : TextBox
             ArgumentNullException.ThrowIfNull(value);
 
             if (_Number.SetLocal(value))
-                NotifyPropertyChanged(NumberArgs);
+                NotifyBrushChanged(NumberArgs);
         }
     }
 
@@ -203,6 +204,20 @@ public partial class ScriptTextBox : TextBox
     {
         _cachedFont = null;
         base.OnFontChanged();
+    }
+
+    /// <summary>Collects the effective brushes used by this control's visual presentation.</summary>
+    /// <param name="brushes">The reference-identity set receiving non-null brushes.</param>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        brushes.Add(Keyword);
+        brushes.Add(String);
+        brushes.Add(Comment);
+        brushes.Add(Number);
+        foreach (ScriptToken token in _tokens)
+            if (token.Foreground is { } foreground)
+                brushes.Add(foreground);
     }
 
     private void Cache(IFont font)
@@ -255,6 +270,8 @@ public partial class ScriptTextBox : TextBox
         _cachedHighlighter = highlighter;
         _highlightingDirty = false;
         _cachedFont = font;
+        if (classify)
+            RefreshVisualBrushes();
     }
 
     private void ValidateSpans()
@@ -342,19 +359,19 @@ public partial class ScriptTextBox : TextBox
                     break;
                 case nameof(Keyword):
                     if (_Keyword.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(KeywordArgs);
+                        NotifyBrushChanged(KeywordArgs);
                     break;
                 case nameof(String):
                     if (_String.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(StringArgs);
+                        NotifyBrushChanged(StringArgs);
                     break;
                 case nameof(Comment):
                     if (_Comment.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(CommentArgs);
+                        NotifyBrushChanged(CommentArgs);
                     break;
                 case nameof(Number):
                     if (_Number.Apply(Converters.Convert<Brush>("Brush", entry.Value)))
-                        NotifyPropertyChanged(NumberArgs);
+                        NotifyBrushChanged(NumberArgs);
                     break;
             }
     }
@@ -380,19 +397,19 @@ public partial class ScriptTextBox : TextBox
                 break;
             case nameof(Keyword):
                 if (_Keyword.ClearLocal())
-                    NotifyPropertyChanged(KeywordArgs);
+                    NotifyBrushChanged(KeywordArgs);
                 break;
             case nameof(String):
                 if (_String.ClearLocal())
-                    NotifyPropertyChanged(StringArgs);
+                    NotifyBrushChanged(StringArgs);
                 break;
             case nameof(Comment):
                 if (_Comment.ClearLocal())
-                    NotifyPropertyChanged(CommentArgs);
+                    NotifyBrushChanged(CommentArgs);
                 break;
             case nameof(Number):
                 if (_Number.ClearLocal())
-                    NotifyPropertyChanged(NumberArgs);
+                    NotifyBrushChanged(NumberArgs);
                 break;
             default:
                 base.ResetStyleProperty(property);
@@ -418,12 +435,12 @@ public partial class ScriptTextBox : TextBox
         if (_Language.CommitStyle())
             NotifyPropertyChanged(LanguageArgs);
         if (_Keyword.CommitStyle())
-            NotifyPropertyChanged(KeywordArgs);
+            NotifyBrushChanged(KeywordArgs);
         if (_String.CommitStyle())
-            NotifyPropertyChanged(StringArgs);
+            NotifyBrushChanged(StringArgs);
         if (_Comment.CommitStyle())
-            NotifyPropertyChanged(CommentArgs);
+            NotifyBrushChanged(CommentArgs);
         if (_Number.CommitStyle())
-            NotifyPropertyChanged(NumberArgs);
+            NotifyBrushChanged(NumberArgs);
     }
 }
