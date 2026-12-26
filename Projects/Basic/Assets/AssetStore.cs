@@ -110,7 +110,7 @@ public class AssetStore : IReadOnlyAssetStore
 
         AssetContext assetContext = new(
             _assets,
-            GraphicsDevice);
+            GraphicsDevice) { Diagnostics = GameApplication.Diagnostics };
 
         _assets.Initialize(assetContext);
 

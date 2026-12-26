@@ -558,6 +558,7 @@ public abstract class AssetBase<T, TDefinition> :
             $"Source: {LoaderSource?.GetType().FullName ?? "None"}\n" +
             $"Exception:\n{exception}";
 
+        Context?.Diagnostics?.Log(Sachssoft.Engine.Diagnostics.LogLevel.Error, message);
         System.Diagnostics.Trace.TraceError(message);
     }
 }

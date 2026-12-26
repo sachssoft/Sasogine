@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine;
+using Sachssoft.Engine.Diagnostics;
 using System;
 
 namespace Sachssoft.Engine.Assets;
@@ -39,4 +40,7 @@ public sealed class AssetContext : IEngineObjectContext
     /// Gets the graphics device used by graphics-related assets.
     /// </summary>
     public GraphicsDevice GraphicsDevice { get; }
+
+    /// <summary>Gets the optional application diagnostics context used to report asset errors.</summary>
+    public DiagnosticsContext? Diagnostics { get; init; }
 }

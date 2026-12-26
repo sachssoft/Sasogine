@@ -14,6 +14,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 
 namespace Sachssoft.Engine;
 
@@ -105,6 +106,9 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// </summary>
     public IApplicationDebug Debug => _applicationDebug;
 
+    /// <summary>Gets the application-owned diagnostics context used for runtime logging.</summary>
+    public DiagnosticsContext Diagnostics => Configuration.Diagnostics;
+
     /// <summary>
     /// Gets the localization manager.
     /// </summary>
@@ -164,6 +168,8 @@ public abstract class GameApplicationBase : Game, IServiceProvider
             throw new InvalidOperationException("Application initialization can only start once.");
 
         _initializationStarted = true;
+        AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         var configuration = new ApplicationConfiguration(Configuration.Services);
         try
         {
@@ -224,6 +230,7 @@ public abstract class GameApplicationBase : Game, IServiceProvider
         }
         catch (Exception error)
         {
+            Diagnostics.Log(LogLevel.Critical, "Application initialization failed.", error);
             try
             {
                 if (configuration.Activator is { } activator)
@@ -369,12 +376,20 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// </summary>
     protected override void LoadContent()
     {
-        _settings?.Load();
-        _settingsLoaded = _settings is not null;
-        _assetsNeedUnload = true;
-        IntegratedAssets.LoadAll();
-        _scenesNeedUnload = true;
-        Scenes.Load();
+        try
+        {
+            _settings?.Load();
+            _settingsLoaded = _settings is not null;
+            _assetsNeedUnload = true;
+            IntegratedAssets.LoadAll();
+            _scenesNeedUnload = true;
+            Scenes.Load();
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Log(LogLevel.Error, "Application content loading failed.", error);
+            throw;
+        }
     }
 
     /// <summary>
@@ -398,11 +413,19 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// <param name="gameTime">Provides timing information for the current update.</param>
     protected override void Update(GameTime gameTime)
     {
-        _developmentAssetReload?.Update(gameTime.TotalGameTime);
-        base.Update(gameTime);
+        try
+        {
+            _developmentAssetReload?.Update(gameTime.TotalGameTime);
+            base.Update(gameTime);
 
-        if (_scenes is { IsLoaded: true } scenes)
-            scenes.Update(gameTime);
+            if (_scenes is { IsLoaded: true } scenes)
+                scenes.Update(gameTime);
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Log(LogLevel.Error, "Application update failed.", error);
+            throw;
+        }
     }
 
     /// <summary>
@@ -411,10 +434,18 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// <param name="gameTime">Provides timing information for the current frame.</param>
     protected override void Draw(GameTime gameTime)
     {
-        base.Draw(gameTime);
+        try
+        {
+            base.Draw(gameTime);
 
-        if (_scenes is { IsLoaded: true } scenes)
-            scenes.Draw(gameTime);
+            if (_scenes is { IsLoaded: true } scenes)
+                scenes.Draw(gameTime);
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Log(LogLevel.Error, "Application drawing failed.", error);
+            throw;
+        }
     }
 
     /// <summary>
@@ -422,10 +453,18 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// </summary>
     protected override void OnActivated(object sender, EventArgs args)
     {
-        base.OnActivated(sender, args);
+        try
+        {
+            base.OnActivated(sender, args);
 
-        if (_scenes is { IsLoaded: true } scenes && scenes.CurrentScene is IClientActivator activator)
-            activator.OnClientActivate();
+            if (_scenes is { IsLoaded: true } scenes && scenes.CurrentScene is IClientActivator activator)
+                activator.OnClientActivate();
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Log(LogLevel.Error, "Application activation failed.", error);
+            throw;
+        }
     }
 
     /// <summary>
@@ -433,10 +472,18 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// </summary>
     protected override void OnDeactivated(object sender, EventArgs args)
     {
-        base.OnDeactivated(sender, args);
+        try
+        {
+            base.OnDeactivated(sender, args);
 
-        if (_scenes is { IsLoaded: true } scenes && scenes.CurrentScene is IClientActivator activator)
-            activator.OnClientDeactivate();
+            if (_scenes is { IsLoaded: true } scenes && scenes.CurrentScene is IClientActivator activator)
+                activator.OnClientDeactivate();
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Log(LogLevel.Error, "Application deactivation failed.", error);
+            throw;
+        }
     }
 
     /// <summary>
@@ -444,18 +491,26 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// </summary>
     protected override void OnExiting(object sender, ExitingEventArgs args)
     {
-        base.OnExiting(sender, args);
-        if (args.Cancel)
-            return;
-
         try
         {
-            if (_scenes is { IsLoaded: true } scenes && scenes.CurrentScene is IApplicationExitAware exitAware)
-                exitAware.OnApplicationExited();
+            base.OnExiting(sender, args);
+            if (args.Cancel)
+                return;
+
+            try
+            {
+                if (_scenes is { IsLoaded: true } scenes && scenes.CurrentScene is IApplicationExitAware exitAware)
+                    exitAware.OnApplicationExited();
+            }
+            finally
+            {
+                ReleaseContent(saveSettings: true);
+            }
         }
-        finally
+        catch (Exception error)
         {
-            ReleaseContent(saveSettings: true);
+            Diagnostics.Log(LogLevel.Error, "Application exit failed.", error);
+            throw;
         }
     }
 
@@ -485,6 +540,9 @@ public abstract class GameApplicationBase : Game, IServiceProvider
         for (int i = _ownedComponents.Count - 1; i >= 0; i--)
             AttemptCleanup(_ownedComponents[i].Dispose, ref failures);
         _ownedComponents.Clear();
+        AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
+        TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+        Diagnostics.Dispose();
         if (failures is not null)
             throw new AggregateException("Application cleanup failed.", failures);
     }
@@ -512,7 +570,10 @@ public abstract class GameApplicationBase : Game, IServiceProvider
             throw new AggregateException("Application content could not be fully released.", failures);
     }
 
-    private static void AttemptCleanup(Action cleanup, ref List<Exception>? failures)
+    /// <summary>Attempts cleanup and records failures without interrupting the remaining cleanup operations.</summary>
+    /// <param name="cleanup">The cleanup operation.</param>
+    /// <param name="failures">The collected cleanup exceptions.</param>
+    private void AttemptCleanup(Action cleanup, ref List<Exception>? failures)
     {
         try
         {
@@ -520,8 +581,26 @@ public abstract class GameApplicationBase : Game, IServiceProvider
         }
         catch (Exception error)
         {
+            Diagnostics.Log(LogLevel.Error, "Application cleanup operation failed.", error);
             (failures ??= new()).Add(error);
         }
+    }
+
+    /// <summary>Records an unhandled managed exception without changing its termination behavior.</summary>
+    /// <param name="sender">The application domain raising the event.</param>
+    /// <param name="args">The exception and termination information.</param>
+    private void OnUnhandledException(object sender, UnhandledExceptionEventArgs args)
+    {
+        Diagnostics.Log(args.IsTerminating ? LogLevel.Critical : LogLevel.Error,
+            "Unhandled application exception.", args.ExceptionObject as Exception);
+    }
+
+    /// <summary>Records an unobserved task exception without changing its observation state.</summary>
+    /// <param name="sender">The task scheduler event source.</param>
+    /// <param name="args">The unobserved exception.</param>
+    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs args)
+    {
+        Diagnostics.Log(LogLevel.Error, "Unobserved task exception.", args.Exception);
     }
 
     private void RegisterWindowEvents()

@@ -35,6 +35,9 @@ public class GameConfiguration
     /// </summary>
     public IApplicationDebug? Debug { get; set; }
 
+    /// <summary>Gets the diagnostics context owned by the application, including its optional logger.</summary>
+    public DiagnosticsContext Diagnostics { get; } = new();
+
     /// <summary>
     /// Gets or sets the initial language used by the application.
     /// </summary>
