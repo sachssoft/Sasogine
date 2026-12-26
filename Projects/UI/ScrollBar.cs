@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -317,6 +318,16 @@ public sealed partial class ScrollBar : OrientedRangeControl
     {
         _dragging = false;
         _repeat = 0;
+    }
+
+    /// <inheritdoc/>
+    internal override bool UsesControlSkinPart(string part) => part is not ("Track" or "Thumb" or "DecreaseButton" or "IncreaseButton" or "DecreaseGlyph" or "IncreaseGlyph");
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes(Orientation == Orientation.Horizontal ? "ScrollBar.Horizontal" : "ScrollBar.Vertical", brushes);
     }
 
     /// <inheritdoc/>

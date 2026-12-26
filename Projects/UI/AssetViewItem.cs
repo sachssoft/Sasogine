@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine;
 
 namespace Sachssoft.Engine.Controls;
@@ -14,6 +16,13 @@ internal sealed class AssetViewItem : Control
 
     /// <inheritdoc/>
     protected override bool DrawsDecoration => false;
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes("ListBox", brushes, "Item");
+    }
 
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)

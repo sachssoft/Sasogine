@@ -161,7 +161,11 @@ public sealed class UIRegistry
     /// Gets or sets file system.
     /// </summary>
     public IFileDialogProvider FileSystem { get; set; } = new LocalFileDialogProvider();
-    internal System.Collections.Generic.Dictionary<string, System.Collections.Generic.Dictionary<string, Brush>> SkinBrushes { get; } = new(System.StringComparer.Ordinal);
+    /// <summary>Gets the resolved brush baselines captured when the active skin was applied.</summary>
+    internal Dictionary<string, Dictionary<string, Brush?>> SkinBrushes { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets the named brush references in the original skin baselines, independent of later style edits.</summary>
+    internal Dictionary<string, Dictionary<string, (string Reference, string Name)>> SkinBrushReferences { get; } = new(StringComparer.Ordinal);
 
     private void RegisterControls()
     {

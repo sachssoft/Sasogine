@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using System;
@@ -18,6 +19,20 @@ internal sealed class ControlGlyph : Control
 
     /// <inheritdoc/>
     protected override Size2 MeasureOverride(ControlLayoutContext context, Size2 available) => new(MathF.Min(14, available.Width), MathF.Min(14, available.Height));
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        if (_kind is ControlGlyphKind.Calendar or ControlGlyphKind.Clock)
+            return;
+
+        bool vertical = _kind is ControlGlyphKind.Up or ControlGlyphKind.Down;
+        bool end = _kind is ControlGlyphKind.Down or ControlGlyphKind.Right;
+        CollectSkinStyleBrushes(vertical ? "ScrollBar.Vertical" : "ScrollBar.Horizontal", brushes,
+            end ? "IncreaseGlyph" : "DecreaseGlyph");
+    }
+
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {

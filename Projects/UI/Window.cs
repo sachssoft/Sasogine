@@ -968,6 +968,20 @@ public partial class Window : ContentControl
         brushes.Add(TitlebarBackground);
         brushes.Add(TitlebarForeground);
         brushes.Add(Shadow);
+        if (CloseButtonStyle.Length > 0)
+        {
+            CollectSkinStyleBrushes(CloseButtonStyle, brushes, "CloseButton");
+            CollectSkinStyleBrushes(CloseButtonStyle, brushes, "CloseGlyph");
+        }
+    }
+
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs notification)
+    {
+        if (notification.PropertyName == nameof(CloseButtonStyle))
+            RefreshVisualBrushes();
+
+        base.OnPropertyChanged(notification);
     }
 
     /// <inheritdoc/>

@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine.Input;
@@ -1283,6 +1284,14 @@ public partial class DataTable : ContainerControl
             EnsureSelectionVisible();
             args.Handled = true;
         }
+    }
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes("MenuBar", brushes, "Background");
+        CollectSkinStyleBrushes("ListBox", brushes, "Item");
     }
 
     /// <inheritdoc/>

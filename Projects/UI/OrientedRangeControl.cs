@@ -25,6 +25,15 @@ public abstract partial class OrientedRangeControl : RangeControl
         }
     }
 
+    /// <inheritdoc/>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs notification)
+    {
+        if (notification.PropertyName == nameof(Orientation))
+            RefreshVisualBrushes();
+
+        base.OnPropertyChanged(notification);
+    }
+
     /// <summary>Validates the range and the selected horizontal or vertical orientation.</summary>
     /// <exception cref="InvalidOperationException">The configured range or orientation is invalid.</exception>
     protected override void ValidateRange()

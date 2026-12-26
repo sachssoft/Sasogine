@@ -295,6 +295,9 @@ public abstract partial class Control : Element
     /// <summary>Prevents reentrant application of style chains.</summary>
     private bool _applyingStyle;
 
+    /// <summary>Tracks whether this control uses any potential named skin-part brush resources.</summary>
+    private bool _hasSkinPartBrushes;
+
     /// <summary>Indicates that the arranged bounds must be recalculated.</summary>
     private bool _arrangeDirty = true;
 
@@ -1398,6 +1401,7 @@ public abstract partial class Control : Element
              _appliedConverters == registry.Converters.Revision &&
              _appliedBrushRevision == registry.Brushes.Revision))
             return;
+        bool hadSkinPartBrushes = _hasSkinPartBrushes;
         _applyingStyle = true;
         try
         {
@@ -1417,10 +1421,13 @@ public abstract partial class Control : Element
             if (StyleId.Length > 0 && StyleId != defaultStyle)
                 registry.Styles.ApplyChain(this, StyleId);
             CommitStyledValues();
+            RefreshVisualBrushes();
             _appliedRegistry = registry.Styles;
             _appliedRevision = registry.Styles.Revision;
             _appliedConverters = registry.Converters.Revision;
             _appliedBrushRevision = registry.Brushes.Revision;
+            if (hadSkinPartBrushes || _hasSkinPartBrushes)
+                InvalidateVisual();
         }
         finally
         {
@@ -1546,6 +1553,25 @@ public abstract partial class Control : Element
         brushes.Add(Foreground);
         brushes.Add(HoverBackground);
         brushes.Add(PressedBackground);
+
+        if ((_appliedRevision >= 0 || _applyingStyle) && Workspace?.Registry is { Skin: { } skin } registry)
+            _hasSkinPartBrushes |= skin.CollectPartBrushes(this, registry, brushes);
+    }
+
+    /// <summary>Determines whether an inherited skin part is drawn through the control's own style chain.</summary>
+    /// <param name="part">The skin part identifier.</param>
+    /// <returns>Whether the inherited part participates in brush observation.</returns>
+    internal virtual bool UsesControlSkinPart(string part) => true;
+
+    /// <summary>Collects the brushes referenced by an explicitly drawn shared skin style part.</summary>
+    /// <param name="style">The shared skin style identifier.</param>
+    /// <param name="brushes">The reference-identity set receiving available brushes.</param>
+    /// <param name="part">The optional part name. Null includes all parts of the style.</param>
+    /// <remarks>Use this in CollectVisualBrushes for parts drawn through ControlDrawContext.DrawSkinStylePart.</remarks>
+    protected void CollectSkinStyleBrushes(string style, HashSet<Brush> brushes, string? part = null)
+    {
+        if ((_appliedRevision >= 0 || _applyingStyle) && Workspace?.Registry is { Skin: { } skin } registry)
+            _hasSkinPartBrushes |= skin.CollectStylePartBrushes(style, part, registry, brushes);
     }
 
     /// <summary>Refreshes brush subscriptions before notifying observers of an effective brush replacement.</summary>
@@ -1569,6 +1595,7 @@ public abstract partial class Control : Element
         var handler = _visualBrushChangedHandler ??= OnVisualBrushChanged;
 
         pending.Clear();
+        _hasSkinPartBrushes = false;
         CollectVisualBrushes(pending);
 
         foreach (Brush brush in observed)
@@ -1595,6 +1622,7 @@ public abstract partial class Control : Element
 
         observed.Clear();
         _pendingVisualBrushes?.Clear();
+        _hasSkinPartBrushes = false;
     }
 
     /// <summary>Invalidates the presentation when a borrowed effective brush is mutated.</summary>

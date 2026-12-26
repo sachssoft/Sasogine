@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -196,6 +198,9 @@ public sealed partial class RangeSlider : RangeControlBase
     /// <inheritdoc/>
     protected override void OnPropertyChanged(PropertyChangedEventArgs notification)
     {
+        if (notification.PropertyName == nameof(Orientation))
+            RefreshVisualBrushes();
+
         if (notification.PropertyName is nameof(LowerValue) or nameof(UpperValue))
             InvalidateVisual();
         else
@@ -283,6 +288,17 @@ public sealed partial class RangeSlider : RangeControlBase
         _dragPointer = null;
         _chooseOnDrag = false;
         InvalidateVisual();
+    }
+
+    /// <inheritdoc/>
+    internal override bool UsesControlSkinPart(string part) => part is not ("Track" or "Fill");
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes(IsHorizontal ? "RangeSlider.Horizontal" : "RangeSlider.Vertical", brushes, "Track");
+        CollectSkinStyleBrushes(IsHorizontal ? "RangeSlider.Horizontal" : "RangeSlider.Vertical", brushes, "Fill");
     }
 
     /// <inheritdoc/>

@@ -1245,15 +1245,21 @@ public sealed class Workspace : Element, IDisposable
         }
 
         Registry.Styles.PollChanges();
-        if (_styleRevision != Registry.Styles.Revision ||
-            _textureRegionRevision != Registry.TextureRegions.Revision ||
-            _brushRevision != Registry.Brushes.Revision)
-        {
+        bool brushesChanged = _brushRevision != Registry.Brushes.Revision;
+        if (brushesChanged)
+            ControlSkin.RefreshBrushBaselines(Registry);
+
+        if (_styleRevision != Registry.Styles.Revision || _textureRegionRevision != Registry.TextureRegions.Revision)
             InvalidateLayout();
-            _styleRevision = Registry.Styles.Revision;
-            _textureRegionRevision = Registry.TextureRegions.Revision;
-            _brushRevision = Registry.Brushes.Revision;
+        else if (brushesChanged)
+        {
+            _prepareAll = true;
+            ScheduleControlLayout(measure: false, prepare: true);
         }
+
+        _styleRevision = Registry.Styles.Revision;
+        _textureRegionRevision = Registry.TextureRegions.Revision;
+        _brushRevision = Registry.Brushes.Revision;
 
         bool geometryChanged = _layoutDirty;
         if (_layoutDirty)

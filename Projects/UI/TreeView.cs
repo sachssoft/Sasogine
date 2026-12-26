@@ -709,6 +709,13 @@ public partial class TreeView : ContainerControl
     }
 
     /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes("ListBox", brushes, "Item");
+    }
+
+    /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)
     {
         base.OnDraw(context);

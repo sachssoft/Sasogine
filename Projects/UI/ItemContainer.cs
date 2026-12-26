@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using Sachssoft.Engine.Controls.Brushes;
+
 namespace Sachssoft.Engine.Controls;
 
 /// <summary>Presents one data item through the existing content-control mechanism.</summary>
@@ -12,6 +15,13 @@ public partial class ItemContainer : ContentControl
         Content = item;
         ContentHorizontalAlignment = LayoutAlignment.Stretch;
         ContentVerticalAlignment = LayoutAlignment.Stretch;
+    }
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes("ListBox", brushes, "Item");
     }
 
     /// <inheritdoc/>

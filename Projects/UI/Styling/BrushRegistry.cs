@@ -66,13 +66,16 @@ public sealed class BrushRegistry
         MarkChanged();
     }
 
-    /// <summary>Registers or replaces a local brush.</summary>
+    /// <summary>Registers or replaces a local brush. Assigning the same local instance leaves the revision unchanged.</summary>
     /// <param name="key">The case-sensitive brush name.</param>
     /// <param name="brush">The borrowed brush instance.</param>
     public void Set(string key, Brush brush)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
         ArgumentNullException.ThrowIfNull(brush);
+        if (_brushes.TryGetValue(key, out Brush? current) && ReferenceEquals(current, brush))
+            return;
+
         _brushes[key] = brush;
         MarkChanged();
     }
@@ -116,10 +119,15 @@ public sealed class BrushRegistry
 
     /// <summary>Changes the borrowed skin registry without replacing application registrations.</summary>
     /// <param name="fallback">The active skin registry, or null.</param>
+    /// <exception cref="InvalidOperationException">The fallback would introduce a cycle.</exception>
     internal void SetFallback(BrushRegistry? fallback)
     {
         if (ReferenceEquals(_fallback, fallback))
             return;
+
+        for (BrushRegistry? current = fallback; current is not null; current = current._fallback)
+            if (ReferenceEquals(current, this))
+                throw new InvalidOperationException("Cyclic brush registry fallback.");
 
         _fallback = fallback;
         MarkChanged();
@@ -129,6 +137,24 @@ public sealed class BrushRegistry
     /// <param name="source">The registry containing the replacement entries.</param>
     internal void ReplaceLocal(BrushRegistry source)
     {
+        ArgumentNullException.ThrowIfNull(source);
+        if (ReferenceEquals(this, source))
+            return;
+
+        if (_brushes.Count == source._brushes.Count)
+        {
+            bool unchanged = true;
+            foreach (var entry in source._brushes)
+                if (!_brushes.TryGetValue(entry.Key, out Brush? current) || !ReferenceEquals(current, entry.Value))
+                {
+                    unchanged = false;
+                    break;
+                }
+
+            if (unchanged)
+                return;
+        }
+
         _brushes.Clear();
 
         foreach (var entry in source._brushes)

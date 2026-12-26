@@ -816,6 +816,7 @@ internal static class Program
                 Check(!button.IsPointerOver, "The next regular frame must refresh hover");
             });
             Run("Separate visual, arrange and measure invalidation", () => InvalidationChecks.Run(Check, Layout));
+            Run("Named brush registries and skin part invalidation", () => SkinBrushRegistryChecks.Run(Check, Layout));
             Run("Persistent layout and text caches with targeted invalidation", () =>
             {
                 var font = new CountingFont();

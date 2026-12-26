@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Sachssoft.Engine.Controls.Brushes;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Sachssoft.Engine;
@@ -167,6 +169,17 @@ public sealed partial class Slider : OrientedRangeControl
 
     /// <inheritdoc/>
     protected override void OnInteractionCancelled() => _dragPointer = null;
+
+    /// <inheritdoc/>
+    internal override bool UsesControlSkinPart(string part) => part is not ("Track" or "Fill");
+
+    /// <inheritdoc/>
+    protected override void CollectVisualBrushes(HashSet<Brush> brushes)
+    {
+        base.CollectVisualBrushes(brushes);
+        CollectSkinStyleBrushes(Orientation == Orientation.Horizontal ? "Slider.Horizontal" : "Slider.Vertical", brushes, "Track");
+        CollectSkinStyleBrushes(Orientation == Orientation.Horizontal ? "Slider.Horizontal" : "Slider.Vertical", brushes, "Fill");
+    }
 
     /// <inheritdoc/>
     protected override void OnDraw(ControlDrawContext context)

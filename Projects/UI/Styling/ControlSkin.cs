@@ -43,6 +43,9 @@ public sealed class ControlSkin : IDisposable
     /// <summary>Tracks the attached atlas textures.</summary>
     private Dictionary<string, Texture2D> _textures = new(StringComparer.Ordinal);
 
+    /// <summary>Indicates whether any declared skin part references a brush.</summary>
+    private bool _hasBrushParts;
+
     private bool _ownsTexture, _disposed;
 
     /// <summary>Creates a skin from its validated manifest.</summary>
@@ -519,6 +522,7 @@ public sealed class ControlSkin : IDisposable
                         throw new InvalidDataException("Unknown skin state resource.");
 
                     states.Add(Required(state, "name"), (region ?? brush!, brush is not null));
+                    skin._hasBrushParts |= brush is not null;
                 }
 
                 parts.Add(Required(part, "name"), states);
@@ -673,6 +677,7 @@ public sealed class ControlSkin : IDisposable
 
         registry.SkinStyles.Clear();
         registry.SkinBrushes.Clear();
+        registry.SkinBrushReferences.Clear();
         registry.Skin = null;
         registry.TextureRegions.SetFallback(null);
         registry.Brushes.SetFallback(null);
@@ -699,24 +704,149 @@ public sealed class ControlSkin : IDisposable
         registry.TextureRegions.SetFallback(TextureRegions);
         registry.Brushes.SetFallback(Brushes);
 
-        string[] brushes =
+        CaptureBrushBaselines(registry);
+    }
+
+    /// <summary>Captures the original skin brush values before application styles can be edited.</summary>
+    /// <param name="registry">The registry receiving the applied skin.</param>
+    private static void CaptureBrushBaselines(UIRegistry registry)
+    {
+        string[] properties =
         {
-            "Background",
-            "HoverBackground",
-            "PressedBackground",
-            "DisabledBackground",
-            "FocusedBorder",
-            "Border"
+            nameof(Control.Background),
+            nameof(Control.HoverBackground),
+            nameof(Control.PressedBackground),
+            nameof(Control.DisabledBackground),
+            nameof(Control.FocusedBorder),
+            nameof(Control.Border)
         };
-        foreach (string name in registry.Styles.Keys)
+
+        foreach (string style in registry.Styles.Keys)
         {
-            var values = new Dictionary<string, Brush>(StringComparer.Ordinal);
-            foreach (string key in brushes)
-                values[key] = registry.Styles.TryResolve(name, key, out object? value) ? registry.Converters.Convert<Brush>("Brush", value!) : Color.Transparent.ToBrush();
-            registry.SkinBrushes[name] = values;
+            var values = new Dictionary<string, Brush?>(StringComparer.Ordinal);
+            Dictionary<string, (string Reference, string Name)>? references = null;
+
+            foreach (string property in properties)
+            {
+                if (!registry.Styles.TryResolve(style, property, out object? value))
+                {
+                    values[property] = Color.Transparent.ToBrush();
+                    continue;
+                }
+
+                if (value is string text && ResourceReference.TryParse(text, out string kind, out string name) && kind == "Brush")
+                {
+                    references ??= new(StringComparer.Ordinal);
+                    references.Add(property, (text, name));
+                    values[property] = ResolveBrushBaseline(registry, text, name);
+                }
+                else
+                    values[property] = registry.Converters.Convert<Brush>("Brush", value!);
+            }
+
+            registry.SkinBrushes[style] = values;
+            if (references is not null)
+                registry.SkinBrushReferences[style] = references;
+        }
+    }
+
+    /// <summary>Refreshes original named brush baselines without capturing subsequent style overrides.</summary>
+    /// <param name="registry">The registry whose effective brush names may have changed.</param>
+    internal static void RefreshBrushBaselines(UIRegistry registry)
+    {
+        foreach (var style in registry.SkinBrushReferences)
+        {
+            var values = registry.SkinBrushes[style.Key];
+            foreach (var entry in style.Value)
+                values[entry.Key] = ResolveBrushBaseline(registry, entry.Value.Reference, entry.Value.Name);
+        }
+    }
+
+    /// <summary>Resolves the baseline through the same converter as the effective style property.</summary>
+    /// <param name="registry">The active UI registry.</param>
+    /// <param name="reference">The original authored brush reference.</param>
+    /// <param name="name">The referenced brush name.</param>
+    /// <returns>The current brush, or null if the historical reference is no longer available.</returns>
+    private static Brush? ResolveBrushBaseline(UIRegistry registry, string reference, string name) =>
+        registry.Brushes.TryGet(name, out _) ? registry.Converters.Convert<Brush>("Brush", reference) : null;
+
+    /// <summary>Collects named brush resources reachable through a control's actual style chains.</summary>
+    /// <param name="control">The control owning the style and the standard style.</param>
+    /// <param name="registry">The active UI registry.</param>
+    /// <param name="brushes">The reference-identity set receiving available brush instances.</param>
+    /// <returns>Whether any effective skin part references a brush, even if its registration is currently absent.</returns>
+    internal bool CollectPartBrushes(Control control, UIRegistry registry, HashSet<Brush> brushes)
+    {
+        if (!_hasBrushParts)
+            return false;
+
+        bool found = CollectPartBrushes(control.StyleId, control, null, registry, brushes);
+        if (control.StandardStyleName != control.StyleId)
+            found |= CollectPartBrushes(control.StandardStyleName, control, null, registry, brushes);
+
+        return found;
+    }
+
+    /// <summary>Collects named brush resources from a shared style part used explicitly by a control.</summary>
+    /// <param name="style">The explicit style identifier.</param>
+    /// <param name="part">The requested part, or null for all parts of the style.</param>
+    /// <param name="registry">The active UI registry.</param>
+    /// <param name="brushes">The reference-identity set receiving available brush instances.</param>
+    /// <returns>Whether any effective matching part references a brush.</returns>
+    internal bool CollectStylePartBrushes(string style, string? part, UIRegistry registry, HashSet<Brush> brushes) =>
+        _hasBrushParts && CollectPartBrushes(style, null, part, registry, brushes);
+
+    /// <summary>Collects the effective brush references for the states declared along one style chain.</summary>
+    /// <param name="initial">The initial style identifier.</param>
+    /// <param name="control">The control for combined style resolution, or null for an explicit style.</param>
+    /// <param name="partFilter">The optional explicit part name.</param>
+    /// <param name="registry">The active UI registry.</param>
+    /// <param name="brushes">The destination set.</param>
+    /// <returns>Whether a matching brush reference was found.</returns>
+    private bool CollectPartBrushes(string? initial, Control? control, string? partFilter, UIRegistry registry, HashSet<Brush> brushes)
+    {
+        if (string.IsNullOrEmpty(initial))
+            return false;
+
+        var styles = registry.Styles;
+        string? key = initial;
+        int depth = 0;
+        bool found = false;
+        while (key is not null && styles.TryGet(key, out Style? style))
+        {
+            if (++depth > styles.Count)
+                throw new InvalidOperationException("Cyclic style inheritance.");
+
+            if (_parts.TryGetValue(key, out var parts))
+                foreach (var part in parts)
+                {
+                    if ((partFilter is not null && part.Key != partFilter) ||
+                        (control is not null && !control.UsesControlSkinPart(part.Key)))
+                        continue;
+
+                    foreach (var state in part.Value)
+                    {
+                        if (!state.Value.IsBrush)
+                            continue;
+
+                        (string Key, bool IsBrush) resource;
+                        bool resolved = control is not null
+                            ? FindResource(control, part.Key, state.Key, styles, out resource)
+                            : FindStyleResource(initial, part.Key, state.Key, styles, out resource);
+
+                        if (!resolved || !resource.IsBrush)
+                            continue;
+
+                        found = true;
+                        if (registry.Brushes.TryGet(resource.Key, out Brush? brush))
+                            brushes.Add(brush);
+                    }
+                }
+
+            key = style!.BasedOn;
         }
 
-
+        return found;
     }
 
     private readonly Dictionary<(string Id, string? Kind, string Part, string State), (string Key, bool IsBrush)?> _resolution = new();
