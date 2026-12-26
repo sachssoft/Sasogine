@@ -518,9 +518,11 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
             Height = 32,
             Content = content
         };
+        var swatchBrush = read().ToBrush();
+        swatch.Background = swatchBrush;
         var binding = Bind(read, write, value =>
         {
-            swatch.Background = value.ToBrush();
+            swatchBrush.Color = value;
             label.Text = $"#{value.R:X2}{value.G:X2}{value.B:X2}";
         }, source, propertyName);
         editor.Clicked += (_, _) =>
@@ -536,6 +538,54 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
             {
                 if (dialog.Result == DialogResult.OK && Workspace == owner && editor.Workspace == owner)
                     binding.SetValue(dialog.SelectedColor);
+            };
+            _ = owner.ShowDialog(dialog);
+        };
+        AddBoundField(title, editor, binding, read);
+        return editor;
+    }
+
+    /// <summary>Adds a brush preview and opens the native color picker for solid brushes.</summary>
+    /// <param name="title">The field label.</param>
+    /// <param name="read">Reads the current brush.</param>
+    /// <param name="write">Assigns a replacement brush.</param>
+    /// <param name="source">The optional property notification source.</param>
+    /// <param name="propertyName">The source property name, if specified.</param>
+    /// <returns>The preview button.</returns>
+    /// <remarks>Editing a solid brush creates a new brush with the original opacity. Shared registered brushes
+    /// are not mutated. Texture and custom brushes are previewed without offering a lossy color conversion.</remarks>
+    public Button AddBrush(string title, Func<Brush> read, Action<Brush> write, INotifyPropertyChanged? source = null, string? propertyName = null)
+    {
+        ArgumentNullException.ThrowIfNull(read);
+        ArgumentNullException.ThrowIfNull(write);
+        var swatch = new Panel { Width = 24, Height = 16 };
+        var label = new TextBlock();
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        content.Add(swatch);
+        content.Add(label);
+        var editor = new Button { Height = 32, Content = content };
+        var binding = Bind(read, write, value =>
+        {
+            swatch.Background = value;
+            label.Text = value switch
+            {
+                SolidColorBrush => "Solid color",
+                TextureBrush => "Texture",
+                _ => "Custom brush"
+            };
+            editor.IsEnabled = value is SolidColorBrush &&
+                (!_propertyMenus.TryGetValue(editor, out var menu) || !menu.IsReadOnly);
+        }, source, propertyName, ReferenceEqualityComparer.Instance);
+        editor.Clicked += (_, _) =>
+        {
+            Workspace? owner = Workspace;
+            if (owner is null || read() is not SolidColorBrush original)
+                return;
+            var dialog = new ColorPickerDialog { SelectedColor = original.Color };
+            dialog.Closed += (_, _) =>
+            {
+                if (dialog.Result == DialogResult.OK && Workspace == owner && editor.Workspace == owner && ReferenceEquals(read(), original))
+                    binding.SetValue(new SolidColorBrush(dialog.SelectedColor) { Opacity = original.Opacity });
             };
             _ = owner.ShowDialog(dialog);
         };

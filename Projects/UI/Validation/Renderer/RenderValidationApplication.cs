@@ -7,6 +7,7 @@ using Sachssoft.Engine.Controls.Input;
 using Sachssoft.Engine.Graphics;
 using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Graphics.Text;
+using Sachssoft.Engine.Graphics.Textures;
 using Sachssoft.Engine.Input;
 using Sachssoft.Engine.Scenes;
 using Sachssoft.Engine.Services.Platform;
@@ -52,7 +53,7 @@ internal sealed class RenderValidationApplication : GameApplicationBase
         if (GraphicsDevice.UseHalfPixelOffset != HalfPixelMode)
             throw new InvalidOperationException("Pixel addressing option was not applied.");
         Console.WriteLine($"HALF PIXEL: {GraphicsDevice.UseHalfPixelOffset}");
-        _font = new FontFace(File.ReadAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "segoeui.ttf")), "Segoe").GetFont(20);
+        _font = BuiltInFonts.GetFont(BuiltInFont.Sans, 20);
         _skin = ControlSkin.LoadEmbedded(GraphicsDevice);
         _target = new RenderTarget2D(GraphicsDevice, 1160, 760, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         _image = new Texture2D(GraphicsDevice, 8, 8);
@@ -256,6 +257,9 @@ internal sealed class RenderValidationApplication : GameApplicationBase
             Exit();
             return;
         }
+        CheckBrushReattachment();
+        CheckBrushRendering();
+        Console.WriteLine("PASS: brush reattachment and texture rendering");
         CheckWorkspaceSkins();
         CheckHostedWorkspace();
         CheckHostedSafeArea();
@@ -621,6 +625,57 @@ internal sealed class RenderValidationApplication : GameApplicationBase
 
 
     /// <summary>Checks automatic selection, lazy factories, caching, and ownership on a graphics device.</summary>
+    /// <summary>Verifies that replacing a skin atlas retains mutable brush settings and rebinds texture sources.</summary>
+    private void CheckBrushReattachment()
+    {
+        const string manifest = """
+            <UiSkin name="BrushProbe" atlas="probe.atlas.xml">
+              <Regions>
+                <TextureRegion key="image" texture="default" sourceBounds="0,0,8,8"/>
+              </Regions>
+              <Brushes>
+                <SolidColorBrush key="solid" color="#FF0000"/>
+                <TextureBrush key="texture" region="{TextureRegion image}"/>
+              </Brushes>
+            </UiSkin>
+            """;
+        const string atlas = "<TextureAtlas imagePath='probe.png' width='8' height='8'/>";
+        using var manifestStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(manifest));
+        using var atlasStream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(atlas));
+        using var skin = ControlSkin.Read(manifestStream, atlasStream);
+        using var replacement = new Texture2D(GraphicsDevice, 8, 8);
+        var solid = (SolidColorBrush)skin.Brushes["solid"];
+        solid.Color = Color.Cyan;
+        solid.Opacity = .5f;
+        skin.AttachTexture(_image!);
+        if (!ReferenceEquals(solid, skin.Brushes["solid"]) || solid.Color != Color.Cyan || solid.Opacity != .5f)
+            throw new InvalidOperationException("Initial atlas attachment discarded a mutable solid brush.");
+
+        var texture = (TextureBrush)skin.Brushes["texture"];
+        texture.Tint = Color.Orange;
+        texture.Opacity = .75f;
+        texture.AlphaMode = TextureAlphaMode.Straight;
+        skin.AttachTexture(replacement);
+        var rebound = (TextureBrush)skin.Brushes["texture"];
+        if (!ReferenceEquals(solid, skin.Brushes["solid"]) || ReferenceEquals(texture, rebound) ||
+            rebound.Region is not TextureRegion region || !ReferenceEquals(region.Texture, replacement) ||
+            rebound.Tint != texture.Tint || rebound.Opacity != texture.Opacity || rebound.AlphaMode != texture.AlphaMode)
+            throw new InvalidOperationException("Atlas replacement failed to preserve and rebind brush values.");
+    }
+
+    /// <summary>Compares existing GPU renderers for non-solid arrows, capsule bands and brush fills.</summary>
+    private void CheckBrushRendering()
+    {
+        var brush = new TextureBrush(_image!) { Opacity = .8f };
+        var controls = new Sachssoft.Engine.Controls.Layouts.StackPanel { Spacing = 16, Padding = new Insets2(20) };
+        controls.Add(new ScrollBar { Orientation = Orientation.Horizontal, Width = 260, IsEnabled = false, DisabledForeground = brush });
+        controls.Add(new ToggleSwitch { Background = brush, Thumb = brush, IsChecked = false });
+        controls.Add(new CurveControl { Grid = brush, CurveStroke = brush });
+        using var workspace = new Workspace(controls);
+        workspace.SetSkin(_skin!);
+        Compare(workspace, "texture-brushes", 1, new Rectangle(0, 0, 1160, 760));
+    }
+
     private void CheckWorkspaceSkins()
     {
         using var workspace = new Workspace(new Button { Content = "Start" });

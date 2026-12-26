@@ -69,15 +69,26 @@ internal sealed class ControlGlyph : Control
         bool end = _kind is ControlGlyphKind.Down or ControlGlyphKind.Right;
         if ((IsAvailable() || ConfigDisabledForeground.TryGetColor(out _)) && context.DrawSkinStylePart(vertical ? "ScrollBar.Vertical" : "ScrollBar.Horizontal", end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", IsAvailable() ? Color.White : ConfigDisabledForeground.ToColor()))
             return;
-        Vector2 tip = _kind switch
-        {
-            ControlGlyphKind.Up => new(c.X, c.Y - r),
-            ControlGlyphKind.Down => new(c.X, c.Y + r),
-            ControlGlyphKind.Left => new(c.X - r, c.Y),
-            _ => new(c.X + r, c.Y)};
-        Vector2 a = vertical ? new(c.X - r, c.Y + (end ? -r : r)) : new(c.X + (end ? -r : r), c.Y - r), d = vertical ? new(c.X + r, a.Y) : new(a.X, c.Y + r);
-        context.DrawLine(a, tip, color, 1.5f);
-        context.DrawLine(tip, d, color, 1.5f);
+        DrawArrow(context, b, vertical, end, color);
+    }
+
+    /// <summary>Draws the native two-line arrow when an atlas glyph is unavailable or cannot be tinted.</summary>
+    /// <param name="context">The active drawing context.</param>
+    /// <param name="bounds">The destination in control-local coordinates.</param>
+    /// <param name="vertical">Whether the arrow points along the vertical axis.</param>
+    /// <param name="end">Whether the arrow points toward the end of the axis.</param>
+    /// <param name="brush">The effective foreground brush.</param>
+    internal static void DrawArrow(ControlDrawContext context, Bounds2 bounds, bool vertical, bool end, Brush brush)
+    {
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+            return;
+        Vector2 c = new(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
+        float r = MathF.Max(1, MathF.Min(bounds.Width, bounds.Height) / 2 - 2);
+        Vector2 tip = vertical ? new(c.X, c.Y + (end ? r : -r)) : new(c.X + (end ? r : -r), c.Y);
+        Vector2 a = vertical ? new(c.X - r, c.Y + (end ? -r : r)) : new(c.X + (end ? -r : r), c.Y - r);
+        Vector2 d = vertical ? new(c.X + r, a.Y) : new(a.X, c.Y + r);
+        context.DrawLine(a, tip, brush, 1.5f);
+        context.DrawLine(tip, d, brush, 1.5f);
     }
 
     internal override bool IsStyleLocal(string property)

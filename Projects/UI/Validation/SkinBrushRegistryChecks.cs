@@ -3,6 +3,8 @@ using Sachssoft.Engine;
 using Sachssoft.Engine.Controls;
 using Sachssoft.Engine.Controls.Brushes;
 using Sachssoft.Engine.Controls.Input;
+using Sachssoft.Engine.Controls.Inspection;
+using System.Linq;
 using Sachssoft.Engine.Controls.Styling;
 using System;
 using System.IO;
@@ -17,8 +19,11 @@ internal static class SkinBrushRegistryChecks
     internal static void Run(Action<bool, string> check, ControlLayoutContext layout)
     {
         CheckRegistry(check);
+        CheckConversionAndMetadata(check);
+        CheckSerialization(check);
         var frame = new ControlInputFrame(new Size2(400, 300), TimeSpan.Zero);
         CheckNamedStyle(check, layout, frame);
+        CheckInspector(check, layout, frame);
         CheckSkinParts(check, layout, frame);
     }
 
@@ -59,6 +64,80 @@ internal static class SkinBrushRegistryChecks
         check(rejected && ReferenceEquals(registry["accent"], replacement), "A cyclic fallback is rejected without changing valid registrations");
     }
 
+    /// <summary>Checks typed conversion, literal ownership and generated brush defaults.</summary>
+    /// <param name="check">The assertion callback.</param>
+    private static void CheckConversionAndMetadata(Action<bool, string> check)
+    {
+        var registry = new UIRegistry();
+        var literal = (SolidColorBrush)registry.Converters.Convert<Brush>("Brush", "255,0,0,255");
+        var other = (SolidColorBrush)registry.Converters.Convert<Brush>("Brush", "255,0,0,255");
+        literal.Color = Color.Blue;
+        check(other.Color == Color.Red && !ReferenceEquals(literal, other), "Color literals produce independent brushes");
+        registry.Brushes.Register("probe", literal);
+        check(ReferenceEquals(registry.Converters.Convert<Brush>("Brush", (object)literal), literal) &&
+            ReferenceEquals(registry.Converters.Convert<Brush>("Brush", "{Brush probe}"), literal),
+            "Typed and named brushes preserve their reference identity");
+        check(registry.Converters.Format("Brush", (Brush)literal) == "{Brush probe}", "Named brush formatting preserves references");
+        other.Opacity = .5f;
+        bool rejected = false;
+        try { registry.Converters.Format("Brush", (Brush)other); }
+        catch (NotSupportedException) { rejected = true; }
+        check(rejected, "Formatting an unnamed translucent brush must not discard its opacity");
+
+        var metadata = registry.Metadata.GetProperties(typeof(ToggleSwitch)).Single(p => p.Name == nameof(ToggleSwitch.Thumb));
+        var first = (SolidColorBrush)metadata.DefaultValue!;
+        Color original = first.Color;
+        first.Color = Color.Purple;
+        first.Opacity = .25f;
+        var second = (SolidColorBrush)metadata.DefaultValue!;
+        check(!ReferenceEquals(first, second) && second.Color == original && second.Opacity == 1f,
+            "Generated brush metadata returns independent mutable defaults");
+    }
+
+    /// <summary>Checks that headless skin serialization preserves mutable brushes and validates removed references.</summary>
+    /// <param name="check">The assertion callback.</param>
+    private static void CheckSerialization(Action<bool, string> check)
+    {
+        using var skin = ReadSkin();
+        var accent = (SolidColorBrush)skin.Brushes["accent"];
+        accent.Color = Color.Cyan;
+        accent.Opacity = .375f;
+        using var serialized = new MemoryStream();
+        skin.Write(serialized);
+        serialized.Position = 0;
+        using var atlas = new MemoryStream(Encoding.UTF8.GetBytes("<TextureAtlas imagePath='probe.png' width='1' height='1'/>"));
+        using var restored = ControlSkin.Read(serialized, atlas);
+        var result = (SolidColorBrush)restored.Brushes["accent"];
+        check(result.Color == accent.Color && result.Opacity == accent.Opacity, "A skin roundtrip preserves color and brush opacity separately");
+        skin.Brushes.Remove("accent");
+        bool rejected = false;
+        using var rejectedOutput = new MemoryStream();
+        try { skin.Write(rejectedOutput); }
+        catch (InvalidDataException) { rejected = true; }
+        check(rejected, "Serializing a removed brush referenced by a style value is rejected");
+    }
+
+    /// <summary>Checks native inspection of brush values without converting non-solid values to colors.</summary>
+    /// <param name="check">The assertion callback.</param>
+    /// <param name="layout">The test layout context.</param>
+    /// <param name="frame">The idle input frame.</param>
+    private static void CheckInspector(Action<bool, string> check, ControlLayoutContext layout, ControlInputFrame frame)
+    {
+        var source = new Button { Background = Color.Red.ToBrush() };
+        var inspector = new InspectorView();
+        Button editor = (Button)inspector.Add<Brush>("Background", () => source.Background, value => source.Background = value,
+            source, nameof(Control.Background));
+        using var workspace = new Workspace(inspector);
+        workspace.Update(frame, layout);
+        check(editor.IsEnabled, "Solid color brushes expose the native inspector color editor");
+        source.Background = new TextureBrush(new BrushProbeTextureRegion());
+        workspace.Update(frame, layout);
+        check(!editor.IsEnabled && source.Background is TextureBrush, "Texture brushes remain intact in the inspector");
+        source.Background = Color.Green.ToBrush();
+        workspace.Update(frame, layout);
+        check(editor.IsEnabled, "Replacing a texture brush with a solid brush restores the color editor");
+    }
+
     /// <summary>Checks named style resolution, local overrides and visual-only invalidation.</summary>
     /// <param name="check">The assertion callback.</param>
     /// <param name="layout">The test layout context.</param>
@@ -91,6 +170,13 @@ internal static class SkinBrushRegistryChecks
         overridden.ResetStyleProperty(nameof(Control.Background));
         workspace.Update(frame, layout);
         check(ReferenceEquals(overridden.Background, second), "Resetting a local override resolves the latest named brush");
+        var replacement = Color.Purple.ToBrush();
+        var originalConverters = new ValueConverterRegistry(workspace.Registry.Brushes);
+        workspace.Registry.Converters.Register<Brush>("Brush", text => text == "{Brush accent}" ?
+            replacement : originalConverters.Convert<Brush>("Brush", text));
+        workspace.Update(frame, layout);
+        check(ReferenceEquals(styled.Background, replacement) && ReferenceEquals(overridden.Background, replacement),
+            "Replacing the typed brush converter refreshes controls without another style or registry edit");
     }
 
     /// <summary>Loads a metadata-only skin with shared and orientation-specific brush parts.</summary>

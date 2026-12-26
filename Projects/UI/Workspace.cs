@@ -230,6 +230,9 @@ public sealed class Workspace : Element, IDisposable
 
     /// <summary>Stores the last applied brush registry revision.</summary>
     private long _brushRevision = -1;
+
+    /// <summary>Tracks the last processed style converter revision.</summary>
+    private int _converterRevision = -1;
     private Size2 _previousSize;
     /// <summary>
     /// Invalidates layout after explicit property or tree changes.
@@ -1246,12 +1249,13 @@ public sealed class Workspace : Element, IDisposable
 
         Registry.Styles.PollChanges();
         bool brushesChanged = _brushRevision != Registry.Brushes.Revision;
-        if (brushesChanged)
-            ControlSkin.RefreshBrushBaselines(Registry);
+        bool convertersChanged = _converterRevision != Registry.Converters.Revision;
+        if (brushesChanged || convertersChanged)
+            ControlSkin.RefreshBrushBaselines(Registry, convertersChanged);
 
         if (_styleRevision != Registry.Styles.Revision || _textureRegionRevision != Registry.TextureRegions.Revision)
             InvalidateLayout();
-        else if (brushesChanged)
+        else if (brushesChanged || convertersChanged)
         {
             _prepareAll = true;
             ScheduleControlLayout(measure: false, prepare: true);
@@ -1260,6 +1264,7 @@ public sealed class Workspace : Element, IDisposable
         _styleRevision = Registry.Styles.Revision;
         _textureRegionRevision = Registry.TextureRegions.Revision;
         _brushRevision = Registry.Brushes.Revision;
+        _converterRevision = Registry.Converters.Revision;
 
         bool geometryChanged = _layoutDirty;
         if (_layoutDirty)

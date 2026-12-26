@@ -10,12 +10,12 @@ public sealed class ControlsToolsPage : Grid
     private readonly ChartSeries _frameTimes = new(180)
     {
         Name = "Frame time (ms)",
-        Color = new Color(65, 199, 223)
+        Stroke = new Color(65, 199, 223).ToBrush()
     };
     private readonly ChartSeries _fps = new(120)
     {
         Name = "FPS",
-        Color = new Color(237, 191, 105)
+        Stroke = new Color(237, 191, 105).ToBrush()
     };
     private readonly TextBlock _status = new()
     {

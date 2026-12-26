@@ -333,6 +333,12 @@ public sealed class ControlSkin : IDisposable
             }
         }
 
+        foreach (var style in _styles)
+            foreach (var value in style.Values)
+                if (ResourceReference.TryParse(value.Value, out string kind, out string name) && kind == "Brush" &&
+                    _brushFactories.ContainsKey(name) && !written.Contains(name))
+                    throw new InvalidDataException($"A style references the removed brush '{name}'.");
+
         if (previous is not null)
             previous.ReplaceWith(definitions);
         else if (definitions.HasElements)
@@ -596,7 +602,8 @@ public sealed class ControlSkin : IDisposable
     /// <summary>Attaches all declared atlas textures and instantiates the validated core texture regions.</summary>
     /// <param name="textures">The textures keyed by atlas name, including the primary key default.</param>
     /// <param name="ownsTextures">Whether the skin owns the supplied textures; borrowed textures remain caller-owned.</param>
-    /// <remarks>All inputs and region factories are validated before replacing an existing texture set.</remarks>
+    /// <remarks>All inputs and region factories are validated before replacing an existing texture set. Solid and custom
+    /// brushes retain their identity. Texture brushes are rebound through their serializable skin definitions.</remarks>
     public void AttachTextures(IReadOnlyDictionary<string, Texture2D> textures, bool ownsTextures = false)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -627,8 +634,25 @@ public sealed class ControlSkin : IDisposable
 
         var brushes = new BrushRegistry();
 
-        foreach (var entry in _brushFactories)
-            brushes.Register(entry.Key, entry.Value.Create(regions, attached));
+        // Preserve borrowed and mutable colors. Rebind existing texture brushes using their current
+        // serializable definition before any old atlas texture can be disposed.
+        foreach (var entry in Brushes.Keys)
+        {
+            Brush brush = Brushes[entry];
+            if (brush is TextureBrush)
+            {
+                XElement definition = SkinBrushSerializer.Write(entry, brush, FindRegionReference, ResolveSourceReference);
+                var factory = SkinBrushSerializer.Read(definition, _regions, _frames, _atlases, _palette);
+                brush = factory.Create(regions, attached);
+            }
+            brushes.Register(entry, brush);
+        }
+
+        // Texture definitions are pending only until the initial device attachment.
+        if (_textures.Count == 0)
+            foreach (var entry in _brushFactories)
+                if (entry.Value.RequiresTextures && !brushes.TryGet(entry.Key, out _))
+                    brushes.Register(entry.Key, entry.Value.Create(regions, attached));
 
         if (_ownsTexture)
         {
@@ -724,7 +748,7 @@ public sealed class ControlSkin : IDisposable
         foreach (string style in registry.Styles.Keys)
         {
             var values = new Dictionary<string, Brush?>(StringComparer.Ordinal);
-            Dictionary<string, (string Reference, string Name)>? references = null;
+            Dictionary<string, (string Reference, string? Name)>? references = null;
 
             foreach (string property in properties)
             {
@@ -734,8 +758,9 @@ public sealed class ControlSkin : IDisposable
                     continue;
                 }
 
-                if (value is string text && ResourceReference.TryParse(text, out string kind, out string name) && kind == "Brush")
+                if (value is string text)
                 {
+                    string? name = ResourceReference.TryParse(text, out string kind, out string key) && kind == "Brush" ? key : null;
                     references ??= new(StringComparer.Ordinal);
                     references.Add(property, (text, name));
                     values[property] = ResolveBrushBaseline(registry, text, name);
@@ -750,25 +775,27 @@ public sealed class ControlSkin : IDisposable
         }
     }
 
-    /// <summary>Refreshes original named brush baselines without capturing subsequent style overrides.</summary>
+    /// <summary>Refreshes original textual brush baselines without capturing subsequent style overrides.</summary>
     /// <param name="registry">The registry whose effective brush names may have changed.</param>
-    internal static void RefreshBrushBaselines(UIRegistry registry)
+    /// <param name="convertersChanged">Whether literal values also need to be parsed again.</param>
+    internal static void RefreshBrushBaselines(UIRegistry registry, bool convertersChanged)
     {
         foreach (var style in registry.SkinBrushReferences)
         {
             var values = registry.SkinBrushes[style.Key];
             foreach (var entry in style.Value)
-                values[entry.Key] = ResolveBrushBaseline(registry, entry.Value.Reference, entry.Value.Name);
+                if (convertersChanged || entry.Value.Name is not null)
+                    values[entry.Key] = ResolveBrushBaseline(registry, entry.Value.Reference, entry.Value.Name);
         }
     }
 
     /// <summary>Resolves the baseline through the same converter as the effective style property.</summary>
     /// <param name="registry">The active UI registry.</param>
     /// <param name="reference">The original authored brush reference.</param>
-    /// <param name="name">The referenced brush name.</param>
+    /// <param name="name">The referenced brush name, or null for a literal.</param>
     /// <returns>The current brush, or null if the historical reference is no longer available.</returns>
-    private static Brush? ResolveBrushBaseline(UIRegistry registry, string reference, string name) =>
-        registry.Brushes.TryGet(name, out _) ? registry.Converters.Convert<Brush>("Brush", reference) : null;
+    private static Brush? ResolveBrushBaseline(UIRegistry registry, string reference, string? name) =>
+        name is null || registry.Brushes.TryGet(name, out _) ? registry.Converters.Convert<Brush>("Brush", reference) : null;
 
     /// <summary>Collects named brush resources reachable through a control's actual style chains.</summary>
     /// <param name="control">The control owning the style and the standard style.</param>

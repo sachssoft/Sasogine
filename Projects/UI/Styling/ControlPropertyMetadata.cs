@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using Sachssoft.Engine.Controls.Brushes;
 
 namespace Sachssoft.Engine.Controls.Styling;
 
 /// <summary>Describes a registered style property without inspecting a control instance.</summary>
 public sealed class ControlPropertyMetadata
 {
+    /// <summary>Stores an isolated snapshot of the declared fallback.</summary>
+    private object? _defaultValue;
+
     /// <summary>Creates metadata for a named style property.</summary>
 
     /// <param name="name">The property and persisted style key.</param>
@@ -125,11 +129,13 @@ public sealed class ControlPropertyMetadata
     }
 
     /// <summary>Gets the class fallback, not an inherited style value.</summary>
+    /// <remarks>Built-in mutable brush defaults are copied on assignment and access. Texture regions remain borrowed.</remarks>
     public object? DefaultValue
     {
-        get;
-        init;
+        get => CopyDefault(_defaultValue);
+        init => _defaultValue = CopyDefault(value);
     }
+
 
     /// <summary>Gets whether the inspector displays this property.</summary>
     public bool IsVisible
@@ -165,4 +171,15 @@ public sealed class ControlPropertyMetadata
         get;
         init;
     } = Array.Empty<string>();
+
+    /// <summary>Copies mutable built-in brushes without changing their borrowed resources.</summary>
+    /// <param name="value">The declared fallback value.</param>
+    /// <returns>An independent brush or the unchanged value for other supported defaults.</returns>
+    private static object? CopyDefault(object? value) => value switch
+    {
+        SolidColorBrush solid => new SolidColorBrush(solid.Color) { Opacity = solid.Opacity },
+        TextureBrush texture => new TextureBrush(texture.Region) { Opacity = texture.Opacity, Tint = texture.Tint, AlphaMode = texture.AlphaMode },
+        _ => value
+    };
+
 }

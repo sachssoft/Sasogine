@@ -1,3 +1,4 @@
+using Sachssoft.Engine.Controls.Brushes;
 using System.Globalization;
 using System.Numerics;
 using Sachssoft.Engine.Gameplay;
@@ -22,6 +23,7 @@ internal static class InspectorBuiltInEditors
         registry.Register<string>("String", static (view, title, read, write, source, name) => view.AddText(title, read, write, source, name));
         registry.Register<bool>("Boolean", static (view, title, read, write, source, name) => view.AddBoolean(title, read, write, source, name));
         registry.Register<Color>("Color", static (view, title, read, write, source, name) => view.AddColor(title, read, write, source, name));
+        registry.Register<Brush>("Brush", static (view, title, read, write, source, name) => view.AddBrush(title, read, write, source, name));
         RegisterNumber<sbyte>(registry, "sbyte");
         RegisterNumber<byte>(registry, "byte");
         RegisterNumber<short>(registry, "short");

@@ -188,6 +188,9 @@ public sealed partial class InspectorPropertyMenu : Button
         }
     }
 
+    /// <summary>Gets whether mutation through this property field is prohibited.</summary>
+    internal bool IsReadOnly => _readOnly;
+
     internal void SetReadOnly() => _readOnly = true;
 
     internal void SetDefault<T>(T value)

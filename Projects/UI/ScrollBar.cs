@@ -344,8 +344,11 @@ public sealed partial class ScrollBar : OrientedRangeControl
             bool end = i == 1;
             Bounds2 b = AxisRect(end ? AxisLength - Arrow : 0, Arrow);
             context.DrawSkinStylePart(style, end ? "IncreaseButton" : "DecreaseButton", b, state);
-            if (IsAvailable() || ConfigDisabledForeground.TryGetColor(out _))
-                context.DrawSkinStylePart(style, end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", IsAvailable() ? Color.White : ConfigDisabledForeground.ToColor());
+            bool enabled = IsAvailable();
+            Brush foreground = enabled ? ConfigForeground : ConfigDisabledForeground;
+            if (!(enabled || foreground.TryGetColor(out _)) ||
+                !context.DrawSkinStylePart(style, end ? "IncreaseGlyph" : "DecreaseGlyph", b, "Normal", enabled ? Color.White : foreground.ToColor()))
+                ControlGlyph.DrawArrow(context, b, Orientation == Orientation.Vertical, end, foreground);
         }
     }
 

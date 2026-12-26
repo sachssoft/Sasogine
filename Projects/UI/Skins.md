@@ -93,7 +93,7 @@ Use `{Kind Name}` to distinguish registered resources from literal values. The s
 
 - `{Color name}` in palette-valued style properties and brush color/tint attributes.
 - `{TextureRegion name}` in state region attributes, TextureBrush region attributes, and Image Region style values.
-- `{Brush name}` in state brush attributes.
+- `{Brush name}` in Brush-valued style properties and state brush attributes.
 - `{Font name}` in FontName style values; the existing font lookup resolves the family.
 - `{Style name}` in basedOn and CloseButtonStyle.
 
@@ -123,6 +123,14 @@ A texture brush references a named region or includes one inline region of any s
 
 `ControlSkin.Write` saves current skin brushes, using named region references when possible and inline regions otherwise. Pending texture brush definitions survive headless writing. Application registry overrides are not serialized. Custom brush types have no built-in XML representation.
 
+### Brush ownership and editing
+
+Color literals create independent solid brushes. Explicit typed brush assignments and named registry references borrow the instance, allowing shared visual changes to invalidate attached consumers. Registry names take precedence over skin names. A solid brush default obtained from control metadata is an independent editable copy. The native Inspector accepts Brush properties, previews texture and custom brushes without color conversion, and replaces solid brushes on color edits while preserving their opacity. Use the existing choice editor for explicit named-resource selection.
+
+When attaching replacement atlas textures, solid and custom brush identities are retained along with their edits. Serializable texture brushes are recreated against the replacement atlases with their original tint, alpha mode and opacity. Texture resources that do not belong to the skin cannot be rebound automatically.
+
+Texture brushes fill rectangular destinations and rotated line segments. Rounded capsule fallbacks draw horizontal bands, and procedural shadows draw layered rectangular fills. These do not provide continuous texture masking. Text glyphs still require a solid brush. Atlas glyph tinting supports solid colors, while the native arrow geometry supports non-solid brushes without a masking shader.
+
 ### Brush-based style states
 
 ```xml
@@ -134,7 +142,7 @@ A texture brush references a named region or includes one inline region of any s
 </Style>
 ```
 
-A state references exactly one `brush` or `region`. Brushes share the existing style/state inheritance, local color override and rendering paths. Unknown resources are rejected when loading; removed resources still referenced by styles are rejected when saving. `ControlDrawContext.DrawSkinBrush` draws a named brush directly; optional additional tint modulation applies to the built-in brush types. Existing region-based states and control Color properties retain their behavior.
+A state references exactly one `brush` or `region`. Brushes share the existing style/state inheritance, local color override and rendering paths. Unknown resources are rejected when loading; removed resources still referenced by styles are rejected when saving. `ControlDrawContext.DrawSkinBrush` draws a named brush directly; optional additional tint modulation applies to the built-in brush types. Existing region-based states and genuine Color properties retain their behavior.
 
 ### Image controls
 
