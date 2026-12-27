@@ -669,6 +669,42 @@ Invalid examples:
 - `Changelog/0.17.md`
 - `## [0.17] - Planned`
 
+### Release Version Increment Policy
+
+These rules are mandatory starting with the Beta development phase and remain applicable to stable releases.
+
+#### Major Version
+
+- MUST reserve major increments for explicitly approved strategic engine generation changes.
+- MUST NOT increment the major version automatically because of breaking changes, regardless of their scope or severity.
+- MUST reset minor and patch to zero when incrementing major.
+
+#### Minor Version
+
+- MUST increment minor when a release introduces at least one new feature or breaking change.
+- MUST reset patch to zero when incrementing minor.
+- MUST explicitly document breaking changes and provide migration guidance where necessary.
+
+#### Patch Version
+
+- MUST use patch increments exclusively for backward-compatible maintenance releases.
+- MAY include improvements, bug fixes, performance optimizations, security fixes and documentation improvements.
+- MUST NOT introduce new features or breaking changes.
+- MUST preserve public API and binary compatibility.
+
+#### Release Classification
+
+- MUST classify the complete release rather than individual commits.
+- MUST apply the highest applicable version increment category.
+- MUST classify incompatible changes as breaking changes regardless of their original purpose.
+- MUST retain flexible milestone-based versioning throughout the Alpha development phase.
+- MUST reserve release candidates for stabilization and corrective changes.
+- MUST obtain explicit project owner approval before every version increment.
+- MUST NOT increment versions automatically during implementation.
+- MUST preserve all existing version authorization and validation requirements.
+
+Sasogine uses Semantic Versioning-compatible identifiers with a project-specific increment policy. Breaking changes require a minor increment rather than an automatic major increment.
+
 ### Versioning Scope and Historical Exceptions
 
 - The mandatory alpha suffix applies to Sasogine engine versions, not independently versioned tools or external dependencies.
