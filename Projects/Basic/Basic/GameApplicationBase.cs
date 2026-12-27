@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Sachssoft.Engine.Assets;
 using Sachssoft.Engine.Graphics.Text;
+using Sachssoft.Engine.Graphics.Rendering;
 using Sachssoft.Engine.Diagnostics;
 using Sachssoft.Engine.Diagnostics.Internal;
 using Sachssoft.Engine.Resources;
@@ -10,10 +11,12 @@ using Sachssoft.Engine.Scenes;
 using Sachssoft.Engine.Services.Platform;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Sachssoft.Engine;
@@ -27,6 +30,9 @@ namespace Sachssoft.Engine;
 /// </remarks>
 public abstract class GameApplicationBase : Game, IServiceProvider
 {
+    /// <summary>Controls the frequency of rendering opportunities.</summary>
+    private readonly FrameRateLimiter _frameRateLimiter = new();
+
     private readonly string[] _commandArgs;
     private readonly GraphicsDeviceManager _graphicsDeviceManager;
 
@@ -137,6 +143,31 @@ public abstract class GameApplicationBase : Game, IServiceProvider
     /// Gets the application settings.
     /// </summary>
     public IGameSettings? Settings => _settings;
+
+    /// <summary>Gets or sets the maximum rendering frame rate, or zero to disable the explicit limit.</summary>
+    /// <remarks>Change this value on the application thread. VSync and the update timing configuration are unaffected.</remarks>
+    public int MaximumFrameRate
+    {
+        get => _frameRateLimiter.MaximumFrameRate;
+        set => _frameRateLimiter.MaximumFrameRate = value;
+    }
+
+    /// <summary>Gets or sets whether presentation synchronizes with the display refresh.</summary>
+    /// <remarks>Change this value on the application thread. The explicit frame rate limit is unaffected.</remarks>
+    public bool VSyncEnabled
+    {
+        get => _graphicsDeviceManager.SynchronizeWithVerticalRetrace;
+        set
+        {
+            if (_graphicsDeviceManager.SynchronizeWithVerticalRetrace == value)
+                return;
+
+            _graphicsDeviceManager.SynchronizeWithVerticalRetrace = value;
+
+            if (_graphicsDeviceManager.GraphicsDevice is not null)
+                _graphicsDeviceManager.ApplyChanges();
+        }
+    }
 
     /// <summary>
     /// Gets the base directory of the running application.
@@ -260,6 +291,8 @@ public abstract class GameApplicationBase : Game, IServiceProvider
         ArgumentNullException.ThrowIfNull(graphics);
         if (graphics.Width is <= 0 || graphics.Height is <= 0)
             throw new ArgumentOutOfRangeException(nameof(graphics), "Back-buffer dimensions must be positive.");
+
+        MaximumFrameRate = graphics.MaximumFrameRate;
 
         var manager = _graphicsDeviceManager;
         int width = manager.PreferredBackBufferWidth;
@@ -426,6 +459,20 @@ public abstract class GameApplicationBase : Game, IServiceProvider
             Diagnostics.Log(LogLevel.Error, "Application update failed.", error);
             throw;
         }
+    }
+
+    /// <inheritdoc/>
+    protected override bool BeginDraw()
+    {
+        if (!_frameRateLimiter.TryBeginFrame(Stopwatch.GetTimestamp()))
+        {
+            if (!IsFixedTimeStep)
+                Thread.Sleep(1);
+
+            return false;
+        }
+
+        return base.BeginDraw();
     }
 
     /// <summary>

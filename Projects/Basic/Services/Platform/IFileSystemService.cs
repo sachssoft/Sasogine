@@ -67,4 +67,11 @@ public interface IFileSystemService
     /// <param name="filePath">The path of the file to open.</param>
     /// <returns>A readable Stream for the file.</returns>
     Stream OpenFile(string filePath);
+
+    /// <summary>Atomically replaces a destination file with a temporary file on the same filesystem.</summary>
+    /// <param name="temporaryPath">The completed temporary file.</param>
+    /// <param name="destinationPath">The file to replace or create.</param>
+    /// <remarks>Non-local implementations must override this method with equivalent replacement semantics.</remarks>
+    void ReplaceFile(string temporaryPath, string destinationPath) =>
+        File.Move(temporaryPath, destinationPath, overwrite: true);
 }
