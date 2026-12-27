@@ -219,60 +219,34 @@ Eine kompatible Plattform und ein Grafik-Backend müssen zusätzlich konfigurier
 
 | Package | Beschreibung | NuGet | Downloads |
 |---|---|---|---|
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [C](https://www.nuget.org/packages/C) | r | [![NuGet](https://img.shields.io/nuget/vpre/C)](https://www.nuget.org/packages/C) | [![Downloads](https://img.shields.io/nuget/dt/C)](https://www.nuget.org/packages/C) |
-| [B](https://www.nuget.org/packages/B) | s | [![NuGet](https://img.shields.io/nuget/vpre/B)](https://www.nuget.org/packages/B) | [![Downloads](https://img.shields.io/nuget/dt/B)](https://www.nuget.org/packages/B) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [U](https://www.nuget.org/packages/U) | e | [![NuGet](https://img.shields.io/nuget/vpre/U)](https://www.nuget.org/packages/U) | [![Downloads](https://img.shields.io/nuget/dt/U)](https://www.nuget.org/packages/U) |
-| [B](https://www.nuget.org/packages/B) | n | [![NuGet](https://img.shields.io/nuget/vpre/B)](https://www.nuget.org/packages/B) | [![Downloads](https://img.shields.io/nuget/dt/B)](https://www.nuget.org/packages/B) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [R](https://www.nuget.org/packages/R) | u | [![NuGet](https://img.shields.io/nuget/vpre/R)](https://www.nuget.org/packages/R) | [![Downloads](https://img.shields.io/nuget/dt/R)](https://www.nuget.org/packages/R) |
-| [W](https://www.nuget.org/packages/W) | e | [![NuGet](https://img.shields.io/nuget/vpre/W)](https://www.nuget.org/packages/W) | [![Downloads](https://img.shields.io/nuget/dt/W)](https://www.nuget.org/packages/W) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [D](https://www.nuget.org/packages/D) | c | [![NuGet](https://img.shields.io/nuget/vpre/D)](https://www.nuget.org/packages/D) | [![Downloads](https://img.shields.io/nuget/dt/D)](https://www.nuget.org/packages/D) |
-| [D](https://www.nuget.org/packages/D) | k | [![NuGet](https://img.shields.io/nuget/vpre/D)](https://www.nuget.org/packages/D) | [![Downloads](https://img.shields.io/nuget/dt/D)](https://www.nuget.org/packages/D) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [S](https://www.nuget.org/packages/S) | r | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [S](https://www.nuget.org/packages/S) | r | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
+| [Sachssoft.Sasogine](https://www.nuget.org/packages/Sachssoft.Sasogine) | Basisframework der Engine | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine)](https://www.nuget.org/packages/Sachssoft.Sasogine) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine)](https://www.nuget.org/packages/Sachssoft.Sasogine) |
+| [Sachssoft.Sasogine.Controls](https://www.nuget.org/packages/Sachssoft.Sasogine.Controls) | Benutzeroberflächen-Framework | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Controls)](https://www.nuget.org/packages/Sachssoft.Sasogine.Controls) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Controls)](https://www.nuget.org/packages/Sachssoft.Sasogine.Controls) |
+| [Sachssoft.Sasogine.Toolkit](https://www.nuget.org/packages/Sachssoft.Sasogine.Toolkit) | Werkzeuge und Komponenten | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Toolkit)](https://www.nuget.org/packages/Sachssoft.Sasogine.Toolkit) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Toolkit)](https://www.nuget.org/packages/Sachssoft.Sasogine.Toolkit) |
+| [Sachssoft.Sasogine.Documents](https://www.nuget.org/packages/Sachssoft.Sasogine.Documents) | Dokument- und Serialisierungsunterstützung | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Documents)](https://www.nuget.org/packages/Sachssoft.Sasogine.Documents) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Documents)](https://www.nuget.org/packages/Sachssoft.Sasogine.Documents) |
+| [Sachssoft.Sasogine.Scripting](https://www.nuget.org/packages/Sachssoft.Sasogine.Scripting) | Skripting-Infrastruktur | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Scripting)](https://www.nuget.org/packages/Sachssoft.Sasogine.Scripting) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Scripting)](https://www.nuget.org/packages/Sachssoft.Sasogine.Scripting) |
 
 #### Grafik-Backends
 
 | Package | Beschreibung | NuGet | Downloads |
 |---|---|---|---|
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [O](https://www.nuget.org/packages/O) | e | [![NuGet](https://img.shields.io/nuget/vpre/O)](https://www.nuget.org/packages/O) | [![Downloads](https://img.shields.io/nuget/dt/O)](https://www.nuget.org/packages/O) |
-| [O](https://www.nuget.org/packages/O) | e | [![NuGet](https://img.shields.io/nuget/vpre/O)](https://www.nuget.org/packages/O) | [![Downloads](https://img.shields.io/nuget/dt/O)](https://www.nuget.org/packages/O) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [V](https://www.nuget.org/packages/V) | l | [![NuGet](https://img.shields.io/nuget/vpre/V)](https://www.nuget.org/packages/V) | [![Downloads](https://img.shields.io/nuget/dt/V)](https://www.nuget.org/packages/V) |
-| [V](https://www.nuget.org/packages/V) | l | [![NuGet](https://img.shields.io/nuget/vpre/V)](https://www.nuget.org/packages/V) | [![Downloads](https://img.shields.io/nuget/dt/V)](https://www.nuget.org/packages/V) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [D](https://www.nuget.org/packages/D) | r | [![NuGet](https://img.shields.io/nuget/vpre/D)](https://www.nuget.org/packages/D) | [![Downloads](https://img.shields.io/nuget/dt/D)](https://www.nuget.org/packages/D) |
-| [D](https://www.nuget.org/packages/D) | r | [![NuGet](https://img.shields.io/nuget/vpre/D)](https://www.nuget.org/packages/D) | [![Downloads](https://img.shields.io/nuget/dt/D)](https://www.nuget.org/packages/D) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [D](https://www.nuget.org/packages/D) | r | [![NuGet](https://img.shields.io/nuget/vpre/D)](https://www.nuget.org/packages/D) | [![Downloads](https://img.shields.io/nuget/dt/D)](https://www.nuget.org/packages/D) |
-| [D](https://www.nuget.org/packages/D) | r | [![NuGet](https://img.shields.io/nuget/vpre/D)](https://www.nuget.org/packages/D) | [![Downloads](https://img.shields.io/nuget/dt/D)](https://www.nuget.org/packages/D) |
+| [Sachssoft.Sasogine.DesktopGL](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopGL) | OpenGL | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.DesktopGL)](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopGL) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.DesktopGL)](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopGL) |
+| [Sachssoft.Sasogine.DesktopVK](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopVK) | Vulkan (Preview) | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.DesktopVK)](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopVK) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.DesktopVK)](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopVK) |
+| [Sachssoft.Sasogine.WindowsDX](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX) | DirectX 11 | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.WindowsDX)](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.WindowsDX)](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX) |
+| [Sachssoft.Sasogine.WindowsDX12](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX12) | DirectX 12 (Preview) | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.WindowsDX12)](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX12) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.WindowsDX12)](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX12) |
 
 #### Plattformbibliotheken
 
 | Package | Beschreibung | NuGet | Downloads |
 |---|---|---|---|
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [W](https://www.nuget.org/packages/W) | n | [![NuGet](https://img.shields.io/nuget/vpre/W)](https://www.nuget.org/packages/W) | [![Downloads](https://img.shields.io/nuget/dt/W)](https://www.nuget.org/packages/W) |
-| [W](https://www.nuget.org/packages/W) | n | [![NuGet](https://img.shields.io/nuget/vpre/W)](https://www.nuget.org/packages/W) | [![Downloads](https://img.shields.io/nuget/dt/W)](https://www.nuget.org/packages/W) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [L](https://www.nuget.org/packages/L) | n | [![NuGet](https://img.shields.io/nuget/vpre/L)](https://www.nuget.org/packages/L) | [![Downloads](https://img.shields.io/nuget/dt/L)](https://www.nuget.org/packages/L) |
-| [L](https://www.nuget.org/packages/L) | n | [![NuGet](https://img.shields.io/nuget/vpre/L)](https://www.nuget.org/packages/L) | [![Downloads](https://img.shields.io/nuget/dt/L)](https://www.nuget.org/packages/L) |
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [m](https://www.nuget.org/packages/m) | c | [![NuGet](https://img.shields.io/nuget/vpre/m)](https://www.nuget.org/packages/m) | [![Downloads](https://img.shields.io/nuget/dt/m)](https://www.nuget.org/packages/m) |
-| [m](https://www.nuget.org/packages/m) | c | [![NuGet](https://img.shields.io/nuget/vpre/m)](https://www.nuget.org/packages/m) | [![Downloads](https://img.shields.io/nuget/dt/m)](https://www.nuget.org/packages/m) |
+| [Sachssoft.Sasogine.Platform.Windows](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Windows) | Windows-Plattformdienste | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Platform.Windows)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Windows) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Platform.Windows)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Windows) |
+| [Sachssoft.Sasogine.Platform.Linux](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Linux) | Linux-Plattformdienste | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Platform.Linux)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Linux) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Platform.Linux)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Linux) |
+| [Sachssoft.Sasogine.Platform.MacOs](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.MacOs) | macOS-Plattformdienste | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Platform.MacOs)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.MacOs) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Platform.MacOs)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.MacOs) |
 
 #### Projektvorlagen
 
 | Package | Beschreibung | NuGet | Downloads |
 |---|---|---|---|
-| [S](https://www.nuget.org/packages/S) | c | [![NuGet](https://img.shields.io/nuget/vpre/S)](https://www.nuget.org/packages/S) | [![Downloads](https://img.shields.io/nuget/dt/S)](https://www.nuget.org/packages/S) |
-| [.](https://www.nuget.org/packages/.) | E | [![NuGet](https://img.shields.io/nuget/vpre/.)](https://www.nuget.org/packages/.) | [![Downloads](https://img.shields.io/nuget/dt/.)](https://www.nuget.org/packages/.) |
-| [.](https://www.nuget.org/packages/.) | E | [![NuGet](https://img.shields.io/nuget/vpre/.)](https://www.nuget.org/packages/.) | [![Downloads](https://img.shields.io/nuget/dt/.)](https://www.nuget.org/packages/.) |
+| [Sachssoft.Sasogine.Templates](https://www.nuget.org/packages/Sachssoft.Sasogine.Templates) | .NET-Projektvorlagen | [![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine.Templates)](https://www.nuget.org/packages/Sachssoft.Sasogine.Templates) | [![Downloads](https://img.shields.io/nuget/dt/Sachssoft.Sasogine.Templates)](https://www.nuget.org/packages/Sachssoft.Sasogine.Templates) |
 
 Die Android- und iOS-Plattformprojekte sind im Repository vorhanden, werden derzeit jedoch nicht als separate NuGet-Pakete veröffentlicht.
 
