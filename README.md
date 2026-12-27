@@ -1,198 +1,307 @@
-# Sachssoft Sasogine
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sachssoft/Sasogine/main/Assets/Logo/sasogine-logo.png" width="160" alt="Sasogine">
+</p>
 
-Sasogine is a lightweight, extensible, and AOT-friendly game engine framework for .NET based on [MonoGame](https://monogame.net/).
+# Sasogine
 
-It provides reusable engine infrastructure for assets, resources, rendering, input, audio, components, tools, serialization, and platform integration. Platform-specific services and graphics backends remain separate from the engine core.
+[![NuGet](https://img.shields.io/nuget/vpre/Sachssoft.Sasogine?label=NuGet)](https://www.nuget.org/packages/Sachssoft.Sasogine)
+[![.NET](https://img.shields.io/badge/.NET-8%20%7C%209%20%7C%2010-512BD4)](https://dotnet.microsoft.com/)
+[![MonoGame](https://img.shields.io/badge/MonoGame-3.8.7--preview.1-E73C00)](https://monogame.net/)
+[![Native AOT](https://img.shields.io/badge/Native%20AOT-oriented-blue)](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)
+[![Status](https://img.shields.io/badge/Status-Alpha-orange)](CHANGELOG.md)
+[![License](https://img.shields.io/badge/License-View-lightgrey)](LICENSE.md)
 
-> [!WARNING]
-> Sasogine is currently in an early alpha stage. APIs, project structure, and package boundaries may change before a stable release.
+**[English](README.md) | [Deutsch](README_DE.md)**
 
-> Version `0.11.0-alpha` introduces a major architectural overhaul. The engine core is no longer directly tied to DesktopGL. Platform integrations and rendering backends are maintained as separate projects.
+## Overview
 
-## Features
+Sasogine is a modular game engine framework written in C# and built on MonoGame. It provides reusable infrastructure for developing games, graphical applications, editors and interactive tools.
 
-- **Engine Fundamentals:** Application lifecycle, services, strongly typed definitions, factories, and object references.
-- **Scenes and Game Objects:** Scene management, viewports, entities, components, and tilemap foundations.
-- **Assets and Resources:** Managed loading and reloading of textures, fonts, audio, and frame sets from files, memory, embedded resources, or remote sources.
-- **Sprites and Tiles:** Texture atlases, XML/JSON frame import, and frame access by names, indices, or enums.
-- **Rendering:** Batched rendering of sprites, tiles, text, and shapes with paints, pens, gradients, textures, meshes, and models.
-- **Controls and User Interfaces:** Extensive UI system featuring numerous controls, layouts, and data binding based on a hybrid retained-mode architecture. The system is under active development and may still contain bugs or limitations. Two visual editors are planned: Sachssoft Controls Designer for skin editing and Sachssoft View Layouter for visual interface layout design.
-- **Cameras and Animation:** 2D cameras, isometric and related projections, parallax layers, and position and rotation animations.
-- **Geometry and Colors:** Paths, curves, and polygon operations including clipping, offsets, and triangulation, as well as color conversion between RGB, HSL, HSV, linear RGB, and OKLab.
-- **Input and Audio:** Keyboard, mouse, touch, and gamepad input, shortcuts, vibration, WAV playback, and MP3/OGG streaming.
-- **Localization:** Language switching, fallback languages, localized values, and plural forms.
-- **Documents:** Serialization registries and reader/writer extensions for engine types, along with JSON document formatting.
-- **Editor Tools:** Object insertion, camera navigation, selection with handles for moving, scaling, and rotating, and vector path editing.
-- **Development Utilities:** Scheduled actions, asynchronous loading and progress reporting, easing curves, random utilities, frame statistics, and benchmarks.
+The framework focuses on performance, explicit architecture, platform independence, Native AOT compatibility and predictable resource management.
+
+Sasogine extends MonoGame with its own application architecture, scene management, rendering infrastructure, asset management, user interface framework and development tools.
+
+## Development status
+
+| Component | Status |
+|---|---|
+| Package version | 0.16.0-alpha |
+| Development version | 0.17.0-alpha |
+| MonoGame dependency | 3.8.7-preview.1 |
+| Target frameworks | .NET 8, .NET 9, .NET 10 |
+| Release stage | Alpha |
+
+Sasogine is under active development. APIs, file formats and platform integrations may change before the stable release.
+
+See the [changelog](CHANGELOG.md) for released and planned changes.
+
+## Key features
+
+- Modular application and game architecture
+- Scene and component management
+- Extensible services and platform abstractions
+- 2D rendering, geometry and shader integration
+- Texture atlases and sprite resources
+- Asset management and package infrastructure
+- Keyboard, mouse, touch and gamepad input
+- Audio playback and resource management
+- Native user interface framework
+- XML-based definitions and styling
+- Typed properties and generated metadata
+- Localization infrastructure
+- Roslyn analyzers and source generators
+- Native AOT and trimming-oriented development
+- Desktop and mobile project templates
+
+## Architecture
+
+Sasogine separates reusable engine functionality from platform-specific services and graphics backends.
+
+```mermaid
+flowchart TD
+    A[Games and Applications] --> B[Sasogine Controls]
+    A --> C[Sasogine Toolkit]
+    A --> D[Sasogine Documents]
+    A --> E[Sasogine Core]
+    B --> E
+    C --> E
+    D --> E
+    E --> F[Platform Services]
+    E --> G[Graphics Backends]
+    G --> H[MonoGame]
+```
+
+| Module | Responsibility |
+|---|---|
+| Basic | Application lifecycle, scenes, components, rendering, input, audio and assets |
+| Controls | Native UI framework, layouts, styling, input and rendering |
+| Toolkit | Reusable tools and application functionality |
+| Documents | Document and definition integration |
+| Scripting | Scripting infrastructure |
+| Platforms | Operating system and device integration |
+| Backends | Graphics backend integration |
+| Templates | Project creation and application structure |
+| Analyzers | Compile-time analysis and generated metadata |
+
+The architecture uses explicit service boundaries and favors reusable engine functionality over application-specific workarounds.
+
+The current development version also establishes Commands and Requests as architectural conventions.
+
+See the [architecture guidelines](PROGRAMMING_ARCHITECTURE_GUIDELINES_EN.md).
+
+## Sasogine Controls
+
+Sasogine Controls is an independent user interface framework within the engine. It renders directly through the game graphics infrastructure and does not require an external desktop UI framework.
+
+It is designed for game interfaces, HUDs, menus, editors, inspectors and graphical tools.
+
+### User interface features
+
+- Buttons, labels, text input and selection controls
+- Lists, trees, scrolling containers and menus
+- Layout containers and workspace management
+- Keyboard, mouse, touch and focus handling
+- Custom controls and reusable control composition
+- Styled properties and typed metadata
+- Skins and reusable visual definitions
+- Brush-based styling
+- NinePatch rendering and texture atlases
+- DPI-aware layout and scaling
+- Batched UI rendering
+- Compile-time metadata generation
+
+The styling and metadata systems are designed to minimize runtime reflection and support Native AOT and trimming.
+
+Explore the [Controls example](Examples/Intermediate.05.Controls/) and the [Editor example](Examples/Advanced.03.Editor/).
+
+## Rendering
+
+Sasogine provides reusable rendering infrastructure for games and graphical applications.
+
+The rendering system includes sprite and shape batching, geometry, textures, shader integration and dedicated UI batching.
+
+Sasogine Controls supports FrameBatch rendering with multi-texture batching on supported graphics paths.
+
+Graphics capabilities depend on the selected backend and its MonoGame implementation.
+
+## Platforms and graphics backends
+
+| Platform | Graphics integration | Availability |
+|---|---|---|
+| Windows | DesktopGL / OpenGL | Existing backend |
+| Windows | WindowsDX / DirectX 11 | Existing backend |
+| Windows | WindowsDX12 / DirectX 12 | Preview backend |
+| Windows | DesktopVK / Vulkan | Preview backend |
+| Linux | DesktopGL / OpenGL | Existing backend |
+| Linux | DesktopVK / Vulkan | Preview backend |
+| macOS | DesktopGL / OpenGL | Existing backend |
+| macOS | DesktopVK / Vulkan runtime | Preview integration |
+| Android | MonoGame Android | Platform project |
+| iOS | MonoGame iOS | Platform project |
+| Web browsers | WebAssembly | Experimental support planned |
+| Apple platforms | Metal | Planned |
+
+The repository contains platform and backend implementations at different stages of development. Their presence does not imply complete feature parity or production readiness.
+
+Mobile deployment requires the corresponding .NET workloads and platform SDKs.
+
+## Native AOT and performance
+
+Sasogine is developed with Native AOT and trimming in mind.
+
+The engine favors typed metadata, compile-time generation, reusable buffers and predictable allocation behavior.
+
+Performance measurements are maintained separately from implementation code so that results can be reproduced and evaluated under defined conditions.
+
+### Controls benchmarks
+
+The repository includes UI benchmarks comparing different rendering approaches and MonoGame UI libraries.
+
+The benchmarks cover static interfaces, layout changes and dynamic control updates under JIT and Native AOT.
+
+An archived benchmark from December 27, 2026 recorded the following recurring managed allocations for Sasogine FrameBatch in the dynamic workload:
+
+| Buttons | JIT | Native AOT |
+|---:|---:|---:|
+| 100 | 0 B/frame | 64 B/frame |
+| 1,000 | 0 B/frame | 64 B/frame |
+| 5,000 | 0 B/frame | 288 B/frame |
+
+These results describe a specific benchmark configuration and are not a general performance guarantee.
+
+The investigation identified recurring allocations in MonoGame OpenGL buffer uploads involving Marshal.SizeOf under Native AOT.
+
+- [Benchmark projects](Benchmarks/)
+- [Archived benchmark results](Benchmarks/Controls.FrameBatch/Results/2026-12-27/)
+- [Allocation investigation](https://github.com/sachssoft/Sasogine/issues/127)
+- [Allocation optimization](https://github.com/sachssoft/Sasogine/issues/132)
+
+Complete allocation-free execution across all backends remains a development goal.
+
+## Getting started
+
+Install the .NET SDK required by your project. Building the current repository requires a compatible .NET 10 SDK.
+
+### Project templates
+
+Install the Sasogine template package:
+
+```sh
+dotnet new install Sachssoft.Sasogine.Templates::0.16.0-alpha
+dotnet new list sasogine
+```
+
+The template collection includes:
+
+| Template | Purpose |
+|---|---|
+| CrossPlatform | Shared application with multiple platform targets |
+| Desktop | Desktop games and applications |
+| EditorDesktop | Desktop editors and graphical tools |
+| Mobile | Android and iOS applications |
+| Empty | Minimal application foundation |
+| EmptyScene | Minimal scene-oriented foundation |
+
+Use the template list to discover the available short names and configuration options.
+
+### NuGet packages
+
+For an existing project, select the engine modules and graphics backend required by your application.
+
+```sh
+dotnet add package Sachssoft.Sasogine --version 0.16.0-alpha
+dotnet add package Sachssoft.Sasogine.Controls --version 0.16.0-alpha
+```
+
+A compatible platform and graphics backend must also be configured.
+
+| Package | Purpose |
+|---|---|
+| [Sachssoft.Sasogine](https://www.nuget.org/packages/Sachssoft.Sasogine) | Core framework |
+| [Sachssoft.Sasogine.Controls](https://www.nuget.org/packages/Sachssoft.Sasogine.Controls) | User interface framework |
+| [Sachssoft.Sasogine.Toolkit](https://www.nuget.org/packages/Sachssoft.Sasogine.Toolkit) | Reusable tools |
+| [Sachssoft.Sasogine.Documents](https://www.nuget.org/packages/Sachssoft.Sasogine.Documents) | Document integration |
+| [Sachssoft.Sasogine.Templates](https://www.nuget.org/packages/Sachssoft.Sasogine.Templates) | Project templates |
+
+Additional platform and backend projects are available in the repository.
+
+## Development tools
+
+| Tool | Purpose |
+|---|---|
+| [Shader Generator](Tools/SasogineShaderGenerator/) | Shader generation |
+| [Texture Converter](Tools/SasogineTextureConverter/) | Texture preparation and conversion |
+| [Image Resizer](Tools/SachssoftImageResizer/) | Image resizing |
+| [SVG Converter](Tools/SachssoftSvgConverter/) | SVG conversion |
+| [Roslyn Analyzers](Build/Sachssoft.Sasogine.Analyzers/) | Compile-time validation and source generation |
+
+An integrated command-line toolchain is planned for future development.
+
+## Examples
+
+The repository contains examples organized by difficulty.
+
+| Level | Topics |
+|---|---|
+| Beginner | Application setup, scenes, textures, shapes, text and audio |
+| Intermediate | Components, assets, shaders, geometry, controls and joysticks |
+| Advanced | Definition bindings, packages, editors, inspection and performance |
+
+See the complete [example collection](examples.md).
+
+## Repository structure
+
+```text
+Sasogine/
+  Assets/       Shared resources and branding
+  Benchmarks/   Performance measurements
+  Build/        Analyzers and build infrastructure
+  Changelog/    Version-specific changes
+  Docs/         Technical documentation
+  Examples/     Example applications
+  Projects/     Engine modules and platform integrations
+  Tests/        Automated tests
+  Tools/        Development and validation tools
+```
 
 ## Documentation
 
-- **English Documentation:** See [README.md](README.md)
-- **German Documentation:** See [README_DE.md](README_DE.md)
-- **Programming and Architecture Guidelines:**
-  - [English](PROGRAMMING_ARCHITECTURE_GUIDELINES_EN.md)
-  - [German](PROGRAMMING_ARCHITECTURE_GUIDELINES_DE.md)
-- **Package Build & Publish Guide:** See [PackageBuildInstructions.md](PackageBuildInstructions.md)
-- **Changelog:** See [CHANGELOG.md](CHANGELOG.md)
-- **License:** See [LICENSE.md](LICENSE.md)
-- **Issues & Development:** See [GitHub Issues](https://github.com/sachssoft/Sasogine/issues)
+- [Changelog](CHANGELOG.md)
+- [Architecture guidelines](PROGRAMMING_ARCHITECTURE_GUIDELINES_EN.md)
+- [Coding style](CODING_STYLE.md)
+- [Package build instructions](PackageBuildInstructions.md)
+- [Custom properties](Docs/custom_properties.md)
+- [Scripting](Docs/scripting.md)
+- [Frame sets](Docs/frame_sets.md)
+- [Tile drawing tool](Docs/tile_drawing_tool.md)
+- [Backend concepts](Docs/backend_concepts.md)
 
-## Requirements
+## Roadmap
 
-- .NET 8.0
-- .NET 9.0
-- .NET 10.0
-- MonoGame 3.8.5.1
-- Trimming-compatible design
-- Native AOT-compatible design
+Future development focuses on:
 
-Platform-specific projects use the corresponding .NET target frameworks where required, such as `net*-windows`, `net*-android`, and `net*-ios`.
+- Continued Controls and rendering improvements
+- Automated testing and regression validation
+- Compile-time definition validation
+- Extended localization and development tools
+- Experimental WebAssembly support
+- Shader pipeline improvements
+- Additional graphics backend integration
+- Memory safety and performance optimization
+- Preparation for the Beta development stage
 
-## Packages
+The roadmap is subject to change.
 
-> [!IMPORTANT]
-> Sasogine is under active alpha development. Package boundaries, APIs, and the availability of individual backends may change before a stable release.
+See the [milestones](https://github.com/sachssoft/Sasogine/milestones) and [issues](https://github.com/sachssoft/Sasogine/issues) for the current planning.
 
-### Engine and Modules
+## Contributing
 
-| Module | Package | Purpose | NuGet |
-|:---|:---|:---|:---|
-| **Basic** | `Sachssoft.Sasogine` | Backend-independent engine core | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine) |
-| **Documents** | `Sachssoft.Sasogine.Documents` | Documents, resources, and serialization integration | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Documents.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Documents) |
-| **Toolkit** | `Sachssoft.Sasogine.Toolkit` | Reusable editor and development tools | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Toolkit.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Toolkit) |
-| **Controls** | `Sachssoft.Sasogine.Controls` | UI controls, layouts, and presentation infrastructure | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Controls.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Controls) |
-| **Scripting** | `Sachssoft.Sasogine.Scripting` | Optional, language-independent scripting infrastructure | — |
+Contributions, reproducible bug reports and technical feedback are welcome.
 
-### Development Tools
-
-| Tool | Project / Package | Purpose |
-|:---|:---|:---|
-| **Templates** | `Sachssoft.Sasogine.Templates` | Six project templates for `dotnet new` |
-| **Localization Generator** | [Sachssoft.Sasogine.Analyzers](Build/Sachssoft.Sasogine.Analyzers/LocalizationGenerator.en.md) | Typed keys from XDLT templates and build-time XDL translation validation |
-
-### Rendering Backends
-
-| Backend | Package | Graphics API | NuGet |
-|:---|:---|:---|:---|
-| **DesktopGL** | `Sachssoft.Sasogine.DesktopGL` | OpenGL via MonoGame DesktopGL | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.DesktopGL.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopGL) |
-| **DesktopVK** | `Sachssoft.Sasogine.DesktopVK` | Vulkan via MonoGame Native | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.DesktopVK.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.DesktopVK) |
-| **WindowsDX** | `Sachssoft.Sasogine.WindowsDX` | Classic MonoGame DirectX backend | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.WindowsDX.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX) |
-| **WindowsDX12** | `Sachssoft.Sasogine.WindowsDX12` | DirectX 12 via MonoGame Native | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.WindowsDX12.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.WindowsDX12) |
-
-### Platforms
-
-| Platform | Package | Purpose | NuGet |
-|:---|:---|:---|:---|
-| **Windows** | `Sachssoft.Sasogine.Platform.Windows` | Windows-specific platform services | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Platform.Windows.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Windows) |
-| **Linux** | `Sachssoft.Sasogine.Platform.Linux` | Linux-specific platform services | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Platform.Linux.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.Linux) |
-| **macOS** | `Sachssoft.Sasogine.Platform.MacOs` | macOS-specific platform services | [![NuGet](https://img.shields.io/nuget/v/Sachssoft.Sasogine.Platform.MacOs.svg)](https://www.nuget.org/packages/Sachssoft.Sasogine.Platform.MacOs) |
-| **Android** | `Sachssoft.Sasogine.Platform.Android` | Android platform integration | **Implemented · experimental** |
-| **iOS** | `Sachssoft.Sasogine.Platform.iOS` | iOS platform integration | **Implemented · experimental** |
-
-Published Sasogine packages can also be found in the [Sachssoft NuGet profile](https://www.nuget.org/profiles/tcs-1986).
-
-## Rendering Backends
-
-Rendering backends are separated from platform services.
-
-### DesktopGL
-
-`Sachssoft.Sasogine.DesktopGL` uses the MonoGame DesktopGL backend.
-
-Typical desktop targets:
-
-- Windows
-- Linux
-- macOS
-
-### DesktopVK
-
-`Sachssoft.Sasogine.DesktopVK` uses MonoGame Native together with Vulkan runtimes.
-
-This backend is currently considered experimental in Sasogine.
-
-### WindowsDX
-
-`Sachssoft.Sasogine.WindowsDX` uses the classic MonoGame WindowsDX backend.
-
-It is intended for Windows and DirectX-based rendering.
-
-### WindowsDX12
-
-`Sachssoft.Sasogine.WindowsDX12` uses MonoGame Native together with the DirectX 12 runtime.
-
-This backend is currently considered experimental in Sasogine.
-
-## Native AOT and Trimming
-
-Native AOT and trimming compatibility are important design goals of Sasogine.
-
-The engine favors:
-
-- Explicit object creation
-- Explicit registries and factories
-- Strongly typed metadata
-- Predictable dependency resolution
-- Minimal reliance on runtime reflection
-- AOT-compatible serialization paths
-- Trimming-compatible APIs
-
-Reflection may be used as an optional fallback in selected APIs when supported by the runtime. Core functionality should not require reflection when an explicit alternative is available.
-
-Runtime capability checks may be used before invoking reflection-dependent functionality.
-
-## Development Structure
-
-The main source code is organized by responsibility:
-
-```text
-Projects/
-├── Basic/
-│   └── Sachssoft.Sasogine.csproj
-├── Documents/
-│   └── Sachssoft.Sasogine.Documents.csproj
-├── Toolkit/
-│   └── Sachssoft.Sasogine.Toolkit.csproj
-├── Controls/
-│   └── Sachssoft.Sasogine.Controls.csproj
-├── Platforms/
-│   ├── Windows/
-│   ├── Linux/
-│   ├── MacOs/
-│   ├── Android/
-│   └── iOS/
-└── Backends/
-    ├── DesktopGL/
-    ├── DesktopVK/
-    ├── WindowsDX/
-    └── WindowsDX12/
-```
-
-Shared build and package configurations are maintained in the `.props` files at the repository root.
-
-## Versioning
-
-Sasogine currently uses alpha prerelease versions.
-
-During the alpha phase:
-
-- APIs may change without compatibility guarantees.
-- Types may move between namespaces or assemblies.
-- Projects and packages may be reorganized.
-- Experimental backends may be incomplete.
-
-Version-specific changes are documented in [CHANGELOG.md](CHANGELOG.md).
-
-## Issues and Development
-
-Known issues, planned features, and ongoing development are tracked through GitHub Issues:
-
-https://github.com/sachssoft/Sasogine/issues
-
-Bug reports and feature requests can also be submitted there.
+Please read the [contribution guidelines](CONTRIBUTING.md) and [coding style](CODING_STYLE.md) before contributing.
 
 ## License
 
-Sasogine is licensed under the MIT License.
+See [LICENSE.md](LICENSE.md) for licensing information.
 
-For more information, see [LICENSE.md](LICENSE.md).
+Sasogine is developed by Tobias Sachs (Sachssoft).
