@@ -15,6 +15,14 @@
 		</PackageTags>
 	</PropertyGroup>
 
+	<!-- Ship the compiler tooling once with the core package, not with runtime assemblies. -->
+	<ItemGroup>
+		<None Include="..\..\Build\Sachssoft.Sasogine.Analyzers\bin\$(Configuration)\netstandard2.0\Sachssoft.Sasogine.Analyzers.dll"
+			  Pack="true" PackagePath="analyzers/dotnet/cs/" />
+		<None Include="..\..\Build\NuGet\Sachssoft.Sasogine.targets"
+			  Pack="true" PackagePath="buildTransitive/Sachssoft.Sasogine.targets" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<!--<None Include="..\..\README.md" Pack="true" PackagePath="/" />-->
 		<None Include="..\..\AGENTS.md" Link="AGENTS.md" />

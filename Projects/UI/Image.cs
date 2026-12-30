@@ -256,6 +256,11 @@ public partial class Image : Control
         }
 
         Rectangle source = Resolve().Source;
+
+        if (Stretch == StretchMode.UniformToFill &&
+            float.IsFinite(available.Width) && float.IsFinite(available.Height))
+            return new Size2(available.Width, available.Height);
+
         return new Size2(source.Width, source.Height);
     }
 

@@ -1260,7 +1260,7 @@ public abstract partial class Control : Element
         get => _styleToolTip.Value;
         set
         {
-            if (_styleToolTip.SetLocal(value))
+            if (_styleToolTip.SetLocal(value ?? string.Empty))
                 NotifyPropertyChanged(ToolTipChangedArgs);
         }
     }
@@ -2357,7 +2357,7 @@ public abstract partial class Control : Element
                         NotifyBrushChanged(DisabledForegroundChangedArgs);
                     break;
                 case nameof(ToolTip):
-                    if (_styleToolTip.Apply(Converters.Convert<string>("String", entry.Value)))
+                    if (_styleToolTip.Apply(Converters.Convert<string>("String", entry.Value) ?? string.Empty))
                         NotifyPropertyChanged(ToolTipChangedArgs);
                     break;
                 case nameof(ToolTipContent):

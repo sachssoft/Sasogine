@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sasogine WebAssembly</title>
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; background: #101418; color: white; font-family: system-ui, sans-serif; }
+    main { position: fixed; inset: 0; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #status { position: absolute; top: 1rem; left: 1rem; right: 1rem; text-align: center; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <main id="host">
+    <canvas id="canvas" aria-label="Game canvas"></canvas>
+    <p id="status" role="status">Starting Sasogine WebAssembly...</p>
+  </main>
+  <noscript>JavaScript is required to run this game.</noscript>
+  <script type="module">
+    const root = document.getElementById("host");
+    const canvas = document.getElementById("canvas");
+    const status = document.getElementById("status");
+    try {
+      const { start } = await import("./_monogame/monogame-web-host.js");
+      start({
+        root,
+        canvas,
+        onStatus: ({ message }) => { status.textContent = message; },
+        onFirstFrame: () => { status.hidden = true; },
+        onError: ({ message }) => { status.hidden = false; status.textContent = message; }
+      });
+    } catch (error) {
+      status.hidden = false;
+      status.textContent = error instanceof Error ? error.message : "The browser game could not start.";
+    }
+  </script>
+</body>
+</html>

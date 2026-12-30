@@ -25,7 +25,7 @@ Sasogine extends MonoGame with its own application architecture, scene managemen
 
 | Component | Status |
 |---|---|
-| Package version | 0.16.0-alpha |
+| Package version | 0.17.0-alpha |
 | Development version | 0.17.0-alpha |
 | MonoGame dependency | 3.8.7-preview.1 |
 | Target frameworks | .NET 8, .NET 9, .NET 10 |
@@ -138,12 +138,14 @@ Graphics capabilities depend on the selected backend and its MonoGame implementa
 | macOS | DesktopVK / Vulkan runtime | Preview integration |
 | Android | MonoGame Android | Platform project |
 | iOS | MonoGame iOS | Platform project |
-| Web browsers | WebAssembly | Experimental support planned |
+| Web browsers | WebAssembly / WebGL2 | Experimental integration |
 | Apple platforms | Metal | Planned |
 
 The repository contains platform and backend implementations at different stages of development. Their presence does not imply complete feature parity or production readiness.
 
 Mobile deployment requires the corresponding .NET workloads and platform SDKs.
+
+Experimental browser support uses MonoGame WebGL2, .NET 10 and the wasm-tools workload. Native Sasogine Controls and animated ShapeBatch rendering have been smoke-tested. See the [WebAssembly example](Examples/Beginner.07.WebAssembly/) and [experimental template](Projects/Templates/content/WebAssembly/). Further platform services are tracked in [#164](https://github.com/sachssoft/Sasogine/issues/164).
 
 ## Native AOT and performance
 
@@ -187,7 +189,7 @@ Install the .NET SDK required by your project. Building the current repository r
 Install the Sasogine template package:
 
 ```sh
-dotnet new install Sachssoft.Sasogine.Templates::0.16.0-alpha
+dotnet new install Sachssoft.Sasogine.Templates::0.17.0-alpha
 dotnet new list sasogine
 ```
 
@@ -209,8 +211,8 @@ Use the template list to discover the available short names and configuration op
 For an existing project, select the engine modules and graphics backend required by your application.
 
 ```sh
-dotnet add package Sachssoft.Sasogine --version 0.16.0-alpha
-dotnet add package Sachssoft.Sasogine.Controls --version 0.16.0-alpha
+dotnet add package Sachssoft.Sasogine --version 0.17.0-alpha
+dotnet add package Sachssoft.Sasogine.Controls --version 0.17.0-alpha
 ```
 
 A compatible platform and graphics backend must also be configured.
@@ -311,7 +313,7 @@ Future development focuses on:
 - Automated testing and regression validation
 - Compile-time definition validation
 - Extended localization and development tools
-- Experimental WebAssembly support
+- Extended WebAssembly platform services and compatibility
 - Shader pipeline improvements
 - Additional graphics backend integration
 - Memory safety and performance optimization

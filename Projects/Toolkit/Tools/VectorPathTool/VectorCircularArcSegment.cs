@@ -159,7 +159,7 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
         Point2 controlPosition =
             GetControlNodes()[0].Position;
 
-        Matrix curveTransform = Definition.GetCurveTransform();
+        Matrix curveTransform = VectorArcGeometry.GetCurveTransform(Definition);
         Point2 endPosition =
             Node.Position;
 
@@ -191,7 +191,7 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
             controlPosition = new Point2(Vector2.Transform(controlPosition - startPosition, inverse));
             endPosition = new Point2(Vector2.Transform(endPosition - startPosition, inverse));
             startPosition = Point2.Zero;
-            sampleLength = VectorArcSegmentDefinitionBase.GetCurveSampleLength(sampleLength, curveTransform);
+            sampleLength = VectorArcGeometry.GetCurveSampleLength(sampleLength, curveTransform);
         }
 
         if (!TryCalculateArc(
@@ -236,7 +236,7 @@ public sealed class VectorCircularArcSegment : VectorFixedSegment<VectorCircular
                 sweep,
                 segmentCount);
 
-        VectorArcSegmentDefinitionBase.TransformCurveVertices(_sampledVerticesCache, _startPositionCache, curveTransform);
+        VectorArcGeometry.TransformCurveVertices(_sampledVerticesCache, _startPositionCache, curveTransform);
         return _sampledVerticesCache;
     }
 

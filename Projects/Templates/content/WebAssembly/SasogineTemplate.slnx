@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/SasogineTemplate.csproj" />
+  <Project Path="targets/WebAssembly/SasogineTemplate.WebAssembly.csproj" />
+</Solution>

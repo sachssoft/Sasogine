@@ -19,7 +19,7 @@
 		<MonoGameNativeTransitive Condition="'$(MonoGameNativeTransitive)' == ''">false</MonoGameNativeTransitive>
 
 		<!-- NuGet Metadata -->
-		<VersionPrefix>0.16.0</VersionPrefix>
+		<VersionPrefix>0.17.0</VersionPrefix>
 		<VersionSuffix>alpha</VersionSuffix>
 
 		<Authors>Tobias Sachs</Authors>
@@ -42,6 +42,14 @@
 	<PropertyGroup>
 		<DefineConstants>$(DefineConstants);SASOGINE</DefineConstants>
 	</PropertyGroup>
+
+	<!-- All engine package projects compile with the same architecture analyzers and generators. -->
+	<ItemGroup>
+		<ProjectReference Include="$(MSBuildThisFileDirectory)Build\Sachssoft.Sasogine.Analyzers\Sachssoft.Sasogine.Analyzers.csproj"
+						  OutputItemType="Analyzer"
+						  ReferenceOutputAssembly="false"
+						  PrivateAssets="all" />
+	</ItemGroup>
 
 	<!--
 		Core projects compile against the backend-neutral MonoGame API.

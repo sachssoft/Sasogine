@@ -36,6 +36,7 @@
 	</Folder>
 
 	<Folder Name="/Projects/Platforms/">
+		<Project Path="Projects/Platforms/WebAssembly/Sachssoft.Sasogine.Platform.WebAssembly.csproj" />
 		<Project Path="Projects/Platforms/Linux/Sachssoft.Sasogine.Platform.Linux.csproj" />
 		<Project Path="Projects/Platforms/MacOs/Sachssoft.Sasogine.Platform.MacOs.csproj" />
 		<Project Path="Projects/Platforms/Windows/Sachssoft.Sasogine.Platform.Windows.csproj" />

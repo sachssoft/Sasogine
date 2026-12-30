@@ -1,0 +1,13 @@
+<Project>
+  <!-- Import the same compiler tooling for direct and transitive package consumers. -->
+  <Target Name="SasogineIncludePackageAnalyzers" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_SasoginePackageAnalyzerPath>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'analyzers', 'dotnet', 'cs', 'Sachssoft.Sasogine.Analyzers.dll'))</_SasoginePackageAnalyzerPath>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(_SasoginePackageAnalyzerPath)')" Text="The Sasogine package is missing its compiler analyzer assembly." />
+    <ItemGroup>
+      <Analyzer Remove="$(_SasoginePackageAnalyzerPath)" />
+      <Analyzer Include="$(_SasoginePackageAnalyzerPath)" />
+    </ItemGroup>
+  </Target>
+</Project>

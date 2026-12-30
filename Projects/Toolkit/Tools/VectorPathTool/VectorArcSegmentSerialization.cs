@@ -24,7 +24,7 @@ public sealed class VectorArcSegmentSerialization : SerializationBase<VectorArcS
     {
         target.CurveAxisX = reader.ReadPoint2(nameof(VectorArcSegmentDefinition.CurveAxisX), new Point2(1f, 0f));
         target.CurveAxisY = reader.ReadPoint2(nameof(VectorArcSegmentDefinition.CurveAxisY), new Point2(0f, 1f));
-        target.SetCurveTransform(target.GetCurveTransform());
+        VectorArcGeometry.SetCurveTransform(target, VectorArcGeometry.GetCurveTransform(target));
 
         if (reader.Contains(nameof(VectorArcSegmentDefinition.ControlNode0)))
         {

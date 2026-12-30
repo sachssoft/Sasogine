@@ -14,3 +14,9 @@ SASLOC008 | Sasogine.Localization | Error | LocalizationGenerator
 SASCTRL001 | Sasogine.Controls | Error | ControlMetadataGenerator
 SASCTRL002 | Sasogine.Controls | Error | ControlMetadataGenerator
 SASCTRL003 | Sasogine.Controls | Error | ControlMetadataGenerator
+SASDEF001 | Architecture | Error | DefinitionArchitectureAnalyzer
+SASDEF002 | Architecture | Warning | DefinitionArchitectureAnalyzer
+SASDEF003 | Architecture | Warning | DefinitionArchitectureAnalyzer
+SASDEF004 | Architecture | Error | DefinitionArchitectureAnalyzer
+SASDEF005 | Architecture | Error | DefinitionArchitectureAnalyzer
+SASDEF006 | Architecture | Error | DefinitionSuppressionGuardGenerator

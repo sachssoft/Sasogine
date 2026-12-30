@@ -197,7 +197,7 @@ public sealed class GameSettings : IGameSettings
         ArgumentException.ThrowIfNullOrWhiteSpace(name, parameter);
 
         if (name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
-            name.Contains('/') || name.Contains('\') || Path.IsPathRooted(name))
+            name.Contains('/') || name.Contains('\\') || Path.IsPathRooted(name))
             throw new ArgumentException("A single path component is required.", parameter);
     }
 }

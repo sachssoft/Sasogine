@@ -2106,7 +2106,7 @@ public sealed class Workspace : Element, IDisposable
         Control? owner = null;
         if (_hasPointer && !_tipSuppressed && _captures.Count == 0)
             owner = PreferTouchInput ? hover : HitTarget(_pointer);
-        while (owner is not null && owner.ToolTip.Length == 0 && owner.ToolTipContent is null)
+        while (owner is not null && string.IsNullOrEmpty(owner.ToolTip) && owner.ToolTipContent is null)
             owner = owner.Parent;
         if (owner is not null && (!IsInActiveScope(owner) || PreferTouchInput && !owner.IsAvailable(true)))
             owner = null;

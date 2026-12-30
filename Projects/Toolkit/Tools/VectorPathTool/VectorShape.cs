@@ -477,9 +477,9 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
                 if (linear != Matrix.Identity && segment.Definition is VectorArcSegmentDefinitionBase arc &&
                     !arcTransforms.ContainsKey(arc))
                 {
-                    Matrix basis = arc.GetCurveTransform() * linear;
+                    Matrix basis = VectorArcGeometry.GetCurveTransform(arc) * linear;
 
-                    if (!VectorArcSegmentDefinitionBase.IsValidCurveTransform(basis))
+                    if (!VectorArcGeometry.IsValidCurveTransform(basis))
                         return false;
 
                     arcTransforms.Add(arc, basis);
@@ -506,7 +506,7 @@ public class VectorShape : EngineObject<VectorShapeDefinition>
             entry.Key.Position = entry.Value;
 
         foreach (var entry in arcTransforms)
-            entry.Key.SetCurveTransform(entry.Value);
+            VectorArcGeometry.SetCurveTransform(entry.Key, entry.Value);
 
         foreach (var node in nodes)
             node.Reload();

@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Sachssoft",
+  "name": "Sasogine WebAssembly (Experimental)",
+  "description": "Shared game and separate WebAssembly browser target using MonoGame WebGL2.",
+  "identity": "Sachssoft.Sasogine.Templates.WebAssembly",
+  "shortName": "sasogine-webassembly",
+  "sourceName": "SasogineTemplate",
+  "preferNameDirectory": true,
+  "classifications": [
+    "Sasogine",
+    "WebAssembly",
+    "Game"
+  ],
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "RootNamespace": {
+      "type": "parameter",
+      "datatype": "text",
+      "displayName": "Root Namespace",
+      "description": "Optional C# namespace. Leave empty to use the project name.",
+      "defaultValue": ""
+    },
+    "DefaultRootNamespace": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safe_namespace"
+    },
+    "ResolvedRootNamespace": {
+      "type": "generated",
+      "generator": "coalesce",
+      "parameters": {
+        "sourceVariableName": "RootNamespace",
+        "fallbackVariableName": "DefaultRootNamespace"
+      },
+      "replaces": "SASOGINE_ROOT_NAMESPACE"
+    }
+  },
+  "primaryOutputs": [
+    {
+      "path": "SasogineTemplate.slnx"
+    },
+    {
+      "path": "src/SasogineTemplate.csproj"
+    },
+    {
+      "path": "targets/WebAssembly/SasogineTemplate.WebAssembly.csproj"
+    }
+  ]
+}

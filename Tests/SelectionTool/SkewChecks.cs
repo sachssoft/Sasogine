@@ -212,6 +212,23 @@ internal static class SkewChecks
         arcSerializer.Deserialize(elliptical, legacyFormatter.Reader);
         Near(elliptical.CurveAxisX.ToVector2(), Vector2.UnitX, "Legacy curve x axis");
         Near(elliptical.CurveAxisY.ToVector2(), Vector2.UnitY, "Legacy curve y axis");
+
+        var invalidArcFormatter = new JsonDocumentFormatter();
+        var invalidArc = new VectorArcSegmentDefinition { CurveAxisX = Point2.Zero };
+        arcSerializer.Serialize(invalidArc, invalidArcFormatter.Writer);
+        var restoredArc = new VectorArcSegmentDefinition();
+        arcSerializer.Deserialize(restoredArc, invalidArcFormatter.Reader);
+        Near(restoredArc.CurveAxisX.ToVector2(), Vector2.UnitX, "Singular elliptical curve x axis must be reset");
+        Near(restoredArc.CurveAxisY.ToVector2(), Vector2.UnitY, "Singular elliptical curve y axis must be reset");
+
+        var invalidCircularFormatter = new JsonDocumentFormatter();
+        var circularSerializer = new VectorCircularArcSegmentSerialization();
+        var invalidCircular = new VectorCircularArcSegmentDefinition { CurveAxisY = new Point2(2f, 0f) };
+        circularSerializer.Serialize(invalidCircular, invalidCircularFormatter.Writer);
+        var restoredCircular = new VectorCircularArcSegmentDefinition();
+        circularSerializer.Deserialize(restoredCircular, invalidCircularFormatter.Reader);
+        Near(restoredCircular.CurveAxisX.ToVector2(), Vector2.UnitX, "Singular circular curve x axis must be reset");
+        Near(restoredCircular.CurveAxisY.ToVector2(), Vector2.UnitY, "Singular circular curve y axis must be reset");
     }
 
     /// <summary>Checks that shared cubic nodes are transformed once and quadratic control geometry remains affine.</summary>
