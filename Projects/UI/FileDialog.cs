@@ -173,6 +173,57 @@ public abstract partial class FileDialog : Dialog
             _filter, _status, _confirm, _cancel, _sidebar);
     }
 
+    /// <summary>Gets or sets the heading of the favorite folders section.</summary>
+    public string FavoritesText { get; set; } = "Favorites";
+
+    /// <summary>Gets or sets the heading of the drive locations section.</summary>
+    public string DrivesText { get; set; } = "Drives";
+
+    /// <summary>Gets or sets the FoldersText caption used by the dialog.</summary>
+    public string FoldersText { get; set; } = "Folders";
+
+    /// <summary>Gets or sets the AllFilesText caption used by the dialog.</summary>
+    public string AllFilesText { get; set; } = "All files";
+
+    /// <summary>Gets or sets the HomeText caption used by the dialog.</summary>
+    public string HomeText { get; set; } = "Home";
+
+    /// <summary>Gets or sets the DesktopText caption used by the dialog.</summary>
+    public string DesktopText { get; set; } = "Desktop";
+
+    /// <summary>Gets or sets the DocumentsText caption used by the dialog.</summary>
+    public string DocumentsText { get; set; } = "Documents";
+
+    /// <summary>Gets or sets the PicturesText caption used by the dialog.</summary>
+    public string PicturesText { get; set; } = "Pictures";
+
+    /// <summary>Gets or sets the MusicText caption used by the dialog.</summary>
+    public string MusicText { get; set; } = "Music";
+
+    /// <summary>Gets or sets the VideosText caption used by the dialog.</summary>
+    public string VideosText { get; set; } = "Videos";
+
+    /// <summary>Gets or sets the DownloadsText caption used by the dialog.</summary>
+    public string DownloadsText { get; set; } = "Downloads";
+
+    /// <summary>Gets or sets the BackText caption used by the dialog.</summary>
+    public string BackText { get; set; } = "Back";
+
+    /// <summary>Gets or sets the UpText caption used by the dialog.</summary>
+    public string UpText { get; set; } = "Up";
+
+    /// <summary>Gets or sets the RefreshText caption used by the dialog.</summary>
+    public string RefreshText { get; set; } = "Refresh";
+
+    /// <summary>Gets or sets the ExistingFolderText caption used by the dialog.</summary>
+    public string ExistingFolderText { get; set; } = "Select an existing folder.";
+
+    /// <summary>Gets or sets the ExistingFileText caption used by the dialog.</summary>
+    public string ExistingFileText { get; set; } = "Select an existing file.";
+
+    /// <summary>Gets or sets the FilterMismatchText caption used by the dialog.</summary>
+    public string FilterMismatchText { get; set; } = "The selected file does not match the active filter.";
+
     /// <summary>
     /// Gets the collection of custom favorite folders.
     /// System favorite folders are managed separately.
@@ -295,6 +346,10 @@ public abstract partial class FileDialog : Dialog
     /// <inheritdoc/>
     protected override void OnOpening()
     {
+        _sidebar.SetCaptions(FavoritesText, DrivesText);
+        _back.ToolTip = BackText;
+        _up.ToolTip = UpText;
+        _refresh.ToolTip = RefreshText;
         SelectedPath = null;
         _directory = null;
         _history.Clear();
@@ -313,7 +368,7 @@ public abstract partial class FileDialog : Dialog
             _filter.Items.Add(new SelectorItem(filter.Name, filter));
 
         if (_filter.Items.Count == 0)
-            _filter.Items.Add(new SelectorItem(SelectsDirectory ? "Folders" : "All files"));
+            _filter.Items.Add(new SelectorItem(SelectsDirectory ? FoldersText : AllFilesText));
 
         _filter.SelectedIndex = 0;
         _updating = false;
@@ -452,12 +507,12 @@ public abstract partial class FileDialog : Dialog
         {
             var folders = new (Environment.SpecialFolder Folder, string Name)[]
             {
-                (Environment.SpecialFolder.UserProfile, "Home"),
-                (Environment.SpecialFolder.DesktopDirectory, "Desktop"),
-                (Environment.SpecialFolder.MyDocuments, "Documents"),
-                (Environment.SpecialFolder.MyPictures, "Pictures"),
-                (Environment.SpecialFolder.MyMusic, "Music"),
-                (Environment.SpecialFolder.MyVideos, "Videos")
+                (Environment.SpecialFolder.UserProfile, HomeText),
+                (Environment.SpecialFolder.DesktopDirectory, DesktopText),
+                (Environment.SpecialFolder.MyDocuments, DocumentsText),
+                (Environment.SpecialFolder.MyPictures, PicturesText),
+                (Environment.SpecialFolder.MyMusic, MusicText),
+                (Environment.SpecialFolder.MyVideos, VideosText)
             };
 
             foreach (var (folder, name) in folders)
@@ -476,7 +531,7 @@ public abstract partial class FileDialog : Dialog
                 string downloads = Path.Combine(home, "Downloads");
 
                 if (Directory.Exists(downloads))
-                    AddFavorite("Downloads", downloads);
+                    AddFavorite(DownloadsText, downloads);
             }
         }
 
@@ -551,8 +606,8 @@ public abstract partial class FileDialog : Dialog
             if (!Provider.Exists(path, SelectsDirectory))
             {
                 _status.Text = SelectsDirectory
-                    ? "Select an existing folder."
-                    : "Select an existing file.";
+                    ? ExistingFolderText
+                    : ExistingFileText;
 
                 return false;
             }
@@ -561,7 +616,7 @@ public abstract partial class FileDialog : Dialog
                 _filter.SelectedItem?.Value is FileDialogFilter filter &&
                 !filter.Matches(Path.GetFileName(path)))
             {
-                _status.Text = "The selected file does not match the active filter.";
+                _status.Text = FilterMismatchText;
                 return false;
             }
 

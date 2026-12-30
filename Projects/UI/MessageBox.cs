@@ -77,6 +77,18 @@ public sealed partial class MessageBox : Dialog
         set => SetNotify(ref _actionButtonFactory, value, ActionButtonFactoryChangedArgs);
     }
 
+    /// <summary>Gets or sets the OKText caption used by the dialog.</summary>
+    public string OKText { get; set; } = "OK";
+
+    /// <summary>Gets or sets the CancelText caption used by the dialog.</summary>
+    public string CancelText { get; set; } = "Cancel";
+
+    /// <summary>Gets or sets the YesText caption used by the dialog.</summary>
+    public string YesText { get; set; } = "Yes";
+
+    /// <summary>Gets or sets the NoText caption used by the dialog.</summary>
+    public string NoText { get; set; } = "No";
+
     /// <summary>Gets the response-button panel for individual layout and spacing customization.</summary>
     public WrapPanel ActionButtons => _buttons;
 
@@ -227,23 +239,23 @@ public sealed partial class MessageBox : Dialog
         switch (ConfigButtons)
         {
             case MessageBoxButtons.OK:
-                Add("OK", DialogResult.OK);
+                Add(OKText, DialogResult.OK);
                 break;
 
             case MessageBoxButtons.OKCancel:
-                Add("OK", DialogResult.OK);
-                Add("Cancel", DialogResult.Cancel);
+                Add(OKText, DialogResult.OK);
+                Add(CancelText, DialogResult.Cancel);
                 break;
 
             case MessageBoxButtons.YesNo:
-                Add("Yes", DialogResult.Yes);
-                Add("No", DialogResult.No);
+                Add(YesText, DialogResult.Yes);
+                Add(NoText, DialogResult.No);
                 break;
 
             case MessageBoxButtons.YesNoCancel:
-                Add("Yes", DialogResult.Yes);
-                Add("No", DialogResult.No);
-                Add("Cancel", DialogResult.Cancel);
+                Add(YesText, DialogResult.Yes);
+                Add(NoText, DialogResult.No);
+                Add(CancelText, DialogResult.Cancel);
                 break;
 
             default:

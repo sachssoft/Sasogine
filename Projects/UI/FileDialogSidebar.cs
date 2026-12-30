@@ -37,4 +37,13 @@ internal sealed class FileDialogSidebar : ContainerControl
         _drivesTitle.Arrange(new(b.X, b.Y + label + list, b.Width, label), true);
         Drives.Arrange(new(b.X, b.Y + 2 * label + list, b.Width, list), true);
     }
+
+    /// <summary>Updates the sidebar section headings.</summary>
+    /// <param name="favorites">The favorite folders heading.</param>
+    /// <param name="drives">The drive locations heading.</param>
+    internal void SetCaptions(string favorites, string drives)
+    {
+        _favoritesTitle.Text = favorites;
+        _drivesTitle.Text = drives;
+    }
 }
