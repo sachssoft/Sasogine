@@ -55,6 +55,34 @@ public sealed partial class InspectorPropertyMenu : Button
     /// <summary>Stores read only.</summary>
     private bool _readOnly;
 
+    /// <summary>Gets or sets the property actions tooltip.</summary>
+    public string PropertyActionsText
+    {
+        get => ToolTip as string ?? string.Empty;
+        set => ToolTip = value;
+    }
+
+    /// <summary>Gets or sets the caption of the reset action.</summary>
+    public string ResetText
+    {
+        get => _reset.Text ?? string.Empty;
+        set => _reset.Text = value;
+    }
+
+    /// <summary>Gets or sets the caption of the copy action.</summary>
+    public string CopyValueText
+    {
+        get => _copy.Text ?? string.Empty;
+        set => _copy.Text = value;
+    }
+
+    /// <summary>Gets or sets the caption of the paste action.</summary>
+    public string PasteValueText
+    {
+        get => _paste.Text ?? string.Empty;
+        set => _paste.Text = value;
+    }
+
     internal InspectorPropertyMenu(InspectorView inspector, Control editor, IInspectorPropertyActions? actions)
     {
         _inspector = inspector;

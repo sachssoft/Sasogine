@@ -12,6 +12,9 @@ public sealed partial class AssetPickerDialog : Dialog
     /// <summary>Retains the search input.</summary>
     private readonly TextBox _search = new();
 
+    /// <summary>Retains the cancellation button.</summary>
+    private readonly Button _cancelButton;
+
     /// <summary>Retains the initially disabled selection button.</summary>
     private readonly Button _acceptButton = new()
     {
@@ -44,7 +47,7 @@ public sealed partial class AssetPickerDialog : Dialog
                 OnAccept();
         };
         AcceptButton.Clicked += (_, _) => OnAccept();
-        var cancel = new Button
+        _cancelButton = new Button
         {
             Content = new TextBlock
             {
@@ -52,14 +55,14 @@ public sealed partial class AssetPickerDialog : Dialog
             },
             Width = 100
         };
-        cancel.Clicked += (_, _) => Close();
+        _cancelButton.Clicked += (_, _) => Close();
         var buttons = new StackPanel
         {
             Orientation = Orientation.Horizontal,
             Spacing = 8
         };
         buttons.Add(AcceptButton);
-        buttons.Add(cancel);
+        buttons.Add(_cancelButton);
         layout.Children.Add(Search);
         layout.Cells.Put(Search, 0);
         layout.Children.Add(Assets);
@@ -87,6 +90,11 @@ public sealed partial class AssetPickerDialog : Dialog
     /// Gets the accept button.
     /// </summary>
     public Button AcceptButton => _acceptButton;
+
+    /// <summary>
+    /// Gets the cancellation button for application-specific captions and content.
+    /// </summary>
+    public Button CancelButton => _cancelButton;
 
     /// <summary>
     /// Gets the accepted selection, or null before acceptance.

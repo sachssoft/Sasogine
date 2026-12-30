@@ -6,6 +6,24 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public partial class ReferencePicker : ContentControl
 {
+    /// <summary>Identifies changes to NoReferenceText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NoReferenceTextChangedArgs = new(nameof(NoReferenceText));
+
+    /// <summary>Stores the configured NoReferenceText value.</summary>
+    private string _noReferenceText = "No reference";
+
+    /// <summary>Identifies changes to MissingReferenceFormat.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs MissingReferenceFormatChangedArgs = new(nameof(MissingReferenceFormat));
+
+    /// <summary>Stores the configured MissingReferenceFormat value.</summary>
+    private string _missingReferenceFormat = "Missing: {0}";
+
+    /// <summary>Identifies changes to NoneText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NoneTextChangedArgs = new(nameof(NoneText));
+
+    /// <summary>Stores the configured NoneText value.</summary>
+    private string _noneText = "None";
+
     /// <summary>Identifies changes to AllowClear.</summary>
     private static readonly PropertyChangedEventArgs AllowClearArgs = new(nameof(AllowClear));
 
@@ -175,6 +193,60 @@ public partial class ReferencePicker : ContentControl
     public AssetPickerDialog? ActiveDialog { get; private set; }
 
     /// <summary>
+    /// Gets or sets the application callback for configuring newly created asset dialogs.
+    /// </summary>
+    public Action<AssetPickerDialog>? ConfigureAssetDialog
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    /// Gets or sets the caption displayed when no reference is selected.
+    /// </summary>
+    public string NoneText
+    {
+        get => _noneText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (SetNotify(ref _noneText, value, NoneTextChangedArgs))
+                RefreshDisplay();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the format for unresolved reference identifiers.
+    /// </summary>
+    public string MissingReferenceFormat
+    {
+        get => _missingReferenceFormat;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _ = string.Format(value, string.Empty);
+            if (SetNotify(ref _missingReferenceFormat, value, MissingReferenceFormatChangedArgs))
+                RefreshDisplay();
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the tooltip displayed when no reference is selected.
+    /// </summary>
+    public string NoReferenceText
+    {
+        get => _noReferenceText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            if (SetNotify(ref _noReferenceText, value, NoReferenceTextChangedArgs))
+                RefreshDisplay();
+        }
+    }
+
+    /// <summary>
     /// Checks compatibility through explicit typed overrides, without reflection.
     /// </summary>
     protected virtual bool Accepts(AssetItem asset) => true;
@@ -205,8 +277,8 @@ public partial class ReferencePicker : ContentControl
     {
         AssetItem? asset = FindReference();
         SetNotify(ref _resolved, asset is not null, IsResolvedArgs);
-        Identifier.Text = ReferenceId is null ? "None" : asset?.Name ?? "Missing: " + ReferenceId;
-        Identifier.ToolTip = ReferenceId ?? "No reference";
+        Identifier.Text = ReferenceId is null ? NoneText : asset?.Name ?? string.Format(MissingReferenceFormat, ReferenceId);
+        Identifier.ToolTip = ReferenceId ?? NoReferenceText;
         ClearButton.IsEnabled = AllowClear && ReferenceId is not null;
         if (ActiveDialog is AssetPickerDialog dialog)
         {
@@ -255,6 +327,7 @@ public partial class ReferencePicker : ContentControl
                 break;
             }
 
+        ConfigureAssetDialog?.Invoke(dialog);
         ActiveDialog = dialog;
         dialog.Closed += (_, _) =>
         {

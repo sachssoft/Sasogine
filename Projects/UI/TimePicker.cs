@@ -10,6 +10,30 @@ namespace Sachssoft.Engine.Controls;
 /// <remarks>The inclusive time bounds describe one day and must be ordered. The popup uses a 24-hour clock.</remarks>
 public sealed partial class TimePicker : ContainerControl
 {
+    /// <summary>Identifies changes to TimeOutOfRangeText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TimeOutOfRangeTextChangedArgs = new(nameof(TimeOutOfRangeText));
+
+    /// <summary>Stores the configured TimeOutOfRangeText value.</summary>
+    private string _timeOutOfRangeText = "Time is outside the allowed range.";
+
+    /// <summary>Identifies changes to InvalidTimeText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs InvalidTimeTextChangedArgs = new(nameof(InvalidTimeText));
+
+    /// <summary>Stores the configured InvalidTimeText value.</summary>
+    private string _invalidTimeText = "Enter a valid time.";
+
+    /// <summary>Identifies changes to ClearText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs ClearTextChangedArgs = new(nameof(ClearText));
+
+    /// <summary>Stores the configured ClearText value.</summary>
+    private string _clearText = "Clear";
+
+    /// <summary>Identifies changes to OKText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs OKTextChangedArgs = new(nameof(OKText));
+
+    /// <summary>Stores the configured OKText value.</summary>
+    private string _oKText = "OK";
+
     /// <summary>Identifies changes to the culture.</summary>
     private static readonly PropertyChangedEventArgs CultureNameChangedArgs = new(nameof(CultureName));
 
@@ -241,6 +265,62 @@ public sealed partial class TimePicker : ContainerControl
     /// <summary>Gets the actual time format used by the text field.</summary>
     private string EffectiveFormat => TimeFormat.Length == 0 ? ShowSeconds ? "HH:mm:ss" : "HH:mm" : TimeFormat;
 
+    /// <summary>
+    /// Gets or sets the confirmation caption.
+    /// </summary>
+    public string OKText
+    {
+        get => _oKText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            SetNotify(ref _oKText, value, OKTextChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the caption for clearing the selected time.
+    /// </summary>
+    public string ClearText
+    {
+        get => _clearText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            SetNotify(ref _clearText, value, ClearTextChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the message displayed for invalid time input.
+    /// </summary>
+    public string InvalidTimeText
+    {
+        get => _invalidTimeText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            SetNotify(ref _invalidTimeText, value, InvalidTimeTextChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the message displayed when a time exceeds the configured bounds.
+    /// </summary>
+    public string TimeOutOfRangeText
+    {
+        get => _timeOutOfRangeText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            SetNotify(ref _timeOutOfRangeText, value, TimeOutOfRangeTextChangedArgs);
+        }
+    }
+
     /// <summary>Accepts a valid text draft. Invalid or out-of-range text preserves the previous selected time.</summary>
     /// <returns>True when the editor is valid and any pending draft was committed.</returns>
     public bool CommitEdit()
@@ -281,8 +361,8 @@ public sealed partial class TimePicker : ContainerControl
         var error = new TextBlock { StyleId = "TimePicker.Error", IsVisible = false };
         body.Add(error);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Padding = Insets2.Zero };
-        var accept = new Button { StyleId = "TimePicker.Action", Content = "OK" };
-        var clear = new Button { StyleId = "TimePicker.Action", Content = "Clear" };
+        var accept = new Button { StyleId = "TimePicker.Action", Content = OKText };
+        var clear = new Button { StyleId = "TimePicker.Action", Content = ClearText };
         actions.Add(accept);
         actions.Add(clear);
         body.Add(actions);
@@ -293,7 +373,7 @@ public sealed partial class TimePicker : ContainerControl
                 return;
             if (!hour.CommitEdit() || !minute.CommitEdit() || second is not null && !second.CommitEdit())
             {
-                error.Text = "Enter a valid time.";
+                error.Text = InvalidTimeText;
                 error.IsVisible = true;
                 return;
             }
@@ -302,7 +382,7 @@ public sealed partial class TimePicker : ContainerControl
                 .Add(TimeSpan.FromTicks(initial.Ticks % TimeSpan.TicksPerSecond));
             if (!ContainsTime(time))
             {
-                error.Text = "Time is outside the allowed range.";
+                error.Text = TimeOutOfRangeText;
                 error.IsVisible = true;
                 return;
             }
@@ -370,7 +450,7 @@ public sealed partial class TimePicker : ContainerControl
         if (notification.PropertyName is nameof(TimeFormat) or nameof(CultureName) or nameof(ShowSeconds) ||
             notification.PropertyName == nameof(IsReadOnly) && IsReadOnly)
             _dirty = false;
-        if (notification.PropertyName is nameof(TimeFormat) or nameof(CultureName) or nameof(ShowSeconds) or nameof(MinuteIncrement) or nameof(MinimumTime) or nameof(MaximumTime) or nameof(IsReadOnly))
+        if (notification.PropertyName is nameof(TimeFormat) or nameof(CultureName) or nameof(ShowSeconds) or nameof(MinuteIncrement) or nameof(MinimumTime) or nameof(MaximumTime) or nameof(IsReadOnly) or nameof(OKText) or nameof(ClearText) or nameof(InvalidTimeText) or nameof(TimeOutOfRangeText))
             CloseDropDown();
     }
 

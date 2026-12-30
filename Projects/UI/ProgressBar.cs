@@ -8,6 +8,18 @@ namespace Sachssoft.Engine.Controls;
 /// <summary>Displays progress without accepting user input.</summary>
 public sealed partial class ProgressBar : OrientedRangeControl
 {
+    /// <summary>Identifies changes to NumberFormat.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs NumberFormatChangedArgs = new(nameof(NumberFormat));
+
+    /// <summary>Stores the configured NumberFormat value.</summary>
+    private string _numberFormat = "P0";
+
+    /// <summary>Identifies changes to CultureName.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameChangedArgs = new(nameof(CultureName));
+
+    /// <summary>Stores the configured CultureName value.</summary>
+    private string _cultureName = string.Empty;
+
     /// <summary>Identifies changes to AnimationSpeed.</summary>
     private static readonly PropertyChangedEventArgs AnimationSpeedArgs = new(nameof(AnimationSpeed));
 
@@ -77,6 +89,34 @@ public sealed partial class ProgressBar : OrientedRangeControl
         }
     }
 
+    /// <summary>
+    /// Gets or sets the culture used for percentage formatting. An empty name selects the invariant culture.
+    /// </summary>
+    public string CultureName
+    {
+        get => _cultureName;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (value.Length != 0) _ = System.Globalization.CultureInfo.GetCultureInfo(value);
+            SetNotify(ref _cultureName, value, CultureNameChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the numeric format used for the displayed progress fraction.
+    /// </summary>
+    public string NumberFormat
+    {
+        get => _numberFormat;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            _ = 0f.ToString(value, System.Globalization.CultureInfo.InvariantCulture);
+            SetNotify(ref _numberFormat, value, NumberFormatChangedArgs);
+        }
+    }
+
     /// <summary>Gets or sets the nonnegative number of indeterminate animation cycles per second; defaults to 1.</summary>
     [StyleProperty(Category = "Behavior", Min = 0, Step = 0.1)]
     public float AnimationSpeed
@@ -134,7 +174,7 @@ public sealed partial class ProgressBar : OrientedRangeControl
             context.FillRectangle(fill, IsAvailable() ? new Color(65, 199, 223) : Color.Gray);
         if (ShowPercentage && Mode == ProgressBarMode.Determinate)
         {
-            string text = Fraction.ToString("P0", System.Globalization.CultureInfo.InvariantCulture);
+            string text = Fraction.ToString(NumberFormat, CultureName.Length == 0 ? System.Globalization.CultureInfo.InvariantCulture : System.Globalization.CultureInfo.GetCultureInfo(CultureName));
             var font = GetFont(context);
             Size2 size = font.Measure(text);
             context.DrawText(font, text, new Vector2(track.X + (track.Width - size.Width) / 2, track.Y + (track.Height - size.Height) / 2), IsAvailable() ? Foreground : DisabledForeground);

@@ -65,6 +65,33 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     }
 
     /// <summary>
+    /// Gets or sets the caption for solid color brushes.
+    /// </summary>
+    public string SolidColorText
+    {
+        get;
+        set;
+    } = "Solid color";
+
+    /// <summary>
+    /// Gets or sets the caption for texture brushes.
+    /// </summary>
+    public string TextureText
+    {
+        get;
+        set;
+    } = "Texture";
+
+    /// <summary>
+    /// Gets or sets the caption for custom brushes.
+    /// </summary>
+    public string CustomBrushText
+    {
+        get;
+        set;
+    } = "Custom brush";
+
+    /// <summary>
     /// Gets or sets trailing menu visibility. Nested inspectors inherit it unless explicitly overridden.
     /// </summary>
     public bool ShowPropertyMenus
@@ -104,6 +131,51 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     /// Gets the explicit value editor factories available when fields are created.
     /// </summary>
     public InspectorEditorRegistry Editors => _editors ?? Workspace?.Registry.InspectorEditors ?? InspectorEditorRegistry.Default;
+
+    /// <summary>
+    /// Gets or sets the application callback for configuring newly created color dialogs.
+    /// </summary>
+    public Action<ColorPickerDialog>? ConfigureColorDialog
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    /// Gets or sets the application callback for configuring newly created asset dialogs.
+    /// </summary>
+    public Action<AssetPickerDialog>? ConfigureAssetDialog
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    /// Gets or sets the application callback for configuring newly created property menus.
+    /// </summary>
+    public Action<InspectorPropertyMenu>? ConfigurePropertyMenu
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    /// Applies the nearest configured inspector callback.
+    /// </summary>
+    /// <typeparam name="T">The configured control type.</typeparam>
+    /// <param name="control">The control to configure.</param>
+    /// <param name="select">Selects the configuration callback.</param>
+    private void ConfigureControl<T>(T control, Func<InspectorView, Action<T>?> select)
+    {
+        for (Control? parent = this; parent is not null; parent = parent.Parent)
+        {
+            if (parent is InspectorView inspector && select(inspector) is Action<T> configure)
+            {
+                configure(control);
+                return;
+            }
+        }
+    }
 
     private void RefreshPropertyMenuVisibility()
     {
@@ -283,6 +355,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
     private void AddFieldCore(string title, Control editor, IInspectorPropertyActions? actions)
     {
         var menu = new InspectorPropertyMenu(this, editor, actions);
+        ConfigureControl(menu, static inspector => inspector.ConfigurePropertyMenu);
         var row = new InspectorFieldRow(this, title, editor, menu);
         menu.SetMenuVisible(ShowPropertyMenus);
         _propertyMenus.Add(editor, menu);
@@ -539,6 +612,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
                 if (dialog.Result == DialogResult.OK && Workspace == owner && editor.Workspace == owner)
                     binding.SetValue(dialog.SelectedColor);
             };
+            ConfigureControl(dialog, static inspector => inspector.ConfigureColorDialog);
             _ = owner.ShowDialog(dialog);
         };
         AddBoundField(title, editor, binding, read);
@@ -569,9 +643,9 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
             swatch.Background = value;
             label.Text = value switch
             {
-                SolidColorBrush => "Solid color",
-                TextureBrush => "Texture",
-                _ => "Custom brush"
+                SolidColorBrush => SolidColorText,
+                TextureBrush => TextureText,
+                _ => CustomBrushText
             };
             editor.IsEnabled = value is SolidColorBrush &&
                 (!_propertyMenus.TryGetValue(editor, out var menu) || !menu.IsReadOnly);
@@ -587,6 +661,7 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
                 if (dialog.Result == DialogResult.OK && Workspace == owner && editor.Workspace == owner && ReferenceEquals(read(), original))
                     binding.SetValue(new SolidColorBrush(dialog.SelectedColor) { Opacity = original.Opacity });
             };
+            ConfigureControl(dialog, static inspector => inspector.ConfigureColorDialog);
             _ = owner.ShowDialog(dialog);
         };
         AddBoundField(title, editor, binding, read);
@@ -602,7 +677,8 @@ public sealed partial class InspectorView : ContentControl, IInspectorView
         ArgumentNullException.ThrowIfNull(assets);
         var editor = new ReferencePicker<T>
         {
-            Source = assets
+            Source = assets,
+            ConfigureAssetDialog = dialog => ConfigureControl(dialog, static inspector => inspector.ConfigureAssetDialog)
         };
         var binding = Bind(read, write, value => editor.Value = value, source, propertyName);
         editor.ReferenceChanged += (_, _) => binding.SetValue(editor.Value);

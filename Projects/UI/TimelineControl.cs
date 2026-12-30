@@ -21,6 +21,18 @@ namespace Sachssoft.Engine.Controls;
 /// </remarks>
 public sealed partial class TimelineControl : ContainerControl
 {
+    /// <summary>Identifies changes to TimeUnitText.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs TimeUnitTextChangedArgs = new(nameof(TimeUnitText));
+
+    /// <summary>Stores the configured TimeUnitText value.</summary>
+    private string _timeUnitText = "s";
+
+    /// <summary>Identifies changes to CultureName.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameChangedArgs = new(nameof(CultureName));
+
+    /// <summary>Stores the configured CultureName value.</summary>
+    private string _cultureName = string.Empty;
+
     /// <summary>Identifies changes to <see cref="Command"/>.</summary>
     private static readonly PropertyChangedEventArgs CommandArgs = new(nameof(Command));
 
@@ -610,6 +622,34 @@ public sealed partial class TimelineControl : ContainerControl
     /// <summary>Gets the largest vertical logical scroll offset.</summary>
     private float MaximumVerticalOffset => (float)Math.Max(0, (double)Tracks.Count * TrackHeight - _plot.Height);
 
+    /// <summary>
+    /// Gets or sets the culture used for timeline tick captions. An empty name selects the invariant culture.
+    /// </summary>
+    public string CultureName
+    {
+        get => _cultureName;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (value.Length != 0) _ = CultureInfo.GetCultureInfo(value);
+            SetNotify(ref _cultureName, value, CultureNameChangedArgs);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the suffix appended to timeline tick values expressed in seconds.
+    /// </summary>
+    public string TimeUnitText
+    {
+        get => _timeUnitText;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+
+            SetNotify(ref _timeUnitText, value, TimeUnitTextChangedArgs);
+        }
+    }
+
     /// <summary>Fits the editing range into the current timeline body, subject to zoom limits.</summary>
     public void ZoomToFit()
     {
@@ -723,8 +763,8 @@ public sealed partial class TimelineControl : ContainerControl
         }
 
         _dirty = true;
-        if (name is nameof(ViewStart) or nameof(PixelsPerSecond) or nameof(Duration)) _ticksDirty = true;
-        if (name is nameof(ViewStart) or nameof(VerticalOffset) or nameof(PixelsPerSecond) or nameof(Duration))
+        if (name is nameof(ViewStart) or nameof(PixelsPerSecond) or nameof(Duration) or nameof(CultureName) or nameof(TimeUnitText)) _ticksDirty = true;
+        if (name is nameof(ViewStart) or nameof(VerticalOffset) or nameof(PixelsPerSecond) or nameof(Duration) or nameof(CultureName) or nameof(TimeUnitText))
             InvalidateVisual();
         else
             base.OnPropertyChanged(notification);
@@ -933,7 +973,7 @@ public sealed partial class TimelineControl : ContainerControl
             double time = firstTick + i * step;
             if (!double.IsFinite(time) || time > visibleEnd) break;
             float position = x + (float)((time - ViewStart) * PixelsPerSecond);
-            _ticks.Add(new TimelineTick(position, time.ToString(step < 0.001 ? "0.######" : "0.###", CultureInfo.InvariantCulture) + "s"));
+            _ticks.Add(new TimelineTick(position, time.ToString(step < 0.001 ? "0.######" : "0.###", CultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(CultureName)) + TimeUnitText));
         }
     }
 

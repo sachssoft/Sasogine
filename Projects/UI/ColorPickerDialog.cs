@@ -11,6 +11,12 @@ namespace Sachssoft.Engine.Controls;
 /// </summary>
 public sealed partial class ColorPickerDialog : Dialog
 {
+    /// <summary>Identifies changes to CultureName.</summary>
+    private static readonly System.ComponentModel.PropertyChangedEventArgs CultureNameChangedArgs = new(nameof(CultureName));
+
+    /// <summary>Stores the configured CultureName value.</summary>
+    private string _cultureName = string.Empty;
+
     /// <summary>Identifies changes to the active color representation.</summary>
     private static readonly System.ComponentModel.PropertyChangedEventArgs ColorModelChangedArgs = new(nameof(ColorModel));
 
@@ -247,6 +253,21 @@ public sealed partial class ColorPickerDialog : Dialog
     }
 
     /// <summary>
+    /// Gets or sets the culture used for numeric color channels. An empty name selects the invariant culture.
+    /// </summary>
+    public string CultureName
+    {
+        get => _cultureName;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (value.Length != 0) _ = CultureInfo.GetCultureInfo(value);
+            if (SetNotify(ref _cultureName, value, CultureNameChangedArgs))
+                SyncFields(true);
+        }
+    }
+
+    /// <summary>
     /// Starts an input-isolated viewport pick with rollback on Escape.
     /// </summary>
     public void BeginColorPick()
@@ -391,7 +412,7 @@ public sealed partial class ColorPickerDialog : Dialog
             for (int i = 0; i < 4; i++)
                 if (force || !_channels[i].IsFocused)
                 {
-                    _channels[i].Text = Component(channels, i).ToString(ColorModel == ColorPickerModel.Rgba ? "0" : "0.#####", CultureInfo.InvariantCulture);
+                    _channels[i].Text = Component(channels, i).ToString(ColorModel == ColorPickerModel.Rgba ? "0" : "0.#####", (CultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(CultureName)));
                     _channels[i].HasError = false;
                 }
 
@@ -434,7 +455,7 @@ public sealed partial class ColorPickerDialog : Dialog
         bool valid = true;
         for (int i = 0; i < 4; i++)
         {
-            bool okay = float.TryParse(_channels[i].Text, NumberStyles.Float, CultureInfo.InvariantCulture, out values[i]) && WithinRange(values[i], i);
+            bool okay = float.TryParse(_channels[i].Text, NumberStyles.Float, (CultureName.Length == 0 ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(CultureName)), out values[i]) && WithinRange(values[i], i);
             _channels[i].HasError = !okay;
             valid &= okay;
         }
