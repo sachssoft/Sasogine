@@ -1,0 +1,8 @@
+<dictionary name="Game" language="en" namespace="LocalizationRuntime">
+  <section name="Menu">
+    <item name="menu.title">Play {0}</item>
+    <asset name="menu.logo" source="file">english.png</asset>
+    <asset name="menu.banner" source="file">banner.png</asset>
+    <asset name="menu.embedded" source="embedded">Game.de.xdl</asset>
+  </section>
+</dictionary>

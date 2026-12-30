@@ -72,7 +72,7 @@ Bei einem fehlenden Text prüft der Manager zuerst die konfigurierte Fallback-Sp
 <asset name="menu.banner" source="cloud" provider="Acme.Sasogine.Cloud">banner.png</asset>
 ```
 
-Bei Drittanbieterquellen ist `provider` der Assembly-Name des Anbieters ohne `.dll`. Das Projekt muss diese Assembly referenzieren. Ohne `provider` sucht der Generator den Alias in Sasogine.
+Ein eindeutiger Alias wird auch bei Drittanbieterquellen ohne Qualifizierung aufgelöst. Bei Mehrdeutigkeit gibt `provider` oder `assembly` den Assembly-Namen ohne `.dll` an. Mehrere passende Quellen in derselben Assembly bleiben mehrdeutig.
 
 ## Generierten Code ansehen
 
@@ -96,6 +96,8 @@ Für eine separate Datei direkt neben `editor.xdlt` kann ein eigener Build-Schri
 
 Vorlagen mit gleichem Dateinamen in verschiedenen Verzeichnissen erhalten eindeutige generierte Quellpfade. Namespace und Klassenname bestimmen die �ffentliche API. Der erste generierte Dateiname bleibt erhalten.
 
-## Grenze zum Laufzeitformat
+## Laufzeit und Übersetzungsabgleich
 
-Der Generator validiert XDL-Dokumente mit einer `dictionary`-Wurzel; er lädt sie nicht in den Laufzeitmanager. Der vorhandene Loader `LocalizedDictionary.ReadXml` erwartet eine `localization`-Wurzel mit `text`-/`plural`-Elementen. Das sind unterschiedliche Formate. Anwendungen mit XDL benötigen einen eigenen Lade- oder Konvertierungsschritt zur Registrierung ihrer Sprachdaten. Die generierten invarianten Fallbacks funktionieren auch ohne diesen Schritt.
+`LocalizedDictionary.ReadXml` lädt XDL-Wörterbücher und das ältere Format mit `localization`-Wurzel. Die Standardsprache kann direkt aus `.xdlt` geladen werden. `LocalizationManager.Add` kann mehrere Wörterbücher mit eindeutigen Schlüsseln pro Sprache zusammenführen. Sprachabhängige Assets bleiben in ihren jeweiligen Asset-Stores und werden über `TryGetAsset<TAsset>` mit Fallback pro Kennung ausgewählt.
+
+Neben den typisierten Einträgen erzeugt der Generator hierarchische Konstanten wie `EditorIds.Menu.Title`. Das Skript `Tools/Validation/Sync-Translation.ps1` meldet fehlende und veraltete Schlüssel. Mit `-Write` übernimmt es neue Einträge aus der Vorlage und bewahrt vorhandene Übersetzungen. Der Build prüft numerische Platzhalter und Ressourcenquellen.

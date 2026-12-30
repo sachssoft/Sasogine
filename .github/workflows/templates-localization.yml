@@ -1,0 +1,50 @@
+name: Templates and localization
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  templates:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Generate, build and publish templates
+        shell: pwsh
+        run: ./Tools/Validation/Test-Templates.ps1
+
+  localization:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Run generator and runtime regressions
+        shell: pwsh
+        run: |
+          ./Tools/Validation/Test-TranslationSync.ps1
+          dotnet run --project Tests/LocalizationGenerator
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project Tests/LocalizationRuntime
+      - name: Run trimmed localization probe
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'localization-trimmed'
+          dotnet publish Tests/LocalizationRuntime -c Release -r win-x64 --self-contained '-p:PublishTrimmed=true' -o $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $output 'LocalizationRuntime.Tests.exe')
+      - name: Run Native AOT localization probe
+        shell: pwsh
+        run: |
+          $output = Join-Path $env:RUNNER_TEMP 'localization-aot'
+          dotnet publish Tests/LocalizationRuntime -c Release -r win-x64 '-p:PublishAot=true' -o $output
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $output 'LocalizationRuntime.Tests.exe')

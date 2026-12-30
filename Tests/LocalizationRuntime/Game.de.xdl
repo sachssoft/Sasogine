@@ -1,0 +1,4 @@
+<dictionary name="Game" language="de">
+  <item name="menu.title">{0} spielen</item>
+  <asset name="menu.logo" source="file">deutsch.png</asset>
+</dictionary>

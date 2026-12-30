@@ -28,17 +28,13 @@
       "type": "parameter",
       "datatype": "choice",
       "displayName": "Sasogine Version",
-      "description": "Current alpha from the template package, or the minimum supported alpha.",
+      "description": "Engine version embedded in this template package.",
       "defaultValue": "current",
       "replaces": "SASOGINE_VERSION_SELECTION",
       "choices": [
         {
           "choice": "current",
           "description": "Current Sasogine alpha (imported automatically from Sachssoft.Sasogine.Package.props)"
-        },
-        {
-          "choice": "0.14.1-alpha",
-          "description": "Sasogine 0.14.1-alpha (minimum supported)"
         }
       ]
     },

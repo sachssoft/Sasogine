@@ -13,24 +13,19 @@ Six project templates for Sasogine. The shown template names do not use the `(Sa
 
 - **Project name:** `-n` determines the project filename and assembly name.
 - **Root Namespace:** optional textbox (`--RootNamespace`). When omitted, automatically uses the project name, converted to a valid C# namespace.
-- **Sasogine Version:** `current` is imported from `Sachssoft.Sasogine.Package.props` when packing. `0.14.1-alpha` is the oldest supported choice. No 0.14.0 option.
+- **Sasogine Version:** `current` selects the engine version in `Sachssoft.Sasogine.Package.props` when the templates are packed. Use the template package that matches the engine release you target. The `0.14.1-alpha` option predates the platform services that these starters use.
 - **Desktop graphics:** `--Backend` chooses a Sasogine NuGet backend for the single-target desktop templates, not just a runtime flag. `MonoGamePlatform` is set to `Windows` for WindowsDX and to the matching name for others.
 - **Mobile:** Android and iOS are separate target projects. `DesktopVK` is not a substitute for an Android Vulkan package.
 
 ## Build and test locally (without uploading to NuGet.org)
 
-From `D:\Projekte\Sasogine`:
+Run the validation script from the repository root.
 
 ```powershell
-dotnet pack .\Projects\Templates\Sachssoft.Sasogine.Templates.csproj -c Release
-dotnet new uninstall Sachssoft.Sasogine.Templates
-dotnet new install .\Packages\Sachssoft.Sasogine.Templates.0.14.1-alpha.nupkg
-dotnet new list sasogine
-dotnet new sasogine-scene -n TestGame -o .\TemplateTests\TestGame --RootNamespace Demo.TestGame --Framework net10.0 --Backend DesktopGL --SasogineVersion current
-dotnet build .\TemplateTests\TestGame\src\TestGame.csproj -c Release
+pwsh -NoProfile -File Tools/Validation/Test-Templates.ps1
 ```
 
-The `uninstall` step above is optional if the package was not installed yet. When updating from an older local package install, uninstall the old package first (or install the new file directly and follow CLI instructions).
+The script packs the templates and their Sasogine dependencies from the checkout. It installs the template package into an isolated .NET template hive and removes the hive, feed, generated projects and their restore cache on exit.
 
 ## Repository dependency
 
@@ -38,4 +33,6 @@ The packaging `.csproj` imports `..\..\Sachssoft.Sasogine.Package.props`, reads 
 
 ## Validation
 
-The archive is statically checked for XML and JSON syntax, references, symbol replacements, and forbidden legacy version choices. Full `dotnet new` and builds must be run on a machine with .NET SDK and mobile workloads installed. The mobile template remains experimental until platform lifecycle and package compatibility are verified.
+The matrix covers Empty, Empty with Scene, Desktop, Editor Desktop, Crossplatform and Mobile. It uses .NET 8, 9 and 10 target frameworks, checks local package versions and an invalid backend choice, and publishes desktop launchers as a smoke test. The DesktopGL launcher publishes with Native AOT. The WindowsDX launcher uses a regular .NET publish because its MonoGame backend depends on WinForms and SharpDX. Use `-SkipPublish` on hosts without a Native AOT toolchain.
+
+CI uses PowerShell 7 and .NET SDK 10 on Windows to build DesktopGL and WindowsDX configurations. Restore needs NuGet.org for external dependencies. Android builds require the Android workload, SDK and JDK. iOS builds require macOS, the iOS workload and Xcode. The script prints which platform builds it skips.

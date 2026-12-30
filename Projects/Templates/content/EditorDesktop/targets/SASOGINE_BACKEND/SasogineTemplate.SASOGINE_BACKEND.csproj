@@ -6,9 +6,10 @@
     <TargetFramework>SASOGINE_TARGET_FRAMEWORK</TargetFramework>
     <AssemblyName>SasogineTemplate.SASOGINE_BACKEND</AssemblyName>
     <SasogineBackend>SASOGINE_BACKEND</SasogineBackend>
+    <TargetFramework Condition="'$(SasogineBackend)' == 'WindowsDX' or '$(SasogineBackend)' == 'WindowsDX12'">SASOGINE_TARGET_FRAMEWORK-windows</TargetFramework>
     <MonoGamePlatform Condition="'$(SasogineBackend)' == 'WindowsDX'">Windows</MonoGamePlatform>
     <MonoGamePlatform Condition="'$(SasogineBackend)' != 'WindowsDX'">$(SasogineBackend)</MonoGamePlatform>
-    <PublishAot>true</PublishAot>
+    <PublishAot Condition="'$(SasogineBackend)' != 'WindowsDX'">true</PublishAot>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/SasogineTemplate.csproj" />

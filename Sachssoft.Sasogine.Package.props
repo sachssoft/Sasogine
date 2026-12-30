@@ -19,7 +19,7 @@
 		<MonoGameNativeTransitive Condition="'$(MonoGameNativeTransitive)' == ''">false</MonoGameNativeTransitive>
 
 		<!-- NuGet Metadata -->
-		<VersionPrefix>0.17.0</VersionPrefix>
+		<VersionPrefix>0.17.1</VersionPrefix>
 		<VersionSuffix>alpha</VersionSuffix>
 
 		<Authors>Tobias Sachs</Authors>

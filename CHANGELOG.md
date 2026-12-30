@@ -35,6 +35,7 @@ All notable changes to this project will be documented in this file.
 
 | Version | Release Date | Changelog |
 |-|-|-|
+| 0.17.1-alpha | Planned | [Changes](Changelog/0.17.1-alpha.md) |
 | 0.17.0-alpha | 2026-12-30 | [Changes](Changelog/0.17.0-alpha.md) |
 | 0.16.0-alpha | 2026-12-19 | [Changes](Changelog/0.16.0-alpha.md) |
 | 0.15.0-alpha | 2026-12-07 | [Changes](Changelog/0.15.0-alpha.md) |

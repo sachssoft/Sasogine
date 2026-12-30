@@ -2,6 +2,7 @@ using Sachssoft.Engine.Assets;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.IO;
 
 namespace Sachssoft.Engine.Resources.Localization;
 
@@ -10,13 +11,23 @@ namespace Sachssoft.Engine.Resources.Localization;
 /// </summary>
 public sealed class LocalizationManager
 {
+    /// <summary>Stores all registered language entries by language name.</summary>
     private readonly Dictionary<string, LanguageEntry> _languages =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Provides an empty dictionary when neither language is registered.</summary>
     private readonly LocalizedDictionary _emptyDictionary = new();
 
+    /// <summary>Stores the selected language when one was assigned explicitly.</summary>
     private Language? _currentLanguage;
+
+    /// <summary>Tracks whether further language registrations are allowed.</summary>
     private bool _isClosed;
+
+    /// <summary>
+    /// Occurs when the current localization language changes.
+    /// </summary>
+    public event EventHandler? LanguageChanged;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LocalizationManager"/> class.
@@ -30,15 +41,13 @@ public sealed class LocalizationManager
     }
 
     /// <summary>
-    /// Occurs when the current localization language changes.
-    /// </summary>
-    public event EventHandler? LanguageChanged;
-
-    /// <summary>
     /// Gets the fallback language used when localization data is unavailable
     /// for the current language.
     /// </summary>
-    public Language FallbackLanguage { get; }
+    public Language FallbackLanguage
+    {
+        get;
+    }
 
     /// <summary>
     /// Gets or sets the current language used for localization.
@@ -48,7 +57,7 @@ public sealed class LocalizationManager
     /// is returned.
     /// </remarks>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="value"/> is <see langword="null"/>.
+    /// The assigned language is <see langword="null"/>.
     /// </exception>
     public Language CurrentLanguage
     {
@@ -165,6 +174,29 @@ public sealed class LocalizationManager
         _languages[entry.Language.Name] = entry;
     }
 
+    /// <summary>Registers a language with a snapshot of multiple dictionaries and its existing asset store.</summary>
+    /// <param name="entry">The primary dictionary and asset store for the language.</param>
+    /// <param name="additionalDictionaries">Additional dictionaries, including loaded localization asset instances.</param>
+    /// <exception cref="ArgumentNullException">An argument or an additional dictionary is null.</exception>
+    /// <exception cref="InvalidDataException">A localization key occurs in more than one dictionary.</exception>
+    /// <exception cref="InvalidOperationException">Registration is closed.</exception>
+    public void Add(LanguageEntry entry, params LocalizedDictionary[] additionalDictionaries)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(additionalDictionaries);
+
+        if (_isClosed)
+            throw new InvalidOperationException("The localization manager is closed.");
+
+        if (additionalDictionaries.Length == 0)
+        {
+            Add(entry);
+            return;
+        }
+
+        Add(new LanguageEntry(entry.Language, LocalizedDictionary.Combine(entry.Dictionary, additionalDictionaries), entry.Assets));
+    }
+
     /// <summary>
     /// Determines whether localization data exists for the specified language.
     /// </summary>
@@ -231,9 +263,20 @@ public sealed class LocalizationManager
     /// <returns>The resolved resource source or the invariant fallback.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="resolve"/> is null.</exception>
     public ResourceSourceBase GetSource(LocalizedAssetEntry entry, Func<string, string?, string, ResourceSourceBase> resolve)
+        => GetSource(CurrentLanguage, entry, resolve);
+
+    /// <summary>Resolves the source to use when registering an asset for a specific language.</summary>
+    /// <param name="language">The language whose source to resolve.</param>
+    /// <param name="entry">The typed asset key and invariant source.</param>
+    /// <param name="resolve">The generated resource source factory.</param>
+    /// <returns>The source for the requested language, fallback language, or invariant entry.</returns>
+    /// <exception cref="ArgumentNullException">The language or factory is null.</exception>
+    public ResourceSourceBase GetSource(Language language, LocalizedAssetEntry entry,
+        Func<string, string?, string, ResourceSourceBase> resolve)
     {
+        ArgumentNullException.ThrowIfNull(language);
         ArgumentNullException.ThrowIfNull(resolve);
-        return (TryGetEntry(CurrentLanguage, out LanguageEntry? active) ? active.Dictionary.ResolveAsset(entry.Key, resolve) : null)
+        return (TryGetEntry(language, out LanguageEntry? active) ? active.Dictionary.ResolveAsset(entry.Key, resolve) : null)
             ?? (TryGetEntry(FallbackLanguage, out LanguageEntry? fallback) ? fallback.Dictionary.ResolveAsset(entry.Key, resolve) : null)
             ?? entry.Fallback;
     }
@@ -250,6 +293,30 @@ public sealed class LocalizationManager
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(asset);
         store.Add(asset, GetSource(entry, resolve));
+    }
+
+    /// <summary>Finds a registered asset in the active language, with per-identifier fallback.</summary>
+    /// <typeparam name="TAsset">The type of asset to find.</typeparam>
+    /// <param name="id">The identifier shared by the language variants.</param>
+    /// <param name="asset">The selected asset, or null if neither store contains a matching asset.</param>
+    /// <returns>Whether a matching asset was found.</returns>
+    /// <remarks>The stores retain responsibility for loading, caching and unloading their assets.</remarks>
+    public bool TryGetAsset<TAsset>(string id, [NotNullWhen(true)] out TAsset? asset)
+        where TAsset : class, IAsset
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+
+        if (TryGetEntry(CurrentLanguage, out LanguageEntry? active) && active.Assets.TryGet(id, out asset) && asset is not null)
+            return true;
+
+        if (TryGetEntry(FallbackLanguage, out LanguageEntry? fallback) &&
+            !ReferenceEquals(active, fallback) && fallback.Assets.TryGet(id, out asset) && asset is not null)
+        {
+            return true;
+        }
+
+        asset = null;
+        return false;
     }
 
     /// <summary>
