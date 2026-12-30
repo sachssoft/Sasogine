@@ -13,4 +13,10 @@ internal interface IBenchmarkTree : IDisposable
     void Draw();
     /// <summary>Verifies the expected visible geometry.</summary>
     void Verify();
+
+    /// <summary>Changes button widths to invalidate layout.</summary>
+    void Resize(bool alternate);
+
+    /// <summary>Changes button text to exercise dynamic UI updates.</summary>
+    void ChangeText(bool alternate);
 }

@@ -1,0 +1,4 @@
+Buttons,SpriteBatch_frame_ms,FrameBatch_frame_ms,Myra_frame_ms,FrameBatch_less_time_percent,SpriteBatch_draw_calls,FrameBatch_draw_calls,Myra_draw_calls,Median_winner
+100,3.249826,1.459736,3.354433,55.083,200.000,1.000,200.000,Sasogine FrameBatch
+1000,10.877854,2.697765,8.802813,75.199,2000.000,1.000,2000.000,Sasogine FrameBatch
+5000,47.711769,10.814001,39.003057,77.335,10000.000,4.000,10000.000,Sasogine FrameBatch

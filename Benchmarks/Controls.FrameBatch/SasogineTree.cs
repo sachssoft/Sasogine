@@ -11,7 +11,7 @@ internal sealed class SasogineTree : IBenchmarkTree
 {
     private readonly ControlInputFrame _frame = new(new Size2(1200, 800), TimeSpan.FromSeconds(1d / 60));
     private readonly TreeSpec _spec;
-    private readonly Root _root;
+    private readonly Workspace _root;
     private readonly Button[] _buttons;
     private readonly ControlLayoutContext _layout;
     private readonly ControlDrawContext _draw;
@@ -75,7 +75,7 @@ internal sealed class SasogineTree : IBenchmarkTree
             page.Add(line);
         }
 
-        _root = new Root(page);
+        _root = new Workspace(page);
     }
 
     /// <summary>Gets the library name used in result rows.</summary>
@@ -88,6 +88,19 @@ internal sealed class SasogineTree : IBenchmarkTree
     /// <summary>Renders the already arranged tree.</summary>
     public void Draw() => _root.Draw(_draw);
     /// <summary>Checks that every button occupies the expected visible cell.</summary>
+    /// <inheritdoc/>
+    public void Resize(bool alternate)
+    {
+        foreach (var button in _buttons)
+            button.Width = _spec.CellWidth - (alternate ? 3 : 2);
+    }
+
+    /// <inheritdoc/>
+    public void ChangeText(bool alternate)
+    {
+        foreach (var button in _buttons)
+            ((TextBlock)button.Content!).Text = alternate ? "OK" : "UI";
+    }
     public void Verify()
     {
         for (int i = 0; i < _buttons.Length; i++)

@@ -75,6 +75,19 @@ internal sealed class MyraTree : IBenchmarkTree
     }
 
     /// <summary>Checks that every button occupies the expected visible cell.</summary>
+    /// <inheritdoc/>
+    public void Resize(bool alternate)
+    {
+        foreach (var button in _buttons)
+            button.Width = _spec.CellWidth - (alternate ? 3 : 2);
+    }
+
+    /// <inheritdoc/>
+    public void ChangeText(bool alternate)
+    {
+        foreach (var button in _buttons)
+            ((Myra.Graphics2D.UI.Label)button.Content!).Text = alternate ? "OK" : "UI";
+    }
     public void Verify()
     {
         for (int i = 0; i < _buttons.Length; i++)

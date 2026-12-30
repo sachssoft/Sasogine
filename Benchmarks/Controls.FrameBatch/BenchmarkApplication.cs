@@ -29,6 +29,9 @@ internal sealed class BenchmarkApplication : GameApplicationBase
     private double _calls, _textures, _shaders;
     private bool _next = true, _finished, _saved;
     private bool _measuring;
+    private long _allocatedBytes, _updateBytes;
+    private long _mutationTicks, _mutationBytes;
+    private readonly string _scenario = Environment.GetEnvironmentVariable("UI_BENCH_SCENARIO") ?? "Static";
     /// <summary>Configures an uncapped game loop, including when the window is not focused.</summary>
     public BenchmarkApplication(BenchmarkOptions options)
         : base(CreateGameConfiguration())
@@ -59,6 +62,7 @@ internal sealed class BenchmarkApplication : GameApplicationBase
         IsMouseVisible = true;
         Window.AllowUserResizing = false;
         MyraEnvironment.Game = this;
+        Gum.GumService.Default.Initialize(this);
         MyraEnvironment.SetMouseCursorFromWidget = false;
         MyraEnvironment.MouseInfoGetter = static () => new Myra.Graphics2D.UI.MouseInfo
         {
@@ -94,7 +98,7 @@ internal sealed class BenchmarkApplication : GameApplicationBase
 
     private void NextBlock()
     {
-        if (_block == _options.Rounds * 3)
+        if (_block == _options.Rounds * 4)
         {
             foreach (var tree in _trees!)
             {
@@ -118,7 +122,7 @@ internal sealed class BenchmarkApplication : GameApplicationBase
         if (_trees is null)
         {
             var spec = new TreeSpec(count);
-            _trees = [new SasogineTree(spec, _font!, _legacyDraw!, "Sasogine SpriteBatch"), new SasogineTree(spec, _font!, _draw!, "Sasogine FrameBatch"), new MyraTree(spec, _font!, _styles!)];
+            _trees = [new SasogineTree(spec, _font!, _legacyDraw!, "Sasogine SpriteBatch"), new SasogineTree(spec, _font!, _draw!, "Sasogine FrameBatch"), new MyraTree(spec, _font!, _styles!), new GumTree(spec)];
             foreach (var tree in _trees)
             {
                 tree.Prepare();
@@ -126,14 +130,16 @@ internal sealed class BenchmarkApplication : GameApplicationBase
             }
         }
 
-        int round = _block / 3, position = _block % 3;
-        int library = (position + round) % 3;
+        int round = _block / 4, position = _block % 4;
+        int library = (position + round) % 4;
         if ((round & 1) != 0)
-            library = 2 - library;
+            library = 3 - library;
         _active = _trees[library];
         _active.Prepare();
         _frame = 0;
         _uiTicks = 0;
+        _allocatedBytes = _updateBytes = 0;
+        _mutationTicks = _mutationBytes = 0;
         _calls = _textures = _shaders = 0;
         Window.Title = $"FRAME BATCH | {_active.Library} | {count} buttons | Round {round + 1}/{_options.Rounds}";
         _next = false;
@@ -157,7 +163,34 @@ internal sealed class BenchmarkApplication : GameApplicationBase
         if (_finished)
             return;
         long start = Stopwatch.GetTimestamp();
+        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
+
+        switch (_scenario)
+        {
+            case "Static":
+                break;
+            case "Layout":
+                _active!.Resize((_frame & 1) == 0);
+                break;
+            case "Dynamic":
+                _active!.ChangeText((_frame & 1) == 0);
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown scenario: {_scenario}");
+        }
+
+        long mutationEnd = Stopwatch.GetTimestamp();
+        long mutationAllocation = GC.GetAllocatedBytesForCurrentThread();
+
         _active!.Update();
+
+        _updateBytes = GC.GetAllocatedBytesForCurrentThread() - allocationStart;
+
+        if (_measuring)
+        {
+            _mutationTicks += mutationEnd - start;
+            _mutationBytes += mutationAllocation - allocationStart;
+        }
         _updateTicks = Stopwatch.GetTimestamp() - start;
     }
 
@@ -189,12 +222,15 @@ internal sealed class BenchmarkApplication : GameApplicationBase
         _legacyDraw!.SetFrameTime(gameTime);
         var before = GraphicsDevice.Metrics;
         long start = Stopwatch.GetTimestamp();
+        long allocationStart = GC.GetAllocatedBytesForCurrentThread();
         _active!.Draw();
+        long drawBytes = GC.GetAllocatedBytesForCurrentThread() - allocationStart;
         long elapsed = Stopwatch.GetTimestamp() - start;
         var difference = GraphicsDevice.Metrics - before;
         if (_measuring)
         {
             _uiTicks += _updateTicks + elapsed;
+            _allocatedBytes += _updateBytes + drawBytes;
             _calls += difference.DrawCount;
             _textures += difference.TextureCount;
             _shaders += difference.VertexShaderCount;
@@ -216,8 +252,20 @@ internal sealed class BenchmarkApplication : GameApplicationBase
         _frame++;
         if (_frame < _options.Warmup + _options.Frames)
             return;
-        var sample = new Measurement(_active!.Library, _options.Counts[_countIndex], _block / 3 + 1, _options.Frames, (end - _blockStart) * 1000d / Stopwatch.Frequency / _options.Frames, _uiTicks * 1000d / Stopwatch.Frequency / _options.Frames, _calls / _options.Frames, _textures / _options.Frames, _shaders / _options.Frames);
+        var sample = new Measurement(_active!.Library, _options.Counts[_countIndex], _block / 4 + 1, _options.Frames, (end - _blockStart) * 1000d / Stopwatch.Frequency / _options.Frames, _uiTicks * 1000d / Stopwatch.Frequency / _options.Frames, _calls / _options.Frames, _textures / _options.Frames, _shaders / _options.Frames);
         _results.Add(sample);
+
+        string path = Path.Combine(_options.OutputPath, "extended.csv");
+
+        if (!File.Exists(path))
+            File.WriteAllText(path, "Scenario,Library,Buttons,Round,Frame_ms,UI_ms,Mutation_ms,Allocated_B_per_frame,Mutation_B_per_frame,Draw_calls\n");
+
+        File.AppendAllText(path, FormattableString.Invariant(
+            $"{_scenario},{sample.Library},{sample.Buttons},{sample.Round},{sample.Milliseconds:F6},{sample.UiMilliseconds:F6},{_mutationTicks * 1000d / Stopwatch.Frequency / _options.Frames:F6},{_allocatedBytes / (double)_options.Frames:F3},{_mutationBytes / (double)_options.Frames:F3},{sample.DrawCalls:F3}\n"));
+
+        _active.Resize(false);
+        _active.ChangeText(false);
+        _active.Prepare();
         Console.WriteLine($"{sample.Buttons} | {sample.Library} | round {sample.Round} | frame {sample.Milliseconds:F3} ms | UI {sample.UiMilliseconds:F3} ms | calls {sample.DrawCalls:F0}");
         _block++;
         _next = true;
