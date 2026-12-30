@@ -749,6 +749,14 @@ No affected changes may be committed or pushed until the violation is resolved.
 The project owner is the sole authority for version increments and release transitions.
 Completing a feature never authorizes a version increment.
 
+### Mandatory Release Publication and Verification
+
+- MUST create the GitHub release immediately after successful NuGet publication, using the verified Git tag and the version-specific changelog as the release notes.
+- MUST mark prerelease versions as pre-releases on GitHub.
+- MUST verify the published GitHub release with `gh release view <tag>`, including its tag and prerelease status.
+- MUST verify the release commit, its push to the remote, the Git tag, the published NuGet packages and the GitHub release before marking the release complete.
+- MUST NOT republish packages whose version is already published. Verify the existing packages and continue with any remaining release steps.
+
 ### Mandatory Versioning Validation Gate
 
 - MUST execute `Tools/Validation/Validate-Versioning.ps1` before committing version-related changes.
