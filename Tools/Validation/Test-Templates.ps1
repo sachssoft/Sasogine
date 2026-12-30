@@ -16,6 +16,20 @@ function Invoke-TemplateDotNet {
     }
 }
 
+function Get-MissingMobileWorkloadReason([string] $Project, [string] $Framework) {
+    # Evaluate the target project so the selected SDK checks its actual workload packs.
+    $result = Invoke-TemplateDotNet msbuild $Project -nologo '-getItem:MissingWorkloadPack' "-p:TargetFramework=$Framework" "-p:SasogineMobileTargetFramework=$Framework" |
+        Out-String | ConvertFrom-Json -AsHashtable
+    if ($null -eq $result.Items -or !$result.Items.Contains('MissingWorkloadPack')) {
+        throw "MSBuild did not return workload pack information for $Framework."
+    }
+
+    $missing = @($result.Items.MissingWorkloadPack | ForEach-Object { $_.Identity })
+    if ($missing.Count -gt 0) {
+        return "The selected SDK lacks workload packs for $Framework ($($missing -join ', '))"
+    }
+}
+
 try {
     Set-Location -LiteralPath $root
     [xml] $metadata = Get-Content -LiteralPath 'Sachssoft.Sasogine.Package.props' -Raw
@@ -23,9 +37,13 @@ try {
     $suffix = $metadata.SelectSingleNode('/Project/PropertyGroup/VersionSuffix').InnerText
     $version = "$prefix-$suffix"
     $monoGameVersion = $metadata.SelectSingleNode('/Project/PropertyGroup/MonoGameVersion').InnerText
-    $workloads = (Invoke-TemplateDotNet workload list) -join "`n"
-    $android = $workloads -match '(?m)^android\s'
-    $ios = $IsMacOS -and ($workloads -match '(?m)^ios\s')
+    $androidProject = 'Projects/Platforms/Android/Sachssoft.Sasogine.Platform.Android.csproj'
+    $iosProject = 'Projects/Platforms/iOS/Sachssoft.Sasogine.Platform.iOS.csproj'
+    $androidSkipReason = Get-MissingMobileWorkloadReason $androidProject 'net10.0-android'
+    $iosSkipReason = 'macOS with the iOS workload is required'
+    if ($IsMacOS) {
+        $iosSkipReason = Get-MissingMobileWorkloadReason $iosProject 'net10.0-ios'
+    }
 
     $packages = @(
         'Templates/Sachssoft.Sasogine.Templates.csproj'
@@ -49,12 +67,12 @@ try {
         Invoke-TemplateDotNet pack "Projects/$project" -c Release -o $feed '-m:1' '-p:GeneratePackageOnBuild=false' @packOptions
     }
 
-    if ($android) {
-        Invoke-TemplateDotNet pack 'Projects/Platforms/Android/Sachssoft.Sasogine.Platform.Android.csproj' -c Release -o $feed '-m:1' '-p:GeneratePackageOnBuild=false' '-p:BuildProjectReferences=false' '-p:SasogineMobileTargetFramework=net10.0-android'
+    if (!$androidSkipReason) {
+        Invoke-TemplateDotNet pack $androidProject -c Release -o $feed '-m:1' '-p:GeneratePackageOnBuild=false' '-p:BuildProjectReferences=false' '-p:SasogineMobileTargetFramework=net10.0-android'
     }
 
-    if ($ios) {
-        Invoke-TemplateDotNet pack 'Projects/Platforms/iOS/Sachssoft.Sasogine.Platform.iOS.csproj' -c Release -o $feed '-m:1' '-p:GeneratePackageOnBuild=false' '-p:BuildProjectReferences=false' '-p:SasogineMobileTargetFramework=net10.0-ios'
+    if (!$iosSkipReason) {
+        Invoke-TemplateDotNet pack $iosProject -c Release -o $feed '-m:1' '-p:GeneratePackageOnBuild=false' '-p:BuildProjectReferences=false' '-p:SasogineMobileTargetFramework=net10.0-ios'
     }
 
     $config = Join-Path $temp 'NuGet.Config'
@@ -115,8 +133,8 @@ try {
                 throw "Expected one project in $name/$target."
             }
             $skip = switch ($target) {
-                'targets/Android' { if (!$android) { 'Android workload unavailable' } }
-                'targets/iOS' { if (!$ios) { 'macOS with the iOS workload is required' } }
+                'targets/Android' { $androidSkipReason }
+                'targets/iOS' { $iosSkipReason }
                 'targets/WindowsDX' { if (!$IsWindows) { 'Windows is required' } }
             }
             if ($skip) {
