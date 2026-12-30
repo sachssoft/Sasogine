@@ -6,7 +6,18 @@ using Sachssoft.Engine.Assets;
 using Sachssoft.Engine.Assets.Data;
 using Sachssoft.Engine.Resources.Localization;
 using Sachssoft.Engine.Resources.Sources;
+using Sachssoft.Engine.Services.Platform;
+using System.Globalization;
 using System.Text;
+
+VerifySystemLanguageService();
+
+if (args.Contains("--service-registration", StringComparer.Ordinal))
+{
+    VerifyServiceRegistration();
+    Console.WriteLine("System language service registration checks passed.");
+    return;
+}
 
 using var application = new ProbeApplication();
 var english = new AssetStore(application);
@@ -66,6 +77,62 @@ if (args.Contains("--asset-lifecycle", StringComparer.Ordinal))
     VerifyAssetLifecycle(application);
 
 Console.WriteLine("Localization runtime checks passed.");
+
+// Verifies the default system language service without relying on the host language.
+static void VerifySystemLanguageService()
+{
+    CultureInfo original = CultureInfo.CurrentUICulture;
+    CultureInfo formattingCulture = CultureInfo.CurrentCulture;
+    var service = new DefaultSystemLanguageService();
+
+    try
+    {
+        foreach (string name in new[] { "de-DE", "en-US", "ru-RU" })
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(name);
+            var cultures = service.GetPreferredCultures();
+
+            Require(cultures.Count == 1, "Unexpected preferred culture count.");
+            Require(cultures[0].Name == name, "Regional culture information was lost.");
+            Require(CultureInfo.CurrentUICulture.Name == name, "The service changed the UI culture.");
+            Require(CultureInfo.CurrentCulture.Equals(formattingCulture), "The service changed the formatting culture.");
+        }
+
+        CultureInfo.CurrentUICulture = CultureInfo.InvariantCulture;
+        Require(service.GetPreferredCultures().Count == 0, "Invariant culture was reported as a preferred language.");
+    }
+    finally
+    {
+        CultureInfo.CurrentUICulture = original;
+    }
+}
+
+static void VerifyServiceRegistration()
+{
+    using (var application = new ProbeApplication())
+    {
+        application.RunOneFrame();
+
+        Require(application.GetService<ISystemLanguageService>() is DefaultSystemLanguageService,
+            "The default system language service was not registered.");
+    }
+
+    var configuration = new GameConfiguration();
+    var custom = new ProbeSystemLanguageService();
+    configuration.Services.AddSingleton<ISystemLanguageService>(custom);
+
+    using (var application = new ProbeApplication(configuration))
+    {
+        application.RunOneFrame();
+
+        var service = application.GetService<ISystemLanguageService>();
+        Require(ReferenceEquals(service, custom), "The custom language service was replaced.");
+
+        var cultures = custom.GetPreferredCultures();
+        Require(cultures.Count == 2 && cultures[0].Name == "ru-RU" && cultures[1].Name == "de-DE",
+            "Preferred culture order was not preserved.");
+    }
+}
 
 static void VerifyAssetLifecycle(ProbeApplication application)
 {

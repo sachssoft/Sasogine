@@ -1,6 +1,8 @@
 using Microsoft.Xna.Framework.Graphics;
 using MonoGame.Runtime.Browser.WebGL2;
 using Sachssoft.Engine;
+using Sachssoft.Engine.Platform.WebAssembly;
+using Sachssoft.Engine.Services.Platform;
 using System.Runtime.Versioning;
 using System.Threading.Tasks;
 
@@ -23,6 +25,8 @@ internal static class Program
                 Profile = GraphicsProfile.Reach
             }
         };
+        configuration.Services.AddSingleton<ISystemLanguageService>(new WebAssemblySystemLanguageService());
+
         return BrowserGame.RunAsync(new SasogineTemplateApp(configuration));
     }
 }

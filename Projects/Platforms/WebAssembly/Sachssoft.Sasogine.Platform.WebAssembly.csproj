@@ -9,6 +9,7 @@
   <PropertyGroup>
     <TargetFrameworks></TargetFrameworks>
     <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <MonoGamePlatform>WebGL2</MonoGamePlatform>
     <PackageId>Sachssoft.Sasogine.Platform.WebAssembly</PackageId>
     <Title>Sasogine Platform WebAssembly</Title>

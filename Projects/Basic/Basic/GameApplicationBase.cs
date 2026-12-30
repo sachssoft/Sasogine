@@ -223,6 +223,9 @@ public abstract class GameApplicationBase : Game, IServiceProvider
             if (!Configuration.Services.TryGet<ISafeAreaService>(out _))
                 Configuration.Services.AddSingleton<ISafeAreaService>(new DefaultSafeAreaService());
 
+            if (!Configuration.Services.TryGet<ISystemLanguageService>(out _))
+                Configuration.Services.AddSingleton<ISystemLanguageService>(new DefaultSystemLanguageService());
+
             Configuration.Services.Lock();
             _context = Own(configuration.Context is { } context
                 ? CreateComponent(context, nameof(configuration.Context))

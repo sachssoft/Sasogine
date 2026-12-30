@@ -34,6 +34,9 @@ public sealed class WindowsDeviceInfoService : IDeviceInfoService
     {
         get
         {
+            if (!OperatingSystem.IsWindows())
+                return "PC";
+
             if (_model is not null)
                 return _model;
 
@@ -117,6 +120,9 @@ public sealed class WindowsDeviceInfoService : IDeviceInfoService
     {
         get
         {
+            if (!OperatingSystem.IsWindows())
+                return null;
+
             if (_deviceIdResolved)
                 return _deviceId;
 

@@ -18,6 +18,7 @@ public sealed class AppDelegate : UIApplicationDelegate
     {
         var configuration = new GameConfiguration();
         configuration.Services.AddSingleton<ISafeAreaService>(new iOSSafeAreaService());
+        configuration.Services.AddSingleton<ISystemLanguageService>(new iOSSystemLanguageService());
         _game = new SasogineTemplateApp(configuration);
         _game.Run();
         return true;

@@ -23,6 +23,7 @@ public sealed class MainActivity : AndroidGameActivity
         base.OnCreate(savedInstanceState);
         var configuration = new GameConfiguration();
         configuration.Services.AddSingleton<ISafeAreaService>(new AndroidSafeAreaService());
+        configuration.Services.AddSingleton<ISystemLanguageService>(new AndroidSystemLanguageService());
         _game = new SasogineTemplateApp(configuration);
         SetContentView((View)_game.Services.GetService(typeof(View))!);
         _game.Run();

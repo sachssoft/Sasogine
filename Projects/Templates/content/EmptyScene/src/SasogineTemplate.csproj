@@ -20,5 +20,9 @@
   </PropertyGroup>
   <ItemGroup Condition="'$(SasogineBackend)' == 'DesktopGL'">
     <PackageReference Include="Sachssoft.Sasogine.Platform.MacOs" Version="$(SasogineVersion)" />
+    <PackageReference Include="Sachssoft.Sasogine.Platform.Linux" Version="$(SasogineVersion)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Sachssoft.Sasogine.Platform.Windows" Version="$(SasogineVersion)" />
   </ItemGroup>
 </Project>

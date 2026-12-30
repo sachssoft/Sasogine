@@ -16,5 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Sachssoft.Sasogine.Platform.MacOs" Version="$(SasogineVersion)" />
+    <PackageReference Include="Sachssoft.Sasogine.Platform.Windows" Version="$(SasogineVersion)" />
+    <PackageReference Include="Sachssoft.Sasogine.Platform.Linux" Version="$(SasogineVersion)" />
   </ItemGroup>
 </Project>
